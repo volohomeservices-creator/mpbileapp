@@ -37,8 +37,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Setup EAS CLI
         run: npm install -g eas-cli@latest
@@ -52,7 +53,7 @@ jobs:
       - name: Setup Expo
         run: npx expo whoami
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN || secrets.EXPO }}
 
       - name: Build Android AAB
         run: |
@@ -64,7 +65,7 @@ jobs:
             --output ./build/volo-mobile.aab \
             --non-interactive
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN || secrets.EXPO }}
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
