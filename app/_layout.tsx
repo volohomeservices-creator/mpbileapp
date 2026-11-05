@@ -73,19 +73,7 @@ import { MOBILE_CONFIG } from '@/lib/mobile-config';
 import { setupFcmNotifications, listenForFcmTokenRefresh } from '@/features/notifications/fcmSetup';
 import { registerNotificationHandlers } from '@/features/notifications/notificationHandler';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 3,
-      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30000),
-      staleTime: MOBILE_CONFIG.QUERY_STALE_TIME_MS,
-      gcTime: MOBILE_CONFIG.QUERY_GC_TIME_MS,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      refetchOnReconnect: true,
-    },
-  },
-});
+import { queryClient } from '@/lib/queryClient';
 
 function AppShell() {
   const router = useRouter();
@@ -196,6 +184,7 @@ function AppShell() {
 }
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
 
 export default function RootLayout() {
   return (
@@ -205,6 +194,7 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <StatusBar style="dark" />
             <AppShell />
+            <InAppNotificationBanner />
           </QueryClientProvider>
         </LanguageProvider>
       </SafeAreaProvider>
