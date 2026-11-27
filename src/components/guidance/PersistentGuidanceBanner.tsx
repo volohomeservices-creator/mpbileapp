@@ -44,7 +44,7 @@ export function PersistentGuidanceBanner({
     }
   };
 
-  const isCaptain = role === 'worker';
+  const isPartners = role === 'worker';
 
   return (
     <View style={styles.container}>
@@ -54,10 +54,10 @@ export function PersistentGuidanceBanner({
         </View>
         <View style={styles.textContainer}>
           <Text style={styles.title}>
-            {isCaptain ? "Complete Captain Profile" : "Complete Your Profile"}
+            {isPartners ? "Complete Partner Profile" : "Complete Your Profile"}
           </Text>
           <Text style={styles.subtitle}>
-            {isCaptain
+            {isPartners
               ? "Add your details and verification to start receiving high-paying jobs."
               : "Complete your account to enable fast doorstep service bookings."}
           </Text>

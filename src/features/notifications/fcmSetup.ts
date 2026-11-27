@@ -1,6 +1,14 @@
-import { Platform } from 'react-native';
-import messaging from '@react-native-firebase/messaging';
+import { PermissionsAndroid, Platform } from 'react-native';
+import {
+  AuthorizationStatus,
+  requestPermission,
+  registerDeviceForRemoteMessages,
+  getToken,
+  onTokenRefresh,
+} from '@react-native-firebase/messaging';
 import { registerDeviceToken } from '@/api/deviceTokens';
+import { ensureNativeFirebaseApp, getNativeMessaging } from '@/lib/firebase-native-auth';
+import { monitor } from '@/lib/monitor';
 
 /**
  * Request user permission for push notifications and register FCM token with the backend.
@@ -8,34 +16,55 @@ import { registerDeviceToken } from '@/api/deviceTokens';
 export async function setupFcmNotifications(): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   try {
-    // 1. Request Permission
-    const authStatus = await messaging().requestPermission();
-    const enabled =
-      authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-      authStatus === messaging.AuthorizationStatus.PROVISIONAL;
-
-    if (!enabled) {
-      if (__DEV__) console.log('[FCM] Push notifications permission denied.');
+    await ensureNativeFirebaseApp();
+    const nativeMessaging = getNativeMessaging();
+    if (!nativeMessaging) {
+      monitor.warn('[FCM] Native messaging module unavailable.');
       return null;
     }
 
-    // 2. Register with APNs for iOS if needed
-    if (Platform.OS === 'ios') {
-      await messaging().registerDeviceForRemoteMessages();
+    // 1. Android 13+ (API 33+) requires explicit POST_NOTIFICATIONS runtime permission
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      try {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          monitor.info('[FCM] Android POST_NOTIFICATIONS permission denied.');
+          return null;
+        }
+      } catch (permErr) {
+        monitor.warn('[FCM] Android POST_NOTIFICATIONS request failed', permErr);
+      }
     }
 
-    // 3. Get FCM Token
-    const fcmToken = await messaging().getToken();
+    // 2. Request Firebase Messaging Permission
+    const authStatus = await requestPermission(nativeMessaging);
+    const enabled =
+      authStatus === AuthorizationStatus.AUTHORIZED ||
+      authStatus === AuthorizationStatus.PROVISIONAL;
+
+    if (!enabled) {
+      monitor.info('[FCM] Push notifications permission denied.');
+      return null;
+    }
+
+    // 3. Register with APNs for iOS if needed
+    if (Platform.OS === 'ios') {
+      await registerDeviceForRemoteMessages(nativeMessaging);
+    }
+
+    // 4. Get FCM Token
+    const fcmToken = await getToken(nativeMessaging);
     if (fcmToken) {
-      if (__DEV__) console.log('[FCM] Device Token:', fcmToken);
-      // Register with the backend database
+      monitor.info('[FCM] Device token acquired.');
       await registerDeviceToken(fcmToken, Platform.OS === 'android' ? 'android' : 'ios');
       return fcmToken;
     }
 
     return null;
   } catch (error) {
-    console.error('[FCM] Setup failed:', error);
+    monitor.error('[FCM] Setup failed', error);
     return null;
   }
 }
@@ -43,14 +72,20 @@ export async function setupFcmNotifications(): Promise<string | null> {
 /**
  * Set up token refresh listener to update server when Firebase refreshes the token.
  */
-export function listenForFcmTokenRefresh() {
+export function listenForFcmTokenRefresh(): () => void {
   if (Platform.OS === 'web') return () => {};
-  return messaging().onTokenRefresh(async (newToken) => {
-    try {
-      if (__DEV__) console.log('[FCM] Token refreshed:', newToken);
-      await registerDeviceToken(newToken, Platform.OS === 'android' ? 'android' : 'ios');
-    } catch (err) {
-      console.warn('[FCM] Failed to update refreshed token on server:', err);
-    }
-  });
+  try {
+    const nativeMessaging = getNativeMessaging();
+    if (!nativeMessaging) return () => {};
+    return onTokenRefresh(nativeMessaging, async (newToken: string) => {
+      try {
+        await registerDeviceToken(newToken, Platform.OS === 'android' ? 'android' : 'ios');
+      } catch (err) {
+        monitor.warn('[FCM] Failed to update refreshed token on server', err);
+      }
+    });
+  } catch (err) {
+    monitor.warn('[FCM] Failed to attach onTokenRefresh listener', err);
+    return () => {};
+  }
 }

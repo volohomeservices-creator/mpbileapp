@@ -71,7 +71,7 @@ export default function WorkerPerformanceScreen() {
       {isLoading ? (
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="rgb(var(--brand-orange))" />
-          <Text className="text-text-secondary text-xs mt-2 font-medium">Calculating captain metrics…</Text>
+          <Text className="text-text-secondary text-xs mt-2 font-medium">Calculating partner metrics…</Text>
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
@@ -80,7 +80,7 @@ export default function WorkerPerformanceScreen() {
           <View className="rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#0F172A' }}>
             <View className="flex-row justify-between items-start mb-4">
               <View>
-                <Text className="text-slate-400 text-[10px] font-black uppercase tracking-wider">Captain Health Index</Text>
+                <Text className="text-slate-400 text-[10px] font-black uppercase tracking-wider">Partner Health Index</Text>
                 <Text className="text-white text-xl font-black mt-0.5">Quality Score</Text>
               </View>
               <View

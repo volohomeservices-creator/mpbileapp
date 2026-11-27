@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Linking } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -81,11 +81,15 @@ export default function CustomerProfileScreen() {
 
   const handleDeactivate = () => {
     Alert.alert(
-      'Request Account Deactivation',
-      'Are you sure you want to request account deactivation?\n\n• An alert will be sent to the admin team for review.\n• Your account will remain active until an administrator approves your request.',
+      'Delete Account',
+      'Are you sure you want to delete your VOLO account?\n\n• Your deletion request will be queued and personal identifiers, addresses, and push tokens purged within 30 days.\n• You can also manage or submit a deletion request anytime at voloapp.in/account-deletion.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Submit Request', style: 'destructive', onPress: () => deactivationMutation.mutate() }
+        {
+          text: 'Open Web Portal',
+          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => {}),
+        },
+        { text: 'Delete Account', style: 'destructive', onPress: () => deactivationMutation.mutate() }
       ]
     );
   };
@@ -328,7 +332,11 @@ export default function CustomerProfileScreen() {
 
             {/* Privacy Policy */}
             <TouchableOpacity
-              onPress={() => Alert.alert(t('profile.privacyPolicy'), 'Your data is secured with Volo Home Services.')}
+              onPress={() =>
+                Linking.openURL('https://voloapp.in/privacy').catch(() => {
+                  Alert.alert(t('profile.privacyPolicy'), 'View our Privacy Policy at https://voloapp.in/privacy');
+                })
+              }
               activeOpacity={0.8}
               className="py-4 flex-row justify-between items-center"
             >
@@ -396,7 +404,7 @@ export default function CustomerProfileScreen() {
             className="py-3 items-center justify-center active:opacity-60 mb-6"
           >
             <Text className="text-danger text-xs font-extrabold uppercase tracking-wider">
-              {deactivationMutation.isPending ? 'Deactivating...' : t('profile.deactivateAccount')}
+              {deactivationMutation.isPending ? 'Submitting Request...' : 'Delete Account'}
             </Text>
           </TouchableOpacity>
 

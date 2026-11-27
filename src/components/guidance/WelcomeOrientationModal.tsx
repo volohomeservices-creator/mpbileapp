@@ -26,8 +26,8 @@ export function WelcomeOrientationModal({
   onGetStarted,
   onExploreOnMyOwn,
 }: WelcomeOrientationModalProps) {
-  const isCaptain = role === 'worker';
-  const firstName = userName ? userName.split(' ')[0] : (isCaptain ? 'Captain' : 'Customer');
+  const isPartners = role === 'worker';
+  const firstName = userName ? userName.split(' ')[0] : (isPartners ? 'Partner' : 'Customer');
 
   const customerHighlights = [
     {
@@ -43,7 +43,7 @@ export function WelcomeOrientationModal({
     {
       icon: 'navigate-outline' as const,
       title: 'Live Tracking & Safety',
-      desc: 'Follow your assigned Captain live on the map with secure OTP verification.',
+      desc: 'Follow your assigned Partner live on the map with secure OTP verification.',
     },
     {
       icon: 'wallet-outline' as const,
@@ -52,7 +52,7 @@ export function WelcomeOrientationModal({
     },
   ];
 
-  const captainHighlights = [
+  const PartnersHighlights = [
     {
       icon: 'flash-outline' as const,
       title: 'Instant Job Alerts',
@@ -60,7 +60,7 @@ export function WelcomeOrientationModal({
     },
     {
       icon: 'shield-checkmark-outline' as const,
-      title: 'Verified Captain Workspace',
+      title: 'Verified Partner Workspace',
       desc: 'Manage your documents, service categories, and professional profile.',
     },
     {
@@ -75,7 +75,7 @@ export function WelcomeOrientationModal({
     },
   ];
 
-  const highlights = isCaptain ? captainHighlights : customerHighlights;
+  const highlights = isPartners ? PartnersHighlights : customerHighlights;
 
   return (
     <Modal
@@ -103,11 +103,11 @@ export function WelcomeOrientationModal({
               Welcome, {firstName}!
             </Text>
             <Text style={styles.roleTag}>
-              {isCaptain ? 'Service Captain Workspace' : 'Customer Account'}
+              {isPartners ? 'Service Partner Workspace' : 'Customer Account'}
             </Text>
 
             <Text style={styles.introText}>
-              {isCaptain
+              {isPartners
                 ? 'Manage your professional profile, receive service assignments, update job progress, and track your earnings from one place.'
                 : 'Book trusted home services, choose a convenient time, track your service, and manage your bookings from one place.'}
             </Text>

@@ -144,7 +144,7 @@ export default function SecurityPinScreen() {
             <Text className="text-primary text-xs font-black">Security Advisory</Text>
           </View>
           <Text className="text-text-secondary text-[11px] leading-relaxed">
-            Never share your Volo PIN or OTP with anyone, including customer service agents or home service captains.
+            Never share your Volo PIN or OTP with anyone, including customer service agents or home service partners.
           </Text>
         </View>
       </ScrollView>

@@ -44,7 +44,7 @@ export default function WorkerFloatingTabBar({ state, descriptors, navigation }:
       case 'wallet/index':
         return { label: 'Wallet', iconActive: 'wallet', iconInactive: 'wallet-outline' };
       case 'profile/index':
-        return { label: 'Captain', iconActive: 'person', iconInactive: 'person-outline' };
+        return { label: 'Partner', iconActive: 'person', iconInactive: 'person-outline' };
       default:
         return { label: 'Tab', iconActive: 'ellipse', iconInactive: 'ellipse-outline' };
     }

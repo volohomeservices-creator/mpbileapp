@@ -45,16 +45,16 @@ const processQueue = (token: string) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
-    const isAuthEndpoint = originalRequest.url && (
+    const isAuthEndpoint = originalRequest?.url && (
       originalRequest.url.includes('/api/auth/pin-login') ||
       originalRequest.url.includes('/api/auth/verify-firebase-token') ||
       originalRequest.url.includes('/api/auth/pre-check') ||
       originalRequest.url.includes('/api/auth/mobile-refresh')
     );
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         // Queue this request until refresh completes
         return new Promise((resolve) => {

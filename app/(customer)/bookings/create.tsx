@@ -201,6 +201,7 @@ export default function CreateBookingScreen() {
 
   // Photo attachments (Max 3, mirrors website flow)
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
+  const [photoPickerVisible, setPhotoPickerVisible] = useState(false);
 
   // Promo Code state (mirrors website flow)
   const [promoCodeInput, setPromoCodeInput] = useState('');
@@ -490,16 +491,30 @@ export default function CreateBookingScreen() {
     }
   }, []);
 
-  // Image Attachment Picker
-  const handlePickImage = async () => {
-    if (attachedImages.length >= 3) {
-      showAlert('Limit Reached', 'You can attach up to 3 photos of the issue.');
-      return;
+  const openCamera = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        showAlert('Permission Needed', 'Camera permission is required to capture photos of the issue.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.7,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setAttachedImages((prev) => [...prev, result.assets[0].uri].slice(0, 3));
+      }
+    } catch (err) {
+      console.warn('Camera capture error:', err);
     }
+  };
+
+  const openGallery = async () => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        showAlert('Permission Needed', 'Please allow camera / gallery access to upload photos.');
+        showAlert('Permission Needed', 'Photo gallery permission is required to select photos.');
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -511,8 +526,23 @@ export default function CreateBookingScreen() {
         setAttachedImages((prev) => [...prev, result.assets[0].uri].slice(0, 3));
       }
     } catch (err) {
-      console.warn('Image picker error:', err);
+      console.warn('Gallery picker error:', err);
     }
+  };
+
+  // Image Attachment Picker (Opens clean action modal with vector icons)
+  const handlePickImage = async () => {
+    if (attachedImages.length >= 3) {
+      showAlert('Limit Reached', 'You can attach up to 3 photos of the issue.');
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      openGallery();
+      return;
+    }
+
+    setPhotoPickerVisible(true);
   };
 
   const handleRemoveImage = (index: number) => {
@@ -528,27 +558,32 @@ export default function CreateBookingScreen() {
     ? getTotalPrice()
     : Number(selectedItemData?.base_price ?? 0);
 
+  const totalItemCount = cartItems.length > 0 ? getTotalCount() : 1;
+
   // Authoritative backend pricing breakdown
   const { data: pricingData } = useQuery({
-    queryKey: ['pricing-breakdown', rawItemTotal, effectiveServiceId],
+    queryKey: ['pricing-breakdown', rawItemTotal, effectiveServiceId, totalItemCount],
     queryFn: async () => {
       return apiPost<any>('/api/pricing/calculate', {
         serviceAmount: rawItemTotal,
         serviceId: effectiveServiceId,
+        itemCount: totalItemCount,
       });
     },
     enabled: rawItemTotal > 0,
   });
 
+  const comboDiscount = pricingData ? Number(pricingData.comboDiscount || 0) : 0;
+  const comboDiscountLabel = pricingData?.comboDiscountLabel || 'Combo Savings';
   const isPlatformFeeEnabled = pricingData ? pricingData.platformFeeEnabled : true;
-  const platformFee = pricingData ? Number(pricingData.platformFee || 0) : Math.round(rawItemTotal * 0.10);
+  const platformFee = pricingData ? Number(pricingData.platformFee || 0) : Math.round(Math.max(0, rawItemTotal - comboDiscount) * 0.10);
   const platformFeeLabel = pricingData?.platformFeeLabel || 'Platform Fee';
   const isTaxEnabled = pricingData ? pricingData.taxEnabled : true;
-  const tax = pricingData ? Number(pricingData.taxAmount || 0) : Math.round(rawItemTotal * 0.05);
+  const tax = pricingData ? Number(pricingData.taxAmount || 0) : Math.round(Math.max(0, rawItemTotal - comboDiscount) * 0.05);
   const taxLabel = pricingData?.taxLabel || 'GST (5%)';
   const discountAmount = promoCodeApplied ? Number(promoCodeApplied.discount_amount || 0) : 0;
   const tipAmount = selectedTip || 0;
-  const grandTotal = Math.max(0, rawItemTotal + (isPlatformFeeEnabled ? platformFee : 0) + (isTaxEnabled ? tax : 0) - discountAmount + tipAmount);
+  const grandTotal = Math.max(0, rawItemTotal - comboDiscount + (isPlatformFeeEnabled ? platformFee : 0) + (isTaxEnabled ? tax : 0) - discountAmount + tipAmount);
   const isWalletInsufficient = paymentMode === 'WALLET' && walletBalance < grandTotal;
 
   // Promo code validation
@@ -591,7 +626,7 @@ export default function CreateBookingScreen() {
 
       if (verifyRes && verifyRes.success) {
         clearCart();
-        showAlert('Payment Successful!', 'Your booking has been placed and payment confirmed. Matching nearest captain!', [
+        showAlert('Payment Successful!', 'Your booking has been placed and payment confirmed. Matching nearest partner!', [
           {
             text: 'Track Booking',
             onPress: () => {
@@ -630,7 +665,7 @@ export default function CreateBookingScreen() {
     if (bookingId) {
       showAlert(
         'Payment Incomplete',
-        'Payment was not completed. captain dispatch will occur after payment confirmation.',
+        'Payment was not completed. partner dispatch will occur after payment confirmation.',
         [
           {
             text: 'View Booking',
@@ -693,7 +728,7 @@ export default function CreateBookingScreen() {
       }
       if (res.success) {
         clearCart();
-        showAlert('Booking Placed', 'Your service booking has been created successfully. Matching the nearest captain!', [
+        showAlert('Booking Placed', 'Your service booking has been created successfully. Matching the nearest partner!', [
           {
             text: 'Track Booking',
             onPress: () => {
@@ -759,6 +794,7 @@ export default function CreateBookingScreen() {
       notes: notes.trim() || undefined,
       scheduled_at: scheduledAtVal,
       promo_code: promoCodeApplied?.code || undefined,
+      item_count: totalItemCount,
     };
 
     const validation = CreateBookingSchema.safeParse({
@@ -1249,8 +1285,8 @@ export default function CreateBookingScreen() {
 
                         {/* Bottom Row: Price & Add / Stepper */}
                         <View className="pt-2 border-t border-slate-100 flex-row items-center justify-between mt-auto">
-                          <Text className="text-[#1E1535] text-sm font-black">
-                            ₹{item.base_price}
+                          <Text className="text-[#1E1535] text-base font-black tracking-tight">
+                            ₹{item.base_price}+
                           </Text>
 
                           {cartQty > 0 ? (
@@ -1629,7 +1665,12 @@ export default function CreateBookingScreen() {
             <Card variant="default" className="p-4 flex-row justify-between items-center border border-[#3C01A7]/20 bg-[#F0EBFB]/40">
               <View className="flex-1 mr-3">
                 <Text className="text-text-primary text-sm font-black">{selectedItemData.name}</Text>
-                <Text className="text-text-secondary text-[11px] font-semibold mt-0.5">⏱ {selectedItemData.estimated_mins} mins</Text>
+                <View className="flex-row items-center mt-0.5">
+                  <Ionicons name="time-outline" size={11} color="#8E84B0" style={{ marginRight: 3 }} />
+                  <Text className="text-text-secondary text-[11px] font-semibold">
+                    {selectedItemData.estimated_mins} mins
+                  </Text>
+                </View>
               </View>
               <Text className="text-[#3C01A7] text-base font-black">₹{selectedItemData.base_price}</Text>
             </Card>
@@ -1653,7 +1694,7 @@ export default function CreateBookingScreen() {
                 <Ionicons name="flash-outline" size={18} color="#3C01A7" style={{ marginRight: 10 }} />
                 <View className="flex-1">
                   <Text className="text-text-primary text-xs font-black">Instant Booking (30-45 mins)</Text>
-                  <Text className="text-text-secondary text-[9px] font-semibold mt-0.5">Dispatches nearest certified captain immediately</Text>
+                  <Text className="text-text-secondary text-[9px] font-semibold mt-0.5">Dispatches nearest certified partner immediately</Text>
                 </View>
               </View>
               <View className={`w-4 h-4 rounded-full border items-center justify-center ${bookingTime === 'immediate' ? 'border-[#3C01A7]' : 'border-border-secondary'
@@ -2047,9 +2088,10 @@ export default function CreateBookingScreen() {
             </View>
 
             {isWalletInsufficient && paymentMode === 'WALLET' && (
-              <View className="mt-2 p-2.5 bg-rose-50 rounded-xl border border-rose-200">
-                <Text className="text-rose-700 text-[10px] font-bold">
-                  ⚠️ Insufficient wallet balance. Please switch to Cash / Online Pay or recharge your wallet.
+              <View className="mt-2 p-2.5 bg-rose-50 rounded-xl border border-rose-200 flex-row items-center gap-1.5">
+                <Ionicons name="alert-circle" size={13} color="#BE123C" />
+                <Text className="text-rose-700 text-[10px] font-bold flex-1">
+                  Insufficient wallet balance. Please switch to Cash / Online Pay or recharge your wallet.
                 </Text>
               </View>
             )}
@@ -2067,6 +2109,18 @@ export default function CreateBookingScreen() {
               <Text className="text-text-secondary text-xs font-semibold">{t('bookings.itemTotal')}</Text>
               <Text className="text-text-primary text-xs font-black">₹{rawItemTotal}</Text>
             </View>
+
+            {comboDiscount > 0 && (
+              <View className="flex-row justify-between items-center mb-2 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
+                <View className="flex-row items-center">
+                  <Ionicons name="pricetag" size={13} color="#059669" style={{ marginRight: 5 }} />
+                  <Text className="text-emerald-800 text-xs font-bold">
+                    {comboDiscountLabel}
+                  </Text>
+                </View>
+                <Text className="text-emerald-700 text-xs font-black">-₹{comboDiscount}</Text>
+              </View>
+            )}
 
             {isPlatformFeeEnabled && platformFee > 0 && (
               <View className="flex-row justify-between mb-2">
@@ -2185,6 +2239,80 @@ export default function CreateBookingScreen() {
         detectedCity={address.split(',')[1]?.trim() || address.split(',')[0]?.trim()}
         onSelectWarangal={() => setMapPinModalVisible(true)}
       />
+
+      {/* Clean Vector-Icon Problem Photo Picker Bottom Modal */}
+      <Modal
+        visible={photoPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoPickerVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setPhotoPickerVisible(false)}
+          className="flex-1 bg-black/60 justify-end"
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            className="bg-white rounded-t-3xl p-6 pb-9 shadow-2xl"
+          >
+            <View className="flex-row items-center justify-between pb-4 mb-4 border-b border-border-primary">
+              <View className="flex-row items-center gap-2.5">
+                <View className="w-9 h-9 rounded-xl bg-purple-100 items-center justify-center">
+                  <Ionicons name="camera" size={20} color="#3C01A7" />
+                </View>
+                <Text className="text-text-primary text-base font-black">Upload Problem Photo</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setPhotoPickerVisible(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+              >
+                <Ionicons name="close" size={18} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <Text className="text-text-secondary text-xs font-semibold mb-4">
+              Capture the issue directly using your device camera or pick from gallery (Max 3).
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => {
+                setPhotoPickerVisible(false);
+                openCamera();
+              }}
+              activeOpacity={0.8}
+              className="flex-row items-center p-4 rounded-2xl border border-purple-200 bg-purple-50/60 mb-3"
+            >
+              <View className="w-11 h-11 rounded-xl bg-[#3C01A7] items-center justify-center mr-3.5 shadow-xs">
+                <Ionicons name="camera" size={22} color="#FFFFFF" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-[#1E1535] text-sm font-black">Take Photo (Camera)</Text>
+                <Text className="text-text-secondary text-xs">Capture the issue live with device camera</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#3C01A7" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => {
+                setPhotoPickerVisible(false);
+                openGallery();
+              }}
+              activeOpacity={0.8}
+              className="flex-row items-center p-4 rounded-2xl border border-border-secondary bg-white"
+            >
+              <View className="w-11 h-11 rounded-xl bg-slate-100 items-center justify-center mr-3.5 shadow-xs">
+                <Ionicons name="images" size={22} color="#3C01A7" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-[#1E1535] text-sm font-black">Choose from Gallery</Text>
+                <Text className="text-text-secondary text-xs">Select existing photos from device gallery</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#8E84B0" />
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }

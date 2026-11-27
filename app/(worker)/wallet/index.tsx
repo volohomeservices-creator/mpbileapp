@@ -180,7 +180,7 @@ export default function WorkerWalletScreen() {
           key: checkout.keyId,
           amount: checkout.amount,
           currency: checkout.currency || 'INR',
-          name: 'VOLO Captain Commission Wallet',
+          name: 'VOLO Partner Commission Wallet',
           description: `Add ₹${checkout.displayAmount} to Commission Wallet`,
           order_id: checkout.orderId,
           theme: {
@@ -230,7 +230,7 @@ export default function WorkerWalletScreen() {
           orderId: checkout.orderId,
           amount: checkout.amount,
           currency: checkout.currency || 'INR',
-          name: 'VOLO Captain Commission Wallet',
+          name: 'VOLO Partner Commission Wallet',
           description: `Add ₹${checkout.displayAmount} to Commission Wallet`,
         });
         setRazorpayModalVisible(true);

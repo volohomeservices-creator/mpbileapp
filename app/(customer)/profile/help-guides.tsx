@@ -34,11 +34,11 @@ export default function CustomerHelpGuidesScreen() {
   const faqs = [
     {
       q: 'How does doorstep service booking work?',
-      a: 'Choose your desired service, pick your home address, choose Instant or a scheduled time slot, and confirm. A verified Captain will be assigned immediately.',
+      a: 'Choose your desired service, pick your home address, choose Instant or a scheduled time slot, and confirm. A verified Partner will be assigned immediately.',
     },
     {
       q: 'When should I share the Start OTP?',
-      a: 'Share your 4-digit security OTP with the Captain only after they arrive at your service address.',
+      a: 'Share your 4-digit security OTP with the Partner only after they arrive at your service address.',
     },
     {
       q: 'What payment methods are supported?',
@@ -46,7 +46,7 @@ export default function CustomerHelpGuidesScreen() {
     },
     {
       q: 'Can I reschedule or cancel a booking?',
-      a: 'Yes, you can manage or reschedule any upcoming booking directly from the "My Bookings" tab before the Captain departs.',
+      a: 'Yes, you can manage or reschedule any upcoming booking directly from the "My Bookings" tab before the Partner departs.',
     },
   ];
 

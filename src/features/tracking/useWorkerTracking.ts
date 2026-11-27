@@ -11,39 +11,45 @@ const BACKGROUND_TASK_NAME = 'VOLO_BACKGROUND_LOCATION_TASK';
 
 // Define Background task globally (outside the hook)
 if (Platform.OS !== 'web') {
-  TaskManager.defineTask(BACKGROUND_TASK_NAME, async ({ data, error }: { data: any; error: any }) => {
-    if (error) {
-      monitor.logGpsFailure('Background task execution error', error);
-      return;
-    }
-    if (data) {
-      const { locations } = data as any;
-      if (locations && locations.length > 0) {
-        const loc = locations[locations.length - 1];
-        
-        try {
-          await pushWorkerLocation({
-            latitude: loc.coords.latitude,
-            longitude: loc.coords.longitude,
-            accuracy: loc.coords.accuracy ?? undefined,
-            speed: loc.coords.speed ?? undefined,
-            heading: loc.coords.heading ?? undefined,
-            deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
-          });
-        } catch (err) {
-          // Sync telemetry offline if network fails in background
-          await offlineSyncManager.enqueue('/api/worker/location', 'POST', {
-            latitude: loc.coords.latitude,
-            longitude: loc.coords.longitude,
-            accuracy: loc.coords.accuracy ?? undefined,
-            speed: loc.coords.speed ?? undefined,
-            heading: loc.coords.heading ?? undefined,
-            deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
-          }, QueuePriority.LOWEST);
+  try {
+    if (!TaskManager.isTaskDefined(BACKGROUND_TASK_NAME)) {
+      TaskManager.defineTask(BACKGROUND_TASK_NAME, async ({ data, error }: { data: any; error: any }) => {
+        if (error) {
+          monitor.logGpsFailure('Background task execution error', error);
+          return;
         }
-      }
+        if (data) {
+          const { locations } = data as any;
+          if (locations && locations.length > 0) {
+            const loc = locations[locations.length - 1];
+
+            try {
+              await pushWorkerLocation({
+                latitude: loc.coords.latitude,
+                longitude: loc.coords.longitude,
+                accuracy: loc.coords.accuracy ?? undefined,
+                speed: loc.coords.speed ?? undefined,
+                heading: loc.coords.heading ?? undefined,
+                deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+              });
+            } catch (err) {
+              // Sync telemetry offline if network fails in background
+              await offlineSyncManager.enqueue('/api/worker/location', 'POST', {
+                latitude: loc.coords.latitude,
+                longitude: loc.coords.longitude,
+                accuracy: loc.coords.accuracy ?? undefined,
+                speed: loc.coords.speed ?? undefined,
+                heading: loc.coords.heading ?? undefined,
+                deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+              }, QueuePriority.LOWEST);
+            }
+          }
+        }
+      });
     }
-  });
+  } catch (err) {
+    monitor.logGpsFailure('Failed to define background location task', err);
+  }
 }
 
 function getHaversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -92,12 +98,9 @@ export function useWorkerTracking(
           return;
         }
 
-        if (Platform.OS !== 'web') {
-          const background = await Location.requestBackgroundPermissionsAsync();
-          if (background.status !== 'granted') {
-            monitor.warn('[Tracking] Background location permission was not granted.');
-          }
-        }
+        // Foreground-only tracking unless background location is explicitly enabled in manifest.
+        // Calling requestBackgroundPermissionsAsync without ACCESS_BACKGROUND_LOCATION in AndroidManifest.xml
+        // is a no-op and can trigger Play Console static-analysis warnings.
 
         // Get initial coordinates
         const initLoc = await Location.getCurrentPositionAsync({
@@ -127,24 +130,30 @@ export function useWorkerTracking(
           }
         );
 
-        // 2. Start background updates if native and permitted
+        // 2. Start background/foreground-service updates if native and permitted
         if (Platform.OS !== 'web') {
-          const hasBackgroundPermissions = (await Location.getBackgroundPermissionsAsync()).status === 'granted';
-          if (hasBackgroundPermissions) {
-            const hasTask = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
-            if (!hasTask) {
-              await Location.startLocationUpdatesAsync(BACKGROUND_TASK_NAME, {
-                accuracy: Location.Accuracy.Balanced,
-                timeInterval: MOBILE_CONFIG.GPS_MOVING_INTERVAL_MS,
-                distanceInterval: MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M,
-                foregroundService: {
-                  notificationTitle: 'VOLO Duty Mode Active',
-                  notificationBody: 'Uploading position telemetry to keep dispatch maps in sync.',
-                  notificationColor: '#ff7a00',
-                },
-              });
-              monitor.info('[Tracking] Registered background location tracking task.');
+          try {
+            const bgPerm = await Location.getBackgroundPermissionsAsync();
+            const hasBackgroundPermissions = bgPerm.status === 'granted';
+            if (hasBackgroundPermissions) {
+              const hasTask = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
+              if (!hasTask) {
+                await Location.startLocationUpdatesAsync(BACKGROUND_TASK_NAME, {
+                  accuracy: Location.Accuracy.Balanced,
+                  timeInterval: MOBILE_CONFIG.GPS_MOVING_INTERVAL_MS,
+                  distanceInterval: MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M,
+                  foregroundService: {
+                    notificationTitle: 'VOLO Duty Mode Active',
+                    notificationBody: 'Uploading position telemetry to keep dispatch maps in sync.',
+                    notificationColor: '#ff7a00',
+                  },
+                });
+                monitor.info('[Tracking] Registered background location tracking task.');
+              }
             }
+          } catch (bgErr) {
+            // Non-fatal: foreground watchPositionAsync & adaptive uploadTick still operate
+            monitor.logGpsFailure('Background/foreground location service registration skipped', bgErr);
           }
         }
 

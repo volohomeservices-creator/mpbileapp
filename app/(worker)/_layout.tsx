@@ -40,7 +40,7 @@ export default function WorkerLayout() {
       <Tabs.Screen
         name="profile/index"
         options={{
-          title: 'Captain',
+          title: 'Partner',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={23} color={color} />
           ),

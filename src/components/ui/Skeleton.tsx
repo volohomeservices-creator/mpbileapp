@@ -187,7 +187,7 @@ export function WorkerHomeSkeleton() {
 }
 
 /**
- * Loading Skeleton for Worker / Captain Wallet Screen
+ * Loading Skeleton for Worker / Partner Wallet Screen
  */
 export function WorkerWalletSkeleton() {
   return (

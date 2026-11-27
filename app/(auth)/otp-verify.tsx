@@ -21,6 +21,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui/Button';
 
 import {
+  onAuthStateChanged,
+  type User as FirebaseUser,
+} from '@react-native-firebase/auth';
+import { getToken } from '@react-native-firebase/messaging';
+import {
   getNativeAuth,
   getNativeMessaging,
   isNativeFirebaseDefaultAppReady,
@@ -64,6 +69,70 @@ export default function OtpVerifyScreen() {
     sendOtp();
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, []);
+
+  // Automatic OTP auto-read & auto-verification (Android Play Integrity / Web OTP API)
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && 'credentials' in navigator && (navigator as any).credentials?.get) {
+        const ac = new AbortController();
+        (navigator as any).credentials.get({
+          otp: { transport: ['sms'] },
+          signal: ac.signal,
+        }).then((otpObj: any) => {
+          if (otpObj?.code) {
+            const digits = otpObj.code.replace(/\D/g, '').slice(0, 6);
+            if (digits.length === 6) {
+              setOtp(digits.split(''));
+              verifyOtp(digits);
+            }
+          }
+        }).catch(() => {});
+        return () => ac.abort();
+      }
+      return;
+    }
+
+    let unsub: (() => void) | undefined;
+    (async () => {
+      try {
+        const nativeAuth = await getNativeAuth();
+        unsub = onAuthStateChanged(nativeAuth, async (firebaseUser: FirebaseUser | null) => {
+          if (firebaseUser && !loading) {
+            try {
+              setLoading(true);
+              const idToken = await firebaseUser.getIdToken();
+              const data = await verifyFirebaseToken(idToken, role, 'Mobile App', {
+                first_name: firstName,
+                last_name: lastName,
+                email: email,
+              });
+              await setAuth(data.token, data.refreshToken, data.user);
+              setAuthResponseData(data);
+              if (data.promptPinSetup || isForgotPin === 'true') {
+                setShowPinSetup(true);
+              } else {
+                if (data.user.role === 'worker') {
+                  router.replace(data.redirectTo === '/worker/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
+                } else {
+                  router.replace('/(customer)/home');
+                }
+              }
+            } catch (err: any) {
+              console.warn('[Auto-OTP] Automatic verification exchange error:', err);
+            } finally {
+              setLoading(false);
+            }
+          }
+        });
+      } catch (err) {
+        console.warn('[Auto-OTP] Native listener setup error:', err);
+      }
+    })();
+
+    return () => {
+      unsub?.();
+    };
+  }, [loading, confirmation]);
 
   const startResendTimer = () => {
     setResendTimer(30);
@@ -248,7 +317,7 @@ export default function OtpVerifyScreen() {
       try {
         const nativeMessaging = getNativeMessaging();
         if (nativeMessaging) {
-          const fcmToken = await nativeMessaging.getToken();
+          const fcmToken = await getToken(nativeMessaging);
           if (fcmToken) {
             await registerDeviceToken(fcmToken, Platform.OS as 'android' | 'ios');
           }
@@ -496,9 +565,10 @@ export default function OtpVerifyScreen() {
                 </TouchableOpacity>
               </View>
 
-              <View className="items-center mt-6">
+              <View className="flex-row items-center justify-center mt-6 gap-1.5">
+                <Ionicons name="lock-closed" size={13} color="#94A3B8" />
                 <Text className="text-center text-slate-400 text-xs font-medium">
-                  🔒 Your PIN is securely encrypted with bcrypt.
+                  Your PIN is securely encrypted with bcrypt.
                 </Text>
               </View>
             </View>

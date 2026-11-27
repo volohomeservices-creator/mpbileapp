@@ -63,12 +63,18 @@ export default ({ config }: ConfigContext): any => ({
     permissions: [
       'ACCESS_FINE_LOCATION',
       'ACCESS_COARSE_LOCATION',
+      'FOREGROUND_SERVICE',
+      'FOREGROUND_SERVICE_LOCATION',
       'CAMERA',
       'READ_EXTERNAL_STORAGE',
       'WRITE_EXTERNAL_STORAGE',
       'RECEIVE_BOOT_COMPLETED',
       'VIBRATE',
       'POST_NOTIFICATIONS',
+    ],
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.SYSTEM_ALERT_WINDOW',
     ],
   },
   web: {
@@ -79,6 +85,7 @@ export default ({ config }: ConfigContext): any => ({
   plugins: [
     'expo-router',
     'expo-font',
+    'expo-image',
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
     '@react-native-firebase/messaging',
@@ -87,8 +94,9 @@ export default ({ config }: ConfigContext): any => ({
       'expo-location',
       {
         locationWhenInUsePermission:
-          'VOLO uses your location to show available home services near you and navigate captains to service locations.',
+          'VOLO uses your location to show available home services near you and navigate Partners to service locations.',
         isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: true,
       },
     ],
     [

@@ -360,7 +360,7 @@ export default function WorkerKycScreen() {
 
       if (res.success) {
         Alert.alert(
-          'KYC Submitted Successfully! 🎉',
+          'KYC Submitted Successfully',
           'Your documents and bank details have been submitted for verification. The VOLO team will review and approve your profile within 24 hours.',
           [
             {
@@ -437,7 +437,7 @@ export default function WorkerKycScreen() {
                 KYC & Verification
               </Text>
               <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-                Volo Captain Onboarding
+                Volo Partner Onboarding
               </Text>
             </View>
           </View>
@@ -1037,7 +1037,7 @@ export default function WorkerKycScreen() {
               </View>
             </View>
             <Text className="text-slate-400 text-xs mb-3.5">
-              Select your primary service trade. Captains can only be registered for 1 category.
+              Select your primary service trade. Partners can only be registered for 1 category.
             </Text>
 
             <View className="flex-row flex-wrap gap-2">

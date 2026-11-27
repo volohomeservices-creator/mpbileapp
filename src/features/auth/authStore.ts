@@ -57,11 +57,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     // 0. Unregister push notification device token on server before clearing credentials
     try {
       if (Platform.OS !== 'web') {
-        const messaging = require('@react-native-firebase/messaging').default;
-        const fcmToken = await messaging().getToken();
-        if (fcmToken) {
-          const { removeDeviceToken } = await import('@/api/deviceTokens');
-          await removeDeviceToken(fcmToken).catch(() => {});
+        const { getNativeMessaging } = await import('@/lib/firebase-native-auth');
+        const { getToken } = await import('@react-native-firebase/messaging');
+        const nativeMessaging = getNativeMessaging();
+        if (nativeMessaging) {
+          const fcmToken = await getToken(nativeMessaging);
+          if (fcmToken) {
+            const { removeDeviceToken } = await import('@/api/deviceTokens');
+            await removeDeviceToken(fcmToken).catch(() => {});
+          }
         }
       }
     } catch {}
@@ -89,8 +93,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     // 4. Clean Firebase session
     try {
       if (Platform.OS !== 'web') {
-        const authModule = require('@react-native-firebase/auth').default;
-        await authModule().signOut();
+        const { getNativeAuth } = await import('@/lib/firebase-native-auth');
+        const { signOut } = await import('@react-native-firebase/auth');
+        const nativeAuth = await getNativeAuth();
+        await signOut(nativeAuth);
       } else {
         const { getAuth, signOut } = require('firebase/auth');
         await signOut(getAuth());

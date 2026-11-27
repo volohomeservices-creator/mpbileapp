@@ -27,7 +27,7 @@ export default function WorkerHelpGuidesScreen() {
 
   const handleCallSupport = () => {
     Linking.openURL('tel:18009876543').catch(() => {
-      Alert.alert('Captain Support Desk', 'Contact us at captains@volohomeservices.com or call 1800-987-6543');
+      Alert.alert('Partner Support Desk', 'Contact us at partners@volohomeservices.com or call 1800-987-6543');
     });
   };
 
@@ -60,7 +60,7 @@ export default function WorkerHelpGuidesScreen() {
         >
           <Ionicons name="arrow-back" size={24} color="#F8FAFC" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Captain Help & Guides</Text>
+        <Text style={styles.headerTitle}>Partner Help & Guides</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -68,7 +68,7 @@ export default function WorkerHelpGuidesScreen() {
         {/* Quick Tour Banner */}
         <View style={styles.tourBanner}>
           <View style={styles.tourBannerText}>
-            <Text style={styles.tourBannerTitle}>Interactive Captain Tour</Text>
+            <Text style={styles.tourBannerTitle}>Interactive Partner Tour</Text>
             <Text style={styles.tourBannerSub}>
               Restart the walkthrough of duty status, job lifecycle, navigation, and payouts.
             </Text>
@@ -79,7 +79,7 @@ export default function WorkerHelpGuidesScreen() {
             activeOpacity={0.85}
           >
             <Ionicons name="play" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-            <Text style={styles.restartButtonText}>Restart Captain Tour</Text>
+            <Text style={styles.restartButtonText}>Restart Partner Tour</Text>
           </TouchableOpacity>
         </View>
 
@@ -114,7 +114,7 @@ export default function WorkerHelpGuidesScreen() {
         </View>
 
         {/* Feature Guides Section */}
-        <Text style={styles.sectionHeader}>Captain Operational Guides</Text>
+        <Text style={styles.sectionHeader}>Partner Operational Guides</Text>
 
         {guides.map((guide) => {
           const isExpanded = expandedId === guide.id;
@@ -159,7 +159,7 @@ export default function WorkerHelpGuidesScreen() {
         })}
 
         {/* FAQs */}
-        <Text style={styles.sectionHeader}>Captain Frequently Asked Questions</Text>
+        <Text style={styles.sectionHeader}>Partner Frequently Asked Questions</Text>
         <View style={styles.faqCard}>
           {faqs.map((faq, idx) => (
             <View key={idx} style={[styles.faqItem, idx > 0 && styles.faqBorder]}>
@@ -172,9 +172,9 @@ export default function WorkerHelpGuidesScreen() {
         {/* Contact Support */}
         <View style={styles.supportCard}>
           <Ionicons name="shield-checkmark" size={28} color="#38BDF8" />
-          <Text style={styles.supportTitle}>Captain Helpdesk & Safety</Text>
+          <Text style={styles.supportTitle}>Partner Helpdesk & Safety</Text>
           <Text style={styles.supportDesc}>
-            Encountering issues with an active order, OTP, or customer address? Contact the Captain Helpdesk immediately.
+            Encountering issues with an active order, OTP, or customer address? Contact the Partner Helpdesk immediately.
           </Text>
           <TouchableOpacity
             style={styles.supportBtn}
@@ -182,7 +182,7 @@ export default function WorkerHelpGuidesScreen() {
             activeOpacity={0.85}
           >
             <Ionicons name="call" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-            <Text style={styles.supportBtnText}>Call Captain Support</Text>
+            <Text style={styles.supportBtnText}>Call Partner Support</Text>
           </TouchableOpacity>
         </View>
 

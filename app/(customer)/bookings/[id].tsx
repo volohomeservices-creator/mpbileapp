@@ -200,9 +200,9 @@ export default function BookingDetailScreen() {
       case BookingStatus.WORKER_ACCEPTED:
         return t('bookings.worker_accepted') || 'Booking Confirmed';
       case BookingStatus.ON_THE_WAY:
-        return t('bookings.on_the_way') || 'captain En Route';
+        return t('bookings.on_the_way') || 'partner En Route';
       case BookingStatus.ARRIVED:
-        return t('bookings.arrived') || 'captain Arrived';
+        return t('bookings.arrived') || 'partner Arrived';
       case BookingStatus.IN_PROGRESS:
         return t('bookings.in_progress') || 'Service In Progress';
       case BookingStatus.COMPLETED:
@@ -258,8 +258,8 @@ export default function BookingDetailScreen() {
     );
   }
 
-  // Check if cancellation is allowed (active until captain approves / accepts)
-  const isCaptainApproved = [
+  // Check if cancellation is allowed (active until partner approves / accepts)
+  const isPartnersApproved = [
     BookingStatus.WORKER_ACCEPTED,
     BookingStatus.ON_THE_WAY,
     BookingStatus.ARRIVED,
@@ -267,7 +267,7 @@ export default function BookingDetailScreen() {
     BookingStatus.COMPLETED,
     BookingStatus.CANCELLED
   ].includes(booking.status as any);
-  const canCancel = !isCaptainApproved;
+  const canCancel = !isPartnersApproved;
 
   // Extract worker details
   const workerFullName = booking.workers?.users?.full_name;
@@ -336,10 +336,10 @@ export default function BookingDetailScreen() {
                   <View key={idx} className="items-center flex-1">
                     <View
                       className={`w-8 h-8 rounded-full items-center justify-center border-2 ${isCurrent
-                          ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
-                          : isPassed
-                            ? 'bg-emerald-500 border-emerald-500'
-                            : 'bg-slate-100 border-slate-200'
+                        ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
+                        : isPassed
+                          ? 'bg-emerald-500 border-emerald-500'
+                          : 'bg-slate-100 border-slate-200'
                         }`}
                     >
                       <Ionicons
@@ -350,10 +350,10 @@ export default function BookingDetailScreen() {
                     </View>
                     <Text
                       className={`text-[9px] font-bold mt-1 text-center ${isCurrent
-                          ? 'text-[#3C01A7] font-extrabold'
-                          : isPassed
-                            ? 'text-emerald-600'
-                            : 'text-slate-400'
+                        ? 'text-[#3C01A7] font-extrabold'
+                        : isPassed
+                          ? 'text-emerald-600'
+                          : 'text-slate-400'
                         }`}
                       numberOfLines={1}
                     >
@@ -373,7 +373,7 @@ export default function BookingDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-purple-950 font-extrabold text-sm">
-                  Scheduled Appointment 📅
+                  Scheduled Appointment
                 </Text>
                 <Text className="text-purple-800 text-xs font-bold mt-0.5">
                   {new Date(booking.scheduled_at).toLocaleDateString('en-IN', {
@@ -386,8 +386,8 @@ export default function BookingDetailScreen() {
                 </Text>
                 <Text className="text-purple-600 text-[10px] font-medium mt-0.5">
                   {booking.status === BookingStatus.WORKER_ACCEPTED
-                    ? 'Captain is confirmed and reserved for this time slot.'
-                    : 'Certified captains in your locality are receiving this request.'}
+                    ? 'Partner is confirmed and reserved for this time slot.'
+                    : 'Certified partners in your locality are receiving this request.'}
                 </Text>
               </View>
             </View>
@@ -408,7 +408,7 @@ export default function BookingDetailScreen() {
                 {t('bookings.findingPartner') || 'Matching Verified Professional...'}
               </Text>
               <Text className="text-slate-500 text-xs text-center leading-4.5 max-w-[280px] mb-3">
-                {t('bookings.findingPartnerMsg') || 'Notifying top-rated captains in your locality. Average match time is under 45 seconds.'}
+                {t('bookings.findingPartnerMsg') || 'Notifying top-rated partners in your locality. Average match time is under 45 seconds.'}
               </Text>
 
               <View className="flex-row items-center gap-2 bg-purple-50 px-3 py-1.5 rounded-full border border-purple-200">
@@ -429,7 +429,7 @@ export default function BookingDetailScreen() {
                       </Text>
                       <Text className="text-amber-700 text-[10px]">
                         {secondsRemaining > 0
-                          ? '1-tap cancel available before captain accepts'
+                          ? '1-tap cancel available before partner accepts'
                           : 'Cancellation window (2m) expired'}
                       </Text>
                     </View>
@@ -445,7 +445,7 @@ export default function BookingDetailScreen() {
             </View>
           )}
 
-          {/* STATUS HERO BANNER (When captain is en route / arrived) */}
+          {/* STATUS HERO BANNER (When partner is en route / arrived) */}
           {booking.status === BookingStatus.ARRIVED && (
             <View className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 mb-4 flex-row items-center gap-3">
               <View className="w-10 h-10 rounded-xl bg-amber-500/20 items-center justify-center">
@@ -453,7 +453,7 @@ export default function BookingDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-amber-900 font-extrabold text-sm">
-                  captain Has Arrived! 📍
+                  Partner Has Arrived!
                 </Text>
                 <Text className="text-amber-700 text-xs mt-0.5">
                   Please share the 4-digit PIN below to start your service.
@@ -469,7 +469,7 @@ export default function BookingDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-blue-900 font-extrabold text-sm">
-                  captain is En Route 🚗
+                  Partner is En Route
                 </Text>
                 <Text className="text-blue-700 text-xs mt-0.5">
                   Track live location on the map below.
@@ -485,10 +485,10 @@ export default function BookingDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-purple-900 font-extrabold text-sm">
-                  Work in Progress ⚡
+                  Work in Progress
                 </Text>
                 <Text className="text-purple-700 text-xs mt-0.5">
-                  Your captain is completing your service.
+                  Your partner is completing your service.
                 </Text>
               </View>
             </View>
@@ -501,7 +501,7 @@ export default function BookingDetailScreen() {
               </View>
               <View className="flex-1">
                 <Text className="text-emerald-900 font-extrabold text-sm">
-                  Service Completed! 🎉
+                  Service Completed!
                 </Text>
                 <Text className="text-emerald-700 text-xs mt-0.5">
                   Thank you for using Volo Home Services.
@@ -534,7 +534,7 @@ export default function BookingDetailScreen() {
                         {t('bookings.verificationCode') || 'Service Start OTP'}
                       </Text>
                       <Text className="text-slate-400 text-[10px]">
-                        Share with captain at doorstep
+                        Share with partner at doorstep
                       </Text>
                     </View>
                   </View>
@@ -569,7 +569,7 @@ export default function BookingDetailScreen() {
                 <View className="mt-3 bg-amber-50 rounded-xl p-2.5 border border-amber-200/70 flex-row items-center gap-2">
                   <Ionicons name="lock-closed" size={14} color="#D97706" />
                   <Text className="text-amber-800 text-[11px] font-medium flex-1">
-                    🔒 Do not share this OTP over phone. Share only when the professional arrives.
+                    Do not share this OTP over phone. Share only when the professional arrives.
                   </Text>
                 </View>
               </View>
@@ -579,7 +579,7 @@ export default function BookingDetailScreen() {
           {workerFullName && (
             <View className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-premium mb-4">
               <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider mb-3">
-                {t('bookings.yourServicePartner') || 'Assigned Volo Captain'}
+                {t('bookings.yourServicePartner') || 'Assigned Volo Partner'}
               </Text>
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center flex-1 mr-3">
@@ -589,14 +589,14 @@ export default function BookingDetailScreen() {
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5">
                       <Text className="text-slate-900 text-sm font-extrabold" numberOfLines={1}>
-                        Captain {workerFullName}
+                        Partner {workerFullName}
                       </Text>
                       <Ionicons name="checkmark-circle" size={14} color="#10B981" />
                     </View>
                     <View className="flex-row items-center gap-1 mt-0.5">
                       <Ionicons name="star" size={12} color="#F59E0B" />
                       <Text className="text-slate-700 text-xs font-semibold">4.8</Text>
-                      <Text className="text-slate-400 text-[10px]">• Certified Volo Captain</Text>
+                      <Text className="text-slate-400 text-[10px]">• Certified Volo Partner</Text>
                     </View>
                   </View>
                 </View>
@@ -616,14 +616,14 @@ export default function BookingDetailScreen() {
             </View>
           )}
 
-          {/* LIVE SERVICE MAP (When captain is assigned or en route) */}
+          {/* LIVE SERVICE MAP (When partner is assigned or en route) */}
           {isPolled && booking.status !== BookingStatus.PENDING_ASSIGNMENT && (
             <View className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-premium mb-4">
               <View className="flex-row items-center justify-between mb-3">
                 <View className="flex-row items-center gap-1.5">
                   <Ionicons name="map-outline" size={16} color="#3C01A7" />
                   <Text className="text-slate-900 text-xs font-extrabold">
-                    {t('bookings.liveServiceMap') || 'Live Captain Tracking'}
+                    {t('bookings.liveServiceMap') || 'Live Partner Tracking'}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">

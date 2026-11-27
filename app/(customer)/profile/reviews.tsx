@@ -63,13 +63,13 @@ export default function CustomerReviewsScreen() {
             <EmptyState
               icon="star-outline"
               title="No Reviews Yet"
-              message="Your ratings and feedback left for service captains will be organized here."
+              message="Your ratings and feedback left for service partners will be organized here."
             />
           ) : (
             reviews.map((rev: any) => {
               const rating = Number(rev.rating || 5);
               const serviceName = rev.bookings?.service_items?.name || 'Home Service';
-              const workerName = rev.workers?.users?.full_name || 'Volo Captain';
+              const workerName = rev.workers?.users?.full_name || 'Volo Partner';
               const dateStr = rev.created_at ? new Date(rev.created_at).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',
@@ -81,7 +81,7 @@ export default function CustomerReviewsScreen() {
                   <View className="flex-row justify-between items-start mb-2">
                     <View className="flex-1 pr-3">
                       <Text className="text-text-primary text-sm font-black">{serviceName}</Text>
-                      <Text className="text-text-secondary text-xs font-semibold mt-0.5">Captain: {workerName}</Text>
+                      <Text className="text-text-secondary text-xs font-semibold mt-0.5">Partner: {workerName}</Text>
                     </View>
                     <View className="flex-row items-center bg-amber-50 px-2 py-1 rounded-xl border border-amber-200">
                       <Ionicons name="star" size={13} color="#F59E0B" />

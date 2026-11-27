@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform, Linking } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { PartnersIdCardModal } from '@/components/PartnersIdCardModal';
 
 const LANGUAGES = [
   { code: 'en' as const, nativeLabel: 'English' },
@@ -40,6 +41,7 @@ export default function WorkerProfileScreen() {
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [idCardVisible, setIdCardVisible] = useState(false);
 
   // Fetch Profile Query
   const { data, isLoading, refetch } = useQuery({
@@ -87,11 +89,15 @@ export default function WorkerProfileScreen() {
 
   const handleDeactivate = () => {
     Alert.alert(
-      'Request Account Deactivation',
-      'Are you sure you want to request account deactivation?\n\n• An alert will be sent to the admin team for review.\n• Your account will remain active until an administrator approves your request.',
+      'Delete Partner Account',
+      'Are you sure you want to delete your VOLO Partner account?\n\n• Your deletion request will be queued and personal data, KYC documents, and push tokens purged within 30 days (subject to statutory payout/tax retention).\n• You can also submit a request anytime at voloapp.in/account-deletion.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Submit Request', style: 'destructive', onPress: () => deactivationMutation.mutate() }
+        {
+          text: 'Open Web Portal',
+          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => {}),
+        },
+        { text: 'Delete Account', style: 'destructive', onPress: () => deactivationMutation.mutate() }
       ]
     );
   };
@@ -123,7 +129,7 @@ export default function WorkerProfileScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-          
+
           {/* Header Profile Area */}
           <View className="flex-row justify-between items-start mb-4 mt-2">
             <View className="space-y-1 flex-1 pr-4">
@@ -135,7 +141,7 @@ export default function WorkerProfileScreen() {
               </View>
 
               <Text className="text-text-primary text-2xl font-extrabold tracking-tight leading-snug mt-1.5">
-                {userProfile?.full_name || user?.full_name || 'Volo Captain'}
+                {userProfile?.full_name || user?.full_name || 'Volo Partner'}
               </Text>
               <Text className="text-text-secondary text-xs font-semibold mt-0.5">
                 {userProfile?.phone || user?.phone || ''}
@@ -153,10 +159,10 @@ export default function WorkerProfileScreen() {
               activeOpacity={0.8}
               className="border border-border-secondary rounded-xl px-3.5 py-2 bg-white active:bg-slate-50 shadow-sm flex-row items-center gap-1.5"
             >
-              <Ionicons 
-                name={isEditing ? "close-outline" : "pencil-outline"} 
-                size={14} 
-                color="rgb(var(--text-primary))" 
+              <Ionicons
+                name={isEditing ? "close-outline" : "pencil-outline"}
+                size={14}
+                color="rgb(var(--text-primary))"
               />
               <Text className="text-text-primary text-xs font-extrabold">
                 {isEditing ? t('common.cancel') : (isProfileIncomplete ? t('profile.completeProfile') : t('profile.editProfile'))}
@@ -164,12 +170,47 @@ export default function WorkerProfileScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* Official Digital ID Card Banner */}
+          <TouchableOpacity
+            onPress={() => setIdCardVisible(true)}
+            activeOpacity={0.85}
+            className="mb-4 rounded-2xl p-4 shadow-md flex-row items-center justify-between"
+            style={{ backgroundColor: '#1E1535' }}
+          >
+            <View className="flex-row items-center gap-3 flex-1 pr-2">
+              <View className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/40 items-center justify-center">
+                <Ionicons name="card" size={20} color="#C084FC" />
+              </View>
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5 flex-wrap">
+                  <Text className="text-white text-xs font-black uppercase tracking-wider">
+                    Digital ID Card
+                  </Text>
+                  {!!workerInfo?.worker_id_code && (
+                    <View className="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/30">
+                      <Text className="text-[10px] font-mono font-bold text-purple-300">
+                        {workerInfo.worker_id_code}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <Text className="text-slate-300 text-[11px] font-medium mt-0.5" numberOfLines={1}>
+                  Official credentials & verification QR
+                </Text>
+              </View>
+            </View>
+            <View className="px-3 py-1.5 rounded-xl bg-[#3C01A7] active:bg-purple-700 flex-row items-center gap-1">
+              <Text className="text-white text-[11px] font-black uppercase">View</Text>
+              <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />
+            </View>
+          </TouchableOpacity>
+
           {/* Details editing */}
           {isEditing && (
             <View className="mb-6">
               <Card variant="default" className="p-5">
                 <Text className="text-text-primary text-xs font-black uppercase tracking-wider mb-4">{t('profile.editProfileInfo')}</Text>
-                
+
                 <View className="space-y-3 mb-4">
                   <View className="mb-3">
                     <Text className="text-[10px] font-bold text-text-secondary uppercase tracking-wide mb-1.5">{t('profile.fullName')}</Text>
@@ -252,7 +293,32 @@ export default function WorkerProfileScreen() {
 
           {/* Settings Rows List */}
           <View className="divide-y divide-border-primary border-t border-b border-border-primary mb-6 bg-white rounded-3xl overflow-hidden px-4 shadow-premium">
-            
+
+            {/* Partner Digital ID Card */}
+            <TouchableOpacity
+              onPress={() => setIdCardVisible(true)}
+              activeOpacity={0.8}
+              className="py-4 flex-row justify-between items-center"
+            >
+              <View className="flex-row items-center">
+                <Ionicons name="card-outline" size={16} color="#7C3AED" className="mr-3" />
+                <View>
+                  <Text className="text-text-primary text-sm font-semibold">Digital ID Card</Text>
+                  {!!workerInfo?.worker_id_code && (
+                    <Text className="text-purple-700 text-[10px] font-mono font-bold mt-0.5">
+                      ID: {workerInfo.worker_id_code}
+                    </Text>
+                  )}
+                </View>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+                  <Text className="text-[10px] font-bold text-emerald-700 uppercase">Verified</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              </View>
+            </TouchableOpacity>
+
             {/* Settlements & Payouts */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/settlements')}
@@ -279,46 +345,7 @@ export default function WorkerProfileScreen() {
               <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
             </TouchableOpacity>
 
-            {/* Manage Availability */}
-            <TouchableOpacity
-              onPress={() => router.push('/(worker)/profile/availability')}
-              activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
-            >
-              <View className="flex-row items-center">
-                <Ionicons name="calendar-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.manageAvailability')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
-            </TouchableOpacity>
-
-            {/* Performance & Ratings */}
-            <TouchableOpacity
-              onPress={() => router.push('/(worker)/profile/performance')}
-              activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
-            >
-              <View className="flex-row items-center">
-                <Ionicons name="stats-chart-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Performance & Quality Score</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
-            </TouchableOpacity>
-
-            {/* Badges & Achievements */}
-            <TouchableOpacity
-              onPress={() => router.push('/(worker)/profile/badges')}
-              activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
-            >
-              <View className="flex-row items-center">
-                <Ionicons name="ribbon-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Badges & Achievements</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
-            </TouchableOpacity>
-
-            {/* Refer a Captain */}
+            {/* Refer a Partner */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/profile/referrals')}
               activeOpacity={0.8}
@@ -326,7 +353,7 @@ export default function WorkerProfileScreen() {
             >
               <View className="flex-row items-center">
                 <Ionicons name="gift-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Refer a Captain (₹500)</Text>
+                <Text className="text-text-primary text-sm font-semibold">Refer a Partner (₹500)</Text>
               </View>
               <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
             </TouchableOpacity>
@@ -343,9 +370,8 @@ export default function WorkerProfileScreen() {
               </View>
               <View className="flex-row items-center gap-1.5">
                 <Text
-                  className={`text-[11px] font-bold uppercase ${
-                    userProfile?.kyc_status === 'APPROVED' ? 'text-emerald-600' : 'text-amber-600'
-                  }`}
+                  className={`text-[11px] font-bold uppercase ${userProfile?.kyc_status === 'APPROVED' ? 'text-emerald-600' : 'text-amber-600'
+                    }`}
                 >
                   {userProfile?.kyc_status || 'PENDING'}
                 </Text>
@@ -353,7 +379,7 @@ export default function WorkerProfileScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* Help & Captain Guides */}
+            {/* Help & Partner Guides */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/profile/help-guides' as any)}
               activeOpacity={0.8}
@@ -361,7 +387,24 @@ export default function WorkerProfileScreen() {
             >
               <View className="flex-row items-center">
                 <Ionicons name="help-buoy-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Help & Captain Guides</Text>
+                <Text className="text-text-primary text-sm font-semibold">Help & Partner Guides</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+            </TouchableOpacity>
+
+            {/* Privacy Policy */}
+            <TouchableOpacity
+              onPress={() =>
+                Linking.openURL('https://voloapp.in/privacy').catch(() => {
+                  showAlert(t('profile.privacyPolicy'), 'View our Privacy Policy at https://voloapp.in/privacy');
+                })
+              }
+              activeOpacity={0.8}
+              className="py-4 flex-row justify-between items-center"
+            >
+              <View className="flex-row items-center">
+                <Ionicons name="document-lock-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold">{t('profile.privacyPolicy')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
             </TouchableOpacity>
@@ -423,7 +466,7 @@ export default function WorkerProfileScreen() {
             className="py-3 items-center justify-center active:opacity-60 mb-6"
           >
             <Text className="text-danger text-xs font-extrabold uppercase tracking-wider">
-              {deactivationMutation.isPending ? 'Deactivating...' : 'Deactivate Captain Account'}
+              {deactivationMutation.isPending ? 'Submitting Request...' : 'Delete Partner Account'}
             </Text>
           </TouchableOpacity>
 
@@ -435,9 +478,9 @@ export default function WorkerProfileScreen() {
           >
             <Card variant="brand-orange" className="p-5 flex-row justify-between items-center relative overflow-hidden bg-brand-orange/5">
               <View className="flex-1 pr-6">
-                <Text className="text-text-primary text-sm font-extrabold">Refer a Fellow Captain</Text>
+                <Text className="text-text-primary text-sm font-extrabold">Refer a Fellow Partner</Text>
                 <Text className="text-text-secondary text-[10px] font-bold mt-1 leading-snug">
-                  Invite other professionals to join the Volo Captain fleet and earn bonus rewards.
+                  Invite other professionals to join the Volo Partner fleet and earn bonus rewards.
                 </Text>
               </View>
               <View className="w-10 h-10 bg-brand-orange/10 rounded-xl items-center justify-center">
@@ -448,6 +491,13 @@ export default function WorkerProfileScreen() {
 
         </ScrollView>
       )}
+
+      {/* Partner Digital ID Card Modal */}
+      <PartnersIdCardModal
+        visible={idCardVisible}
+        onClose={() => setIdCardVisible(false)}
+        worker={workerInfo}
+      />
     </SafeAreaView>
   );
 }

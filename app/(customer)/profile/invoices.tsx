@@ -103,7 +103,7 @@ export default function CustomerInvoicesScreen() {
               <EmptyState
                 icon="receipt-outline"
                 title="No invoices yet"
-                message="Invoices and billing receipts are automatically generated here upon captain job completions."
+                message="Invoices and billing receipts are automatically generated here upon partner job completions."
               />
             ) : (
               invoices.map((item: any) => {

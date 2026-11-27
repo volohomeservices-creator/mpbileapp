@@ -1,15 +1,22 @@
 // @ts-ignore
 import '../global.css';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React, { Component, useEffect, useState } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect } from 'react';
-import { View, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as SplashScreen from 'expo-splash-screen';
+
 import { useAuthStore } from '@/features/auth/authStore';
 import { authEventEmitter } from '@/api/client';
 import { LanguageProvider } from '@/i18n/LanguageContext';
-import * as SplashScreen from 'expo-splash-screen';
+import { BrandIntroScreen } from '@/components/BrandIntroScreen';
+import { storage } from '@/utils/storage';
+import { queryClient } from '@/lib/queryClient';
+import { monitor } from '@/lib/monitor';
+import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
 
 // Prevent the native splash screen from hiding automatically
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -23,7 +30,6 @@ if (Platform.OS === 'web') {
     const formattedMessage = message || '';
     alert(`${formattedTitle}${formattedMessage}`);
     if (buttons && buttons.length > 0) {
-      // Execute primary / positive action callback
       const primaryButton = buttons[buttons.length - 1];
       if (primaryButton && typeof primaryButton.onPress === 'function') {
         primaryButton.onPress();
@@ -31,8 +37,6 @@ if (Platform.OS === 'web') {
     }
   };
 
-  // Prevent React DOM "NotFoundError: Failed to execute 'removeChild' on 'Node'" 
-  // caused by browser translation extensions or fast screen unmounts
   if (typeof window !== 'undefined' && typeof Node !== 'undefined') {
     const originalRemoveChild = Node.prototype.removeChild;
     Node.prototype.removeChild = function <T extends Node>(child: T): T {
@@ -55,25 +59,139 @@ if (Platform.OS === 'web') {
   }
 }
 
-// Strip all console outputs in production release builds globally
+// Suppress verbose debug logs in production while preserving structured warn/error diagnostics
 if (!__DEV__) {
   console.log = () => {};
   console.info = () => {};
-  console.warn = () => {};
-  console.error = () => {};
 }
-
-import { useState } from 'react';
-import { BrandIntroScreen } from '@/components/BrandIntroScreen';
-import { storage } from '@/utils/storage';
 
 const HAS_SEEN_LAUNCH_KEY = 'volo_has_seen_brand_launch';
 
-import { MOBILE_CONFIG } from '@/lib/mobile-config';
-import { setupFcmNotifications, listenForFcmTokenRefresh } from '@/features/notifications/fcmSetup';
-import { registerNotificationHandlers } from '@/features/notifications/notificationHandler';
+interface RootErrorBoundaryState {
+  hasError: boolean;
+}
 
-import { queryClient } from '@/lib/queryClient';
+class RootErrorBoundary extends Component<
+  { children: React.ReactNode },
+  RootErrorBoundaryState
+> {
+  state: RootErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): RootErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    SplashScreen.hideAsync().catch(() => {});
+    monitor.fatal('[RootErrorBoundary] Uncaught render exception', error, {
+      componentStack: info?.componentStack?.slice(0, 500),
+    });
+  }
+
+  handleRetry = () => {
+    this.setState({ hasError: false });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: '#FAF8FF',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 28,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 20,
+              fontWeight: '800',
+              color: '#1E1535',
+              marginBottom: 8,
+              textAlign: 'center',
+            }}
+          >
+            Something went wrong
+          </Text>
+          <Text
+            style={{
+              fontSize: 14,
+              color: '#584F75',
+              textAlign: 'center',
+              marginBottom: 24,
+              lineHeight: 20,
+            }}
+          >
+            VOLO encountered an unexpected issue. Tap below to reload the screen.
+          </Text>
+          <TouchableOpacity
+            onPress={this.handleRetry}
+            activeOpacity={0.85}
+            style={{
+              backgroundColor: '#45016e',
+              paddingHorizontal: 28,
+              paddingVertical: 14,
+              borderRadius: 14,
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>
+              Try Again
+            </Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+    monitor.fatal('[ExpoRouter ErrorBoundary] Route error caught', error);
+  }, [error]);
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#FAF8FF',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 28,
+      }}
+    >
+      <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E1535', marginBottom: 8 }}>
+        Unable to load screen
+      </Text>
+      <Text
+        style={{
+          fontSize: 14,
+          color: '#584F75',
+          textAlign: 'center',
+          marginBottom: 24,
+          lineHeight: 20,
+        }}
+      >
+        Please check your connection and try again.
+      </Text>
+      <TouchableOpacity
+        onPress={retry}
+        activeOpacity={0.85}
+        style={{
+          backgroundColor: '#45016e',
+          paddingHorizontal: 28,
+          paddingVertical: 14,
+          borderRadius: 14,
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>Reload</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 function AppShell() {
   const router = useRouter();
@@ -90,7 +208,9 @@ function AppShell() {
 
   // Hydrate auth from SecureStore/localStorage on first mount
   useEffect(() => {
-    loadFromStorage();
+    loadFromStorage().catch((err) => {
+      monitor.error('[Startup] loadFromStorage failed', err);
+    });
   }, []);
 
   // Listen for logout events from 401 interceptor
@@ -102,25 +222,44 @@ function AppShell() {
     return unsub;
   }, []);
 
-  // Register push notifications and notification event handlers when authenticated
+  // Lazy-register push notifications only after auth hydration succeeds
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
-      setupFcmNotifications().catch((err) => {
-        if (__DEV__) console.warn('[FCM] Setup error:', err);
-      });
-      const unsubRefresh = listenForFcmTokenRefresh();
-      const unsubHandlers = registerNotificationHandlers();
+    if (!isAuthenticated || isLoading || Platform.OS === 'web') return;
 
-      return () => {
-        unsubRefresh();
-        unsubHandlers();
-      };
-    }
+    let isMounted = true;
+    let unsubRefresh: (() => void) | undefined;
+    let unsubHandlers: (() => void) | undefined;
+
+    (async () => {
+      try {
+        const [{ setupFcmNotifications, listenForFcmTokenRefresh }, { registerNotificationHandlers }] =
+          await Promise.all([
+            import('@/features/notifications/fcmSetup'),
+            import('@/features/notifications/notificationHandler'),
+          ]);
+
+        if (!isMounted) return;
+
+        setupFcmNotifications().catch((err) => {
+          monitor.warn('[FCM] Setup error', err);
+        });
+        unsubRefresh = listenForFcmTokenRefresh();
+        unsubHandlers = registerNotificationHandlers();
+      } catch (err) {
+        monitor.warn('[FCM] Deferred notification initialization failed', err);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+      try {
+        unsubRefresh?.();
+        unsubHandlers?.();
+      } catch {}
+    };
   }, [isAuthenticated, isLoading]);
 
   // Route guard — hydrates immediately once auth state is checked.
-  // We intentionally allow this to route while BrandIntroScreen is playing its 1.5s animation
-  // so the home screen mounts behind it, firing queries and rendering skeletons in the background.
   const segmentsJoined = segments.join('/');
   useEffect(() => {
     if (isLoading) return;
@@ -131,35 +270,32 @@ function AppShell() {
     const inWorker = rootSegment === '(worker)';
     const isAtRoot = !rootSegment || (rootSegment as string) === 'index';
 
-    if (!isAuthenticated) {
-      if (!inAuth) {
-        router.replace('/(auth)/login');
-      }
-    } else {
-      // Authenticated users
-      if (inAuth || isAtRoot) {
-        // Do not auto-redirect if user is currently on otp-verify completing verification or setting up new PIN
-        if (inAuth && segments[1] === 'otp-verify') {
-          return;
+    try {
+      if (!isAuthenticated) {
+        if (!inAuth) {
+          router.replace('/(auth)/login');
         }
-        // Redirect to their respective stack
-        if (user?.role === 'worker') {
+      } else {
+        if (inAuth || isAtRoot) {
+          if (inAuth && segments[1] === 'otp-verify') {
+            return;
+          }
+          if (user?.role === 'worker') {
+            router.replace('/(worker)/home');
+          } else {
+            router.replace('/(customer)/home');
+          }
+        } else if (inCustomer && user?.role && user.role !== 'customer') {
           router.replace('/(worker)/home');
-        } else {
+        } else if (inWorker && user?.role && user.role !== 'worker') {
           router.replace('/(customer)/home');
         }
-      } else if (inCustomer && user?.role && user.role !== 'customer') {
-        // Logged in as worker but in customer pages -> redirect to worker home
-        router.replace('/(worker)/home');
-      } else if (inWorker && user?.role && user.role !== 'worker') {
-        // Logged in as customer but in worker pages -> redirect to customer home
-        router.replace('/(customer)/home');
       }
+    } catch (navErr) {
+      monitor.error('[Navigation] Route guard redirect failed', navErr);
     }
   }, [isAuthenticated, isLoading, segmentsJoined, user?.role]);
 
-  // Render the Stack behind the BrandIntroScreen overlay so home pages mount
-  // immediately and their data-fetching hooks fire during the 1.5s intro animation.
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#ffffff' } }}>
@@ -171,33 +307,32 @@ function AppShell() {
       </Stack>
 
       {!isIntroComplete && (
-        <BrandIntroScreen 
-          isInitializing={isLoading} 
+        <BrandIntroScreen
+          isInitializing={isLoading}
           onExitComplete={() => {
             setIsIntroComplete(true);
             SplashScreen.hideAsync().catch(() => {});
-          }} 
+          }}
         />
       )}
     </View>
   );
 }
 
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
-
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <LanguageProvider>
-          <QueryClientProvider client={queryClient}>
-            <StatusBar style="dark" />
-            <AppShell />
-            <InAppNotificationBanner />
-          </QueryClientProvider>
-        </LanguageProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <RootErrorBoundary>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <LanguageProvider>
+            <QueryClientProvider client={queryClient}>
+              <StatusBar style="dark" />
+              <AppShell />
+              <InAppNotificationBanner />
+            </QueryClientProvider>
+          </LanguageProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </RootErrorBoundary>
   );
 }

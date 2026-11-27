@@ -1,18 +1,35 @@
 import { Platform } from 'react-native';
-import messaging from '@react-native-firebase/messaging';
+import {
+  onMessage,
+  onNotificationOpenedApp,
+  getInitialNotification,
+  type RemoteMessage,
+} from '@react-native-firebase/messaging';
 import { router } from 'expo-router';
 import { queryClient } from '@/lib/queryClient';
 import { displayInAppNotification } from './InAppNotificationBanner';
 import { useAuthStore } from '@/features/auth/authStore';
+import { getNativeMessaging } from '@/lib/firebase-native-auth';
+import { monitor } from '@/lib/monitor';
 
 /**
  * Handles incoming push notifications for foreground, background, and quit states.
  */
-export function registerNotificationHandlers() {
+export function registerNotificationHandlers(): () => void {
   if (Platform.OS === 'web') return () => {};
 
-  // 1. Foreground listener
-  const unsubscribeForeground = messaging().onMessage(async (remoteMessage) => {
+  const nativeMessaging = getNativeMessaging();
+  if (!nativeMessaging) {
+    monitor.warn('[FCM] Native messaging unavailable; skipping notification handlers.');
+    return () => {};
+  }
+
+  let unsubscribeForeground: (() => void) | undefined;
+  let unsubscribeBackgroundClick: (() => void) | undefined;
+
+  try {
+    // 1. Foreground listener
+    unsubscribeForeground = onMessage(nativeMessaging, async (remoteMessage: RemoteMessage) => {
     if (__DEV__) console.log('[FCM] Foreground notification received:', remoteMessage);
 
     let parsedData: Record<string, any> = { ...(remoteMessage.data || {}) };
@@ -78,25 +95,32 @@ export function registerNotificationHandlers() {
     });
   });
 
-  // 2. Background click listener
-  const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp((remoteMessage) => {
-    if (__DEV__) console.log('[FCM] App opened from background state:', remoteMessage);
-    handleNotificationAction(remoteMessage.data);
-  });
-
-  // 3. Quit state click listener
-  messaging()
-    .getInitialNotification()
-    .then((remoteMessage) => {
-      if (remoteMessage) {
-        if (__DEV__) console.log('[FCM] App opened from quit state:', remoteMessage);
-        handleNotificationAction(remoteMessage.data);
-      }
+    // 2. Background click listener
+    unsubscribeBackgroundClick = onNotificationOpenedApp(nativeMessaging, (remoteMessage: RemoteMessage) => {
+      if (__DEV__) console.log('[FCM] App opened from background state:', remoteMessage);
+      handleNotificationAction(remoteMessage?.data);
     });
 
+    // 3. Quit state click listener
+    getInitialNotification(nativeMessaging)
+      .then((remoteMessage: RemoteMessage | null) => {
+        if (remoteMessage) {
+          if (__DEV__) console.log('[FCM] App opened from quit state:', remoteMessage);
+          handleNotificationAction(remoteMessage?.data);
+        }
+      })
+      .catch((err: unknown) => {
+        monitor.warn('[FCM] getInitialNotification failed safely', err);
+      });
+  } catch (err) {
+    monitor.error('[FCM] Failed to register notification handlers', err);
+  }
+
   return () => {
-    unsubscribeForeground();
-    unsubscribeBackgroundClick();
+    try {
+      unsubscribeForeground?.();
+      unsubscribeBackgroundClick?.();
+    } catch {}
   };
 }
 

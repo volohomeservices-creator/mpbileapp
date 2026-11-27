@@ -43,6 +43,7 @@ import { getPublicMediaUrl } from '@/utils/media';
 import { Skeleton, WorkerHomeSkeleton } from '@/components/ui/Skeleton';
 import { LocationPickerModal } from '@/components/LocationPickerModal';
 import { EmergencySupportModal } from '@/components/EmergencySupportModal';
+import { PartnersIdCardModal } from '@/components/PartnersIdCardModal';
 import { storage } from '@/utils/storage';
 import { useGuidance } from '@/hooks/useGuidance';
 import { PersistentGuidanceBanner } from '@/components/guidance/PersistentGuidanceBanner';
@@ -93,9 +94,10 @@ const OfferTimer = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =
   }
 
   return (
-    <View className={`px-2 py-0.5 rounded-full border ${timeLeft < 60 ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
+    <View className={`px-2 py-0.5 rounded-full border flex-row items-center ${timeLeft < 60 ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
+      <Ionicons name="timer-outline" size={10} color={timeLeft < 60 ? '#DC2626' : '#B45309'} style={{ marginRight: 3 }} />
       <Text className={`text-[10px] font-bold ${timeLeft < 60 ? 'text-red-600' : 'text-amber-700'}`}>
-        ⏰ {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+        {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
       </Text>
     </View>
   );
@@ -114,6 +116,7 @@ export default function WorkerHomeScreen() {
   const [serviceCity, setServiceCity] = useState('Hyderabad');
   const [locationModalVisible, setLocationModalVisible] = useState(false);
   const [emergencyModalVisible, setEmergencyModalVisible] = useState(false);
+  const [idCardVisible, setIdCardVisible] = useState(false);
 
   // Double-tap hardware back button to exit cleanly on Android
   const lastBackPressTime = useRef(0);
@@ -507,9 +510,9 @@ export default function WorkerHomeScreen() {
 
   const activeStepIndex = activeJob ? getActiveJobStep(activeJob.status) : 0;
   const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.worker?.id === user?.id;
-  const workerFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.worker?.full_name : null) || 'Captain';
-  const cleanFullName = workerFullName.replace(/^captain\s+/i, '').trim();
-  const displayCaptainName = cleanFullName ? `Captain ${cleanFullName}` : 'Captain';
+  const workerFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.worker?.full_name : null) || 'Partner';
+  const cleanFullName = workerFullName.replace(/^partner\s+/i, '').trim();
+  const displayPartnersName = cleanFullName ? `Partner ${cleanFullName}` : 'Partner';
   const workerInitial = (cleanFullName || workerFullName).charAt(0).toUpperCase() || 'C';
 
   // Real profile avatar URL from Supabase storage
@@ -567,6 +570,15 @@ export default function WorkerHomeScreen() {
             <View className="w-2 h-2 rounded-full bg-[#EF4444] absolute top-1 right-1 border border-white" />
           </TouchableOpacity>
 
+          {/* Digital ID Card Button */}
+          <TouchableOpacity
+            onPress={() => setIdCardVisible(true)}
+            activeOpacity={0.8}
+            className="w-9 h-9 rounded-full bg-purple-50 border border-purple-200 items-center justify-center relative active:bg-purple-100"
+          >
+            <Ionicons name="card" size={17} color="#7C3AED" />
+          </TouchableOpacity>
+
           {/* Notification Button */}
           <TouchableOpacity
             onPress={() => router.push('/(worker)/notifications')}
@@ -606,7 +618,7 @@ export default function WorkerHomeScreen() {
           contentContainerStyle={{ paddingBottom: 130 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* In-App Captain Profile Guidance Banner (Auto-dismisses when 100% complete) */}
+          {/* In-App Partner Profile Guidance Banner (Auto-dismisses when 100% complete) */}
           <PersistentGuidanceBanner
             completion={guidance.completion}
             role="worker"
@@ -615,7 +627,7 @@ export default function WorkerHomeScreen() {
           {/* GREETING & DUTY STATUS CARD */}
           {/* ========================================================================= */}
           <View className="mx-4 mt-3 mb-3 bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex-row items-center justify-between">
-            {/* Left: Greeting & Captain Name */}
+            {/* Left: Greeting & Partner Name */}
             <View className="flex-1 mr-2.5">
               <View className="flex-row items-center gap-1.5 mb-0.5">
                 <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
@@ -623,7 +635,7 @@ export default function WorkerHomeScreen() {
                 </Text>
                 <View className="w-1 h-1 rounded-full bg-slate-300" />
                 <Text className="text-purple-600 text-[10px] font-extrabold uppercase tracking-wide">
-                  Volo Captain
+                  Volo Partner
                 </Text>
               </View>
               <Text
@@ -632,15 +644,15 @@ export default function WorkerHomeScreen() {
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
               >
-                {displayCaptainName}
+                {displayPartnersName}
               </Text>
             </View>
 
             {/* Right: Modern Duty Status Switch Capsule */}
             <View
               className={`shrink-0 flex-row items-center gap-2 px-2.5 py-1.5 rounded-2xl border ${isOnline
-                  ? 'bg-emerald-50/90 border-emerald-200'
-                  : 'bg-slate-100/90 border-slate-200'
+                ? 'bg-emerald-50/90 border-emerald-200'
+                : 'bg-slate-100/90 border-slate-200'
                 }`}
             >
               <View className="items-start">
@@ -742,7 +754,7 @@ export default function WorkerHomeScreen() {
                   <View className="bg-amber-400/20 border border-amber-300/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1">
                     <Ionicons name="star" size={10} color="#FBBF24" />
                     <Text className="text-amber-200 text-[9px] font-black uppercase tracking-wider">
-                      {workerHeroBanner.discount_label || 'CAPTAIN UPDATE'}
+                      {workerHeroBanner.discount_label || 'PARTNER UPDATE'}
                     </Text>
                   </View>
                   <Text className="text-white text-base font-black leading-snug">
@@ -905,7 +917,7 @@ export default function WorkerHomeScreen() {
                   <View className="bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1 backdrop-blur-md">
                     <Ionicons name="flash" size={10} color="#34D399" />
                     <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider">
-                      {workerPromoBanner.discount_label || 'CAPTAIN INCENTIVE'}
+                      {workerPromoBanner.discount_label || 'PARTNER INCENTIVE'}
                     </Text>
                   </View>
                   <Text
@@ -1130,16 +1142,19 @@ export default function WorkerHomeScreen() {
                         <Text className="text-slate-900 text-sm font-extrabold">
                           {offer.serviceName}
                         </Text>
-                        <Text className="text-slate-500 text-xs mt-0.5">
-                          📍 {offer.distanceKm} km away
-                        </Text>
+                        <View className="flex-row items-center mt-0.5">
+                          <Ionicons name="location-outline" size={12} color="#64748B" style={{ marginRight: 3 }} />
+                          <Text className="text-slate-500 text-xs">
+                            {offer.distanceKm} km away
+                          </Text>
+                        </View>
                       </View>
                       <OfferTimer
-                        expiresAt={offer.expiresAt} 
+                        expiresAt={offer.expiresAt}
                         onExpire={() => {
                           setExpiredManualIds(prev => new Set(prev).add(offer.id));
                           refetchManual();
-                        }} 
+                        }}
                       />
                     </View>
 
@@ -1235,7 +1250,7 @@ export default function WorkerHomeScreen() {
               </View>
             </View>
 
-            {/* 🌟 In-Stream Captain Promotional / Announcement Banner */}
+            {/* 🌟 In-Stream Partner Promotional / Announcement Banner */}
             {(inStreamWorkerBanner || (!workerPromoBanner && allWorkerBanners.length > 0 ? allWorkerBanners[0] : null)) && (
               <View className="mb-4">
                 {(() => {
@@ -1291,7 +1306,7 @@ export default function WorkerHomeScreen() {
                         <View className="bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-0.5 rounded-full self-start mb-1 flex-row items-center gap-1 backdrop-blur-md">
                           <Ionicons name="star" size={10} color="#34D399" />
                           <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider">
-                            {b.discount_label || 'CAPTAIN ANNOUNCEMENT'}
+                            {b.discount_label || 'PARTNER ANNOUNCEMENT'}
                           </Text>
                         </View>
                         <Text className="text-white text-sm font-black leading-tight" numberOfLines={2}>
@@ -1367,14 +1382,14 @@ export default function WorkerHomeScreen() {
                     const isScheduledJob = !!job.scheduled_at;
                     const formattedScheduledDate = job.scheduled_at
                       ? new Date(job.scheduled_at).toLocaleDateString('en-IN', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
                       : (job.created_at
-                          ? new Date(job.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                          : 'Flexible');
+                        ? new Date(job.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        : 'Flexible');
 
                     return (
                       <TouchableOpacity
@@ -1502,6 +1517,23 @@ export default function WorkerHomeScreen() {
         onPrev={guidance.prevTourStep}
         onSkip={guidance.skipTour}
         tourTitle={guidance.activeTour?.title}
+      />
+
+      {/* Official Partner Digital ID Card Modal */}
+      <PartnersIdCardModal
+        visible={idCardVisible}
+        onClose={() => setIdCardVisible(false)}
+        worker={{
+          id: user?.id || '',
+          full_name: dashboardData?.worker?.full_name || user?.full_name || 'Volo Partner',
+          phone: dashboardData?.worker?.phone || user?.phone || '',
+          worker_id_code: dashboardData?.worker?.worker_id_code || dashboardData?.worker_id_code || null,
+          service_categories: [],
+          skills: dashboardData?.worker?.skills || [],
+          photo_url: avatarUrl,
+          rating: stats.rating,
+          kyc_status: dashboardData?.kycStatus
+        }}
       />
     </SafeAreaView>
   );

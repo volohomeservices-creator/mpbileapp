@@ -94,7 +94,7 @@ export default function WorkerBadgesScreen() {
         <View className="bg-amber-500 rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#D97706' }}>
           <View className="flex-row items-center gap-2 mb-2">
             <Ionicons name="medal" size={20} color="#FEF3C7" />
-            <Text className="text-amber-100 text-xs font-black uppercase tracking-wider">Captain Recognition</Text>
+            <Text className="text-amber-100 text-xs font-black uppercase tracking-wider">Partner Recognition</Text>
           </View>
           <Text className="text-white text-xl font-black">Badges Highlight Your Skills</Text>
           <Text className="text-amber-100 text-xs font-medium mt-1 leading-relaxed">

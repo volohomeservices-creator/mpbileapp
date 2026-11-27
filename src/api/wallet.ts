@@ -44,7 +44,7 @@ export const getWorkerEarnings = (): Promise<any> =>
 export const topUpWorkerWallet = (amount: number): Promise<any> =>
   apiPost('/api/worker/earnings', { amount });
 
-/** Create a Razorpay order for Captain wallet top-up. Returns checkout details. */
+/** Create a Razorpay order for Partner wallet top-up. Returns checkout details. */
 export const createWalletTopUpOrder = (amount: number): Promise<{
   success: boolean;
   error?: string;
