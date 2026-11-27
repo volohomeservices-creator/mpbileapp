@@ -22,8 +22,9 @@ import { Button } from '@/components/ui/Button';
 
 import {
   onAuthStateChanged,
-  type User as FirebaseUser,
+  type FirebaseAuthTypes,
 } from '@react-native-firebase/auth';
+type FirebaseUser = FirebaseAuthTypes.User;
 import { getToken } from '@react-native-firebase/messaging';
 import {
   getNativeAuth,

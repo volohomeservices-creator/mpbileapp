@@ -3,9 +3,10 @@ import { getApp, getApps, initializeApp } from '@react-native-firebase/app';
 import {
   getAuth,
   signInWithPhoneNumber,
-  type Auth,
-  type ConfirmationResult,
+  type FirebaseAuthTypes,
 } from '@react-native-firebase/auth';
+type Auth = FirebaseAuthTypes.Module;
+type ConfirmationResult = FirebaseAuthTypes.ConfirmationResult;
 import { getMessaging, type Messaging } from '@react-native-firebase/messaging';
 
 /**
