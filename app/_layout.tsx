@@ -17,6 +17,7 @@ import { storage } from '@/utils/storage';
 import { queryClient } from '@/lib/queryClient';
 import { monitor } from '@/lib/monitor';
 import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
+import { PartnerJobAlertModal } from '@/features/notifications/PartnerJobAlertModal';
 
 // Prevent the native splash screen from hiding automatically
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -329,6 +330,7 @@ export default function RootLayout() {
               <StatusBar style="dark" />
               <AppShell />
               <InAppNotificationBanner />
+              <PartnerJobAlertModal />
             </QueryClientProvider>
           </LanguageProvider>
         </SafeAreaProvider>

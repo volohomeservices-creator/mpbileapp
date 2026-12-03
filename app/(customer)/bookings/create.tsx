@@ -2196,7 +2196,7 @@ export default function CreateBookingScreen() {
           label={
             isProcessingPayment
               ? 'Opening Payment...'
-              : `Confirm Booking • ₹${grandTotal}`
+              : `Confirm Booking • ₹${Number(grandTotal || 0).toFixed(2).replace(/\.00$/, '')}`
           }
           variant="primary"
           disabled={bookingMutation.isPending || isProcessingPayment || isWalletInsufficient}

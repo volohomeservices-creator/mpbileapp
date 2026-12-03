@@ -107,6 +107,7 @@ export default ({ config }: ConfigContext): any => ({
       },
     ],
     'expo-secure-store',
+    './plugins/withUrgentNotificationChannel',
     [
       'expo-splash-screen',
       {

@@ -8,6 +8,7 @@ import {
 import { router } from 'expo-router';
 import { queryClient } from '@/lib/queryClient';
 import { displayInAppNotification } from './InAppNotificationBanner';
+import { displayPartnerJobAlert } from './PartnerJobAlertModal';
 import { useAuthStore } from '@/features/auth/authStore';
 import { getNativeMessaging } from '@/lib/firebase-native-auth';
 import { monitor } from '@/lib/monitor';
@@ -85,14 +86,29 @@ export function registerNotificationHandlers(): () => void {
       // Invalidation safe catch
     }
 
-    // Display professional floating mobile notification banner
-    displayInAppNotification({
-      title,
-      body,
-      type: notifType,
-      data: parsedData,
-      onPress: () => handleNotificationAction(parsedData),
-    });
+    const isUrgentPartnerJob =
+      currentUser?.role === 'worker' &&
+      ['BOOKING_REQUEST', 'JOB_OFFER', 'MANUAL_ASSIGNMENT', 'URGENT_JOB'].some((k) =>
+        notifType.toUpperCase().includes(k)
+      );
+
+    if (isUrgentPartnerJob) {
+      displayPartnerJobAlert({
+        title,
+        body,
+        bookingId: parsedData.bookingId || parsedData.booking_id,
+        onAcceptOrView: () => handleNotificationAction(parsedData),
+      });
+    } else {
+      // Display standard floating mobile notification banner
+      displayInAppNotification({
+        title,
+        body,
+        type: notifType,
+        data: parsedData,
+        onPress: () => handleNotificationAction(parsedData),
+      });
+    }
   });
 
     // 2. Background click listener

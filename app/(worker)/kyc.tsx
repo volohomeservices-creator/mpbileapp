@@ -166,7 +166,9 @@ export default function WorkerKycScreen() {
 
       if (data.bankDetails) {
         setFullName(data.bankDetails.full_name || user?.full_name || '');
-        setDob(data.bankDetails.dob || '');
+        const rawDob = String(data.bankDetails.dob || '').trim();
+        const isoMatch = rawDob.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        setDob(isoMatch ? `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}` : rawDob);
         setBankAccountName(data.bankDetails.bank_account_name || '');
         setBankAccountNumber(data.bankDetails.bank_account_number || '');
         setConfirmAccountNumber(data.bankDetails.bank_account_number || '');
@@ -292,13 +294,37 @@ export default function WorkerKycScreen() {
       return;
     }
 
-    if (!dob.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(dob.trim())) {
+    const dobMatch = dob.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if (!dobMatch) {
       Alert.alert(
         'Date of Birth Required',
-        'Please enter your date of birth in YYYY-MM-DD format (e.g. 1995-08-24).'
+        'Please enter your date of birth in DD-MM-YYYY format (e.g. 24-08-1995).'
       );
       return;
     }
+    const [, ddStr, mmStr, yyyyStr] = dobMatch;
+    const dd = Number(ddStr);
+    const mm = Number(mmStr);
+    const yyyy = Number(yyyyStr);
+    const parsedDate = new Date(yyyy, mm - 1, dd);
+    if (
+      mm < 1 ||
+      mm > 12 ||
+      dd < 1 ||
+      dd > 31 ||
+      yyyy < 1930 ||
+      yyyy > new Date().getFullYear() - 18 ||
+      parsedDate.getFullYear() !== yyyy ||
+      parsedDate.getMonth() !== mm - 1 ||
+      parsedDate.getDate() !== dd
+    ) {
+      Alert.alert(
+        'Invalid Date of Birth',
+        'Please enter a valid DD-MM-YYYY date of birth (Partners must be 18+ years old).'
+      );
+      return;
+    }
+    const isoDob = `${yyyyStr}-${mmStr}-${ddStr}`;
 
     if (!bankAccountName.trim()) {
       Alert.alert('Bank Account Name Required', 'Please enter the name on your bank account.');
@@ -315,8 +341,12 @@ export default function WorkerKycScreen() {
       return;
     }
 
-    if (!bankIfsc.trim() || bankIfsc.trim().length < 8) {
-      Alert.alert('Valid IFSC Required', 'Please enter a valid 11-character bank IFSC code.');
+    const cleanIfsc = bankIfsc.trim().toUpperCase();
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
+      Alert.alert(
+        'Valid IFSC Required',
+        'IFSC must be 11 characters (XXXX0YYYYYY): 4 letters (bank code), 0 in the 5th position, and 6 alphanumeric characters (branch code), e.g. HDFC0001234.'
+      );
       return;
     }
 
@@ -351,7 +381,7 @@ export default function WorkerKycScreen() {
     try {
       const res = await saveKycBankDetails({
         full_name: fullName.trim(),
-        dob: dob.trim(),
+        dob: isoDob,
         bank_account_name: bankAccountName.trim(),
         bank_account_number: bankAccountNumber.trim(),
         bank_ifsc: bankIfsc.trim().toUpperCase(),
@@ -941,15 +971,25 @@ export default function WorkerKycScreen() {
 
               <View>
                 <Text className="text-slate-600 text-xs font-bold mb-1.5 uppercase tracking-wider">
-                  Date of Birth (YYYY-MM-DD) *
+                  Date of Birth (DD-MM-YYYY) *
                 </Text>
                 <TextInput
                   value={dob}
-                  onChangeText={setDob}
-                  placeholder="e.g. 1995-08-24"
+                  onChangeText={(val) => {
+                    const digits = val.replace(/\D/g, '').slice(0, 8);
+                    let formatted = digits;
+                    if (digits.length > 4) {
+                      formatted = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+                    } else if (digits.length > 2) {
+                      formatted = `${digits.slice(0, 2)}-${digits.slice(2)}`;
+                    }
+                    setDob(formatted);
+                  }}
+                  placeholder="e.g. 24-08-1995"
                   placeholderTextColor="#94A3B8"
+                  keyboardType="number-pad"
                   maxLength={10}
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 text-sm font-semibold focus:border-[#3C01A7] focus:bg-white"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 text-sm font-semibold font-mono focus:border-[#3C01A7] focus:bg-white"
                 />
               </View>
             </View>
@@ -1013,13 +1053,31 @@ export default function WorkerKycScreen() {
                 </Text>
                 <TextInput
                   value={bankIfsc}
-                  onChangeText={(val) => setBankIfsc(val.toUpperCase())}
-                  placeholder="e.g. SBIN0001234"
+                  onChangeText={(val) =>
+                    setBankIfsc(val.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 11))
+                  }
+                  placeholder="e.g. HDFC0001234"
                   placeholderTextColor="#94A3B8"
                   maxLength={11}
                   autoCapitalize="characters"
+                  autoCorrect={false}
                   className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 text-sm font-semibold font-mono focus:border-[#3C01A7] focus:bg-white"
                 />
+                {bankIfsc.length > 0 && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(bankIfsc) ? (
+                  <Text className="text-rose-600 text-[11px] font-semibold mt-1">
+                    {bankIfsc.length >= 5 && bankIfsc[4] !== '0'
+                      ? '5th character must be 0 (zero), e.g. HDFC0001234.'
+                      : 'Format: 4 letters + 0 + 6 alphanumeric chars (e.g. HDFC0001234).'}
+                  </Text>
+                ) : /^[A-Z]{4}0[A-Z0-9]{6}$/.test(bankIfsc) ? (
+                  <Text className="text-emerald-600 text-[11px] font-bold mt-1">
+                    ✓ Valid IFSC structure ({bankIfsc.slice(0, 4)} • Branch {bankIfsc.slice(5)})
+                  </Text>
+                ) : (
+                  <Text className="text-slate-400 text-[11px] mt-1">
+                    11 chars: 4-letter Bank Code + 0 + 6-char Branch Code
+                  </Text>
+                )}
               </View>
             </View>
           </View>
