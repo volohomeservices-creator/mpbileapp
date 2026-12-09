@@ -1,4 +1,4 @@
-const { withMainApplication, withDangerousMod } = require('expo/config-plugins');
+const { withMainApplication, withDangerousMod, withGradleProperties } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -120,6 +120,18 @@ const CHANNEL_SETUP = `    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
     }`;
 
 module.exports = function withUrgentNotificationChannel(config) {
+  config = withGradleProperties(config, (modConfig) => {
+    const props = modConfig.modResults;
+    const setProp = (key, value) => {
+      const idx = props.findIndex((p) => p.type === 'property' && p.key === key);
+      if (idx >= 0) props[idx].value = value;
+      else props.push({ type: 'property', key, value });
+    };
+    setProp('org.gradle.jvmargs', '-Xmx4096m -XX:MaxMetaspaceSize=1024m');
+    setProp('org.gradle.workers.max', '2');
+    return modConfig;
+  });
+
   config = withDangerousMod(config, [
     'android',
     async (modConfig) => {
