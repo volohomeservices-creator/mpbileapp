@@ -77,7 +77,7 @@ export function useGuidance() {
 
   // Determine if welcome orientation screen should show
   // Only shows if user has NOT completed or dismissed the welcome tour, and hasn't closed it this session
-  const welcomeTourId = user?.role === 'worker' ? 'worker_welcome_tour' : 'customer_welcome_tour';
+  const welcomeTourId = user?.role === 'Partners' ? 'Partners_welcome_tour' : 'customer_welcome_tour';
   const hasCompletedWelcome = completedGuides.has(welcomeTourId);
   const hasDismissedWelcome = dismissedGuides.has(welcomeTourId);
   const shouldShowWelcome =

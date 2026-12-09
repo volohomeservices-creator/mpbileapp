@@ -4,11 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 
 interface MapPlaceholderProps {
-  workerLat?: number | null;
-  workerLng?: number | null;
+  PartnersLat?: number | null;
+  PartnersLng?: number | null;
   destLat?: number | null;
   destLng?: number | null;
-  workerName?: string;
+  PartnersName?: string;
   statusText?: string;
 }
 
@@ -24,9 +24,9 @@ function calculateHaversineDistanceKm(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
@@ -36,11 +36,11 @@ function escapeHtml(str: string): string {
 }
 
 export function MapPlaceholder({
-  workerLat,
-  workerLng,
+  PartnersLat,
+  PartnersLng,
   destLat,
   destLng,
-  workerName = 'Worker',
+  PartnersName = 'Partners',
   statusText = 'En Route',
 }: MapPlaceholderProps) {
   // Validate real coordinates strictly - no mock fallbacks
@@ -52,13 +52,13 @@ export function MapPlaceholder({
     destLat !== 0 &&
     destLng !== 0;
 
-  const hasValidWorker =
-    typeof workerLat === 'number' &&
-    typeof workerLng === 'number' &&
-    !isNaN(workerLat) &&
-    !isNaN(workerLng) &&
-    workerLat !== 0 &&
-    workerLng !== 0;
+  const hasValidPartners =
+    typeof PartnersLat === 'number' &&
+    typeof PartnersLng === 'number' &&
+    !isNaN(PartnersLat) &&
+    !isNaN(PartnersLng) &&
+    PartnersLat !== 0 &&
+    PartnersLng !== 0;
 
   // If destination coordinates do not exist, do not display fake location
   if (!hasValidDest) {
@@ -77,13 +77,13 @@ export function MapPlaceholder({
     );
   }
 
-  // Calculate real distance and ETA only if both real worker and destination coordinates exist
+  // Calculate real distance and ETA only if both real Partners and destination coordinates exist
   let distanceKm: number | null = null;
   let etaMinutes: number | null = null;
   let distanceDisplay = '';
 
-  if (hasValidWorker) {
-    distanceKm = calculateHaversineDistanceKm(workerLat, workerLng, destLat, destLng);
+  if (hasValidPartners) {
+    distanceKm = calculateHaversineDistanceKm(PartnersLat, PartnersLng, destLat, destLng);
     etaMinutes = Math.max(1, Math.round((distanceKm / 25) * 60)); // ~25 km/h urban traffic speed
     distanceDisplay =
       distanceKm < 1
@@ -141,19 +141,18 @@ export function MapPlaceholder({
     });
     L.marker([${destLat}, ${destLng}], {icon: destIcon}).addTo(map).bindPopup("<b>Service Destination</b><br>Customer Location");
 
-    ${
-      hasValidWorker
-        ? `
-    var workerIcon = L.divIcon({
+    ${hasValidPartners
+      ? `
+    var PartnersIcon = L.divIcon({
       className: '',
       html: '<div style="position:relative;"><div class="pulse-ring"></div><div style="background: linear-gradient(135deg, #7C3AED, #3C01A7); width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid #FFFFFF; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 14px rgba(60,1,167,0.5);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2" fill="#FFFFFF"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2" fill="#FFFFFF"/></svg></div></div>',
       iconSize: [38, 38],
       iconAnchor: [19, 19],
       popupAnchor: [0, -18]
     });
-    L.marker([${workerLat}, ${workerLng}], {icon: workerIcon}).addTo(map).bindPopup("<b>${escapeHtml(workerName)}</b><br>${escapeHtml(statusText)}");
+    L.marker([${PartnersLat}, ${PartnersLng}], {icon: PartnersIcon}).addTo(map).bindPopup("<b>${escapeHtml(PartnersName)}</b><br>${escapeHtml(statusText)}");
 
-    var route = L.polyline([[${workerLat}, ${workerLng}], [${destLat}, ${destLng}]], {
+    var route = L.polyline([[${PartnersLat}, ${PartnersLng}], [${destLat}, ${destLng}]], {
       color: '#7C3AED',
       weight: 4.5,
       opacity: 0.9,
@@ -162,7 +161,7 @@ export function MapPlaceholder({
 
     map.fitBounds(route.getBounds(), {padding: [45, 45]});
     `
-        : `
+      : `
     map.setView([${destLat}, ${destLng}], 15);
     `
     }
@@ -193,7 +192,7 @@ export function MapPlaceholder({
 
       {/* Floating Top Real-time Status Badge */}
       <View className="absolute top-3 left-3 bg-slate-950/90 px-3.5 py-2 rounded-2xl border border-slate-800/80 flex-row items-center gap-2 z-10 pointer-events-none">
-        {hasValidWorker && etaMinutes !== null ? (
+        {hasValidPartners && etaMinutes !== null ? (
           <>
             <Ionicons name="car-sport" size={15} color="#A78BFA" />
             <Text className="text-white text-xs font-bold">{etaMinutes} mins away</Text>
@@ -203,7 +202,7 @@ export function MapPlaceholder({
         ) : (
           <>
             <View className="w-2 h-2 rounded-full bg-amber-400" />
-            <Text className="text-white text-xs font-bold">Awaiting Worker Live GPS</Text>
+            <Text className="text-white text-xs font-bold">Awaiting Partners Live GPS</Text>
           </>
         )}
       </View>
@@ -213,12 +212,12 @@ export function MapPlaceholder({
         <View className="flex-row items-center gap-1.5">
           <Ionicons name="location" size={13} color="#A78BFA" />
           <Text className="text-slate-300 text-[10px] font-semibold">
-            {hasValidWorker ? 'Live Worker GPS:' : 'Destination GPS:'}
+            {hasValidPartners ? 'Live Partners GPS:' : 'Destination GPS:'}
           </Text>
         </View>
         <Text className="text-white text-[10px] font-mono font-bold">
-          {hasValidWorker
-            ? `${workerLat!.toFixed(5)}, ${workerLng!.toFixed(5)}`
+          {hasValidPartners
+            ? `${PartnersLat!.toFixed(5)}, ${PartnersLng!.toFixed(5)}`
             : `${destLat.toFixed(5)}, ${destLng.toFixed(5)}`}
         </Text>
       </View>

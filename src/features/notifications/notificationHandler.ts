@@ -17,12 +17,12 @@ import { monitor } from '@/lib/monitor';
  * Handles incoming push notifications for foreground, background, and quit states.
  */
 export function registerNotificationHandlers(): () => void {
-  if (Platform.OS === 'web') return () => {};
+  if (Platform.OS === 'web') return () => { };
 
   const nativeMessaging = getNativeMessaging();
   if (!nativeMessaging) {
     monitor.warn('[FCM] Native messaging unavailable; skipping notification handlers.');
-    return () => {};
+    return () => { };
   }
 
   let unsubscribeForeground: (() => void) | undefined;
@@ -31,85 +31,85 @@ export function registerNotificationHandlers(): () => void {
   try {
     // 1. Foreground listener
     unsubscribeForeground = onMessage(nativeMessaging, async (remoteMessage: RemoteMessage) => {
-    if (__DEV__) console.log('[FCM] Foreground notification received:', remoteMessage);
+      if (__DEV__) console.log('[FCM] Foreground notification received:', remoteMessage);
 
-    let parsedData: Record<string, any> = { ...(remoteMessage.data || {}) };
-    if (typeof parsedData.payload === 'string') {
-      try {
-        const inner = JSON.parse(parsedData.payload);
-        parsedData = { ...parsedData, ...inner };
-      } catch {}
-    }
-
-    // Safety: Verify that notification matches current logged-in user and role
-    const currentUser = useAuthStore.getState().user;
-    if (currentUser) {
-      const targetUserId = parsedData.userId || parsedData.user_id;
-      if (targetUserId && targetUserId !== currentUser.id) {
-        if (__DEV__) console.log('[FCM] Ignoring notification for different user:', targetUserId, 'vs current:', currentUser.id);
-        return;
+      let parsedData: Record<string, any> = { ...(remoteMessage.data || {}) };
+      if (typeof parsedData.payload === 'string') {
+        try {
+          const inner = JSON.parse(parsedData.payload);
+          parsedData = { ...parsedData, ...inner };
+        } catch { }
       }
-      const targetRole = parsedData.role;
-      if (targetRole && targetRole !== currentUser.role) {
-        if (__DEV__) console.log('[FCM] Ignoring notification for different role:', targetRole, 'vs current:', currentUser.role);
-        return;
-      }
-    }
 
-    const rawTitle = remoteMessage.notification?.title || parsedData.title || 'Notification';
-    const rawBody = remoteMessage.notification?.body || parsedData.body || '';
-    const rawType = parsedData.type || parsedData.notification_type || '';
-
-    const title = typeof rawTitle === 'string' ? rawTitle : String(rawTitle || 'Notification');
-    const body = typeof rawBody === 'string' ? rawBody : String(rawBody || '');
-    const notifType = typeof rawType === 'string' ? rawType : String(rawType || '');
-
-    // Immediately invalidate queries so UI state stays 100% in sync
-    try {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      if (notifType.includes('KYC') || title.toLowerCase().includes('kyc') || body.toLowerCase().includes('kyc')) {
-        queryClient.invalidateQueries({ queryKey: ['worker-dashboard'] });
-        queryClient.invalidateQueries({ queryKey: ['worker-kyc'] });
-      }
-      const bookingId = parsedData.bookingId || parsedData.booking_id;
-      if (bookingId) {
-        if (currentUser?.role === 'worker') {
-          queryClient.invalidateQueries({ queryKey: ['worker-active-job'] });
-          queryClient.invalidateQueries({ queryKey: ['worker-available-jobs'] });
-        } else {
-          queryClient.invalidateQueries({ queryKey: ['customer-bookings'] });
-          queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
-          queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
+      // Safety: Verify that notification matches current logged-in user and role
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        const targetUserId = parsedData.userId || parsedData.user_id;
+        if (targetUserId && targetUserId !== currentUser.id) {
+          if (__DEV__) console.log('[FCM] Ignoring notification for different user:', targetUserId, 'vs current:', currentUser.id);
+          return;
+        }
+        const targetRole = parsedData.role;
+        if (targetRole && targetRole !== currentUser.role) {
+          if (__DEV__) console.log('[FCM] Ignoring notification for different role:', targetRole, 'vs current:', currentUser.role);
+          return;
         }
       }
-    } catch (e) {
-      // Invalidation safe catch
-    }
 
-    const isUrgentPartnerJob =
-      currentUser?.role === 'worker' &&
-      ['BOOKING_REQUEST', 'JOB_OFFER', 'MANUAL_ASSIGNMENT', 'URGENT_JOB'].some((k) =>
-        notifType.toUpperCase().includes(k)
-      );
+      const rawTitle = remoteMessage.notification?.title || parsedData.title || 'Notification';
+      const rawBody = remoteMessage.notification?.body || parsedData.body || '';
+      const rawType = parsedData.type || parsedData.notification_type || '';
 
-    if (isUrgentPartnerJob) {
-      displayPartnerJobAlert({
-        title,
-        body,
-        bookingId: parsedData.bookingId || parsedData.booking_id,
-        onAcceptOrView: () => handleNotificationAction(parsedData),
-      });
-    } else {
-      // Display standard floating mobile notification banner
-      displayInAppNotification({
-        title,
-        body,
-        type: notifType,
-        data: parsedData,
-        onPress: () => handleNotificationAction(parsedData),
-      });
-    }
-  });
+      const title = typeof rawTitle === 'string' ? rawTitle : String(rawTitle || 'Notification');
+      const body = typeof rawBody === 'string' ? rawBody : String(rawBody || '');
+      const notifType = typeof rawType === 'string' ? rawType : String(rawType || '');
+
+      // Immediately invalidate queries so UI state stays 100% in sync
+      try {
+        queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        if (notifType.includes('KYC') || title.toLowerCase().includes('kyc') || body.toLowerCase().includes('kyc')) {
+          queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
+          queryClient.invalidateQueries({ queryKey: ['Partners-kyc'] });
+        }
+        const bookingId = parsedData.bookingId || parsedData.booking_id;
+        if (bookingId) {
+          if (currentUser?.role === 'Partners') {
+            queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
+            queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
+          } else {
+            queryClient.invalidateQueries({ queryKey: ['customer-bookings'] });
+            queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
+            queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
+          }
+        }
+      } catch (e) {
+        // Invalidation safe catch
+      }
+
+      const isUrgentPartnerJob =
+        currentUser?.role === 'Partners' &&
+        ['BOOKING_REQUEST', 'JOB_OFFER', 'MANUAL_ASSIGNMENT', 'URGENT_JOB'].some((k) =>
+          notifType.toUpperCase().includes(k)
+        );
+
+      if (isUrgentPartnerJob) {
+        displayPartnerJobAlert({
+          title,
+          body,
+          bookingId: parsedData.bookingId || parsedData.booking_id,
+          onAcceptOrView: () => handleNotificationAction(parsedData),
+        });
+      } else {
+        // Display standard floating mobile notification banner
+        displayInAppNotification({
+          title,
+          body,
+          type: notifType,
+          data: parsedData,
+          onPress: () => handleNotificationAction(parsedData),
+        });
+      }
+    });
 
     // 2. Background click listener
     unsubscribeBackgroundClick = onNotificationOpenedApp(nativeMessaging, (remoteMessage: RemoteMessage) => {
@@ -136,7 +136,7 @@ export function registerNotificationHandlers(): () => void {
     try {
       unsubscribeForeground?.();
       unsubscribeBackgroundClick?.();
-    } catch {}
+    } catch { }
   };
 }
 
@@ -151,7 +151,7 @@ function handleNotificationAction(data: any) {
     try {
       const inner = JSON.parse(parsed.payload);
       parsed = { ...parsed, ...inner };
-    } catch {}
+    } catch { }
   }
 
   const currentUser = useAuthStore.getState().user;
@@ -172,14 +172,14 @@ function handleNotificationAction(data: any) {
   }
 
   if (bookingId) {
-    if (role === 'worker') {
+    if (role === 'Partners') {
       router.push(`/(worker)/jobs/${bookingId}`);
     } else {
       router.push(`/(customer)/bookings/${bookingId}`);
     }
   } else {
     // Fallback to inboxes
-    if (role === 'worker') {
+    if (role === 'Partners') {
       router.push('/(worker)/notifications');
     } else {
       router.push('/(customer)/notifications');

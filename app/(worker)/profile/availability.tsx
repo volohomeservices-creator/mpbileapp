@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getWorkerAvailability, updateWorkerAvailability, WorkerAvailability } from '@/api/profile';
+import { getPartnersAvailability, updatePartnersAvailability, PartnersAvailability } from '@/api/profile';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +19,7 @@ const WEEKDAYS = [
   'Sunday'
 ];
 
-export default function WorkerAvailabilityScreen() {
+export default function PartnersAvailabilityScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -42,8 +42,8 @@ export default function WorkerAvailabilityScreen() {
 
   // Query to fetch availability parameters
   const { data: availData, isLoading, isError, refetch } = useQuery({
-    queryKey: ['worker-availability'],
-    queryFn: getWorkerAvailability,
+    queryKey: ['Partners-availability'],
+    queryFn: getPartnersAvailability,
   });
 
   // State hook bindings
@@ -101,11 +101,11 @@ export default function WorkerAvailabilityScreen() {
 
   // Save parameters mutation
   const saveMutation = useMutation({
-    mutationFn: updateWorkerAvailability,
+    mutationFn: updatePartnersAvailability,
     onSuccess: () => {
       Alert.alert('Saved', 'Availability settings updated successfully.');
-      queryClient.invalidateQueries({ queryKey: ['worker-availability'] });
-      queryClient.invalidateQueries({ queryKey: ['worker-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-availability'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
       handleBack();
     },
     onError: (err: any) => {
@@ -119,7 +119,7 @@ export default function WorkerAvailabilityScreen() {
       return;
     }
 
-    const payload: WorkerAvailability = {
+    const payload: PartnersAvailability = {
       working_days: workingDays,
       start_time: startTime + ':00',
       end_time: endTime + ':00',
@@ -157,7 +157,7 @@ export default function WorkerAvailabilityScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-          
+
           {/* Vacation Mode Card */}
           <View className="mb-5">
             <Card variant="default" className="p-5">
@@ -202,15 +202,13 @@ export default function WorkerAvailabilityScreen() {
                       disabled={vacationMode}
                       onPress={() => handleToggleDay(day)}
                       activeOpacity={0.8}
-                      className={`px-3.5 py-2 rounded-xl border ${
-                        isSelected
+                      className={`px-3.5 py-2 rounded-xl border ${isSelected
                           ? 'bg-brand-orange/10 border-brand-orange/20'
                           : 'bg-white border-border-secondary'
-                      }`}
+                        }`}
                     >
-                      <Text className={`text-xs font-bold ${
-                        isSelected ? 'text-brand-orange' : 'text-text-secondary'
-                      }`}>
+                      <Text className={`text-xs font-bold ${isSelected ? 'text-brand-orange' : 'text-text-secondary'
+                        }`}>
                         {day}
                       </Text>
                     </TouchableOpacity>

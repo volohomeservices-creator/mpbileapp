@@ -10,7 +10,7 @@ import { NotificationItem } from '@/components/NotificationItem';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useLanguage } from '@/hooks/useLanguage';
 
-export default function WorkerNotificationsScreen() {
+export default function PartnersNotificationsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t } = useLanguage();
@@ -134,7 +134,7 @@ export default function WorkerNotificationsScreen() {
             <EmptyState
               icon="notifications-off-outline"
               title={t('notifications.inboxEmpty')}
-              message={t('notifications.inboxEmptyMsgWorker')}
+              message={t('notifications.inboxEmptyMsgPartners')}
             />
           }
         />

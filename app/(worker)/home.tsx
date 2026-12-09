@@ -22,7 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import {
-  getWorkerDashboard,
+  getPartnersDashboard,
   getAvailableJobs,
   acceptJob,
   rejectJob,
@@ -30,17 +30,17 @@ import {
   getManualOffers,
   acceptManualOffer,
   rejectManualOffer,
-  getWorkerBanners,
-  getInitialCachedWorkerBanners,
+  getPartnersBanners,
+  getInitialCachedPartnersBanners,
 } from '@/api/jobs';
-import { updateWorkerStatus, pushWorkerLocation } from '@/api/tracking';
+import { updatePartnersStatus, pushPartnersLocation } from '@/api/tracking';
 import { useAuth } from '@/hooks/useAuth';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { useLanguage } from '@/hooks/useLanguage';
 import { BookingStatus } from '@volo/shared-types';
 import { getPublicMediaUrl } from '@/utils/media';
-import { Skeleton, WorkerHomeSkeleton } from '@/components/ui/Skeleton';
+import { Skeleton, PartnersHomeSkeleton } from '@/components/ui/Skeleton';
 import { LocationPickerModal } from '@/components/LocationPickerModal';
 import { EmergencySupportModal } from '@/components/EmergencySupportModal';
 import { PartnersIdCardModal } from '@/components/PartnersIdCardModal';
@@ -103,7 +103,7 @@ const OfferTimer = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =
   );
 };
 
-export default function WorkerHomeScreen() {
+export default function PartnersHomeScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -141,14 +141,14 @@ export default function WorkerHomeScreen() {
   );
 
   useEffect(() => {
-    storage.getItem('volo_worker_service_city').then((saved) => {
+    storage.getItem('volo_Partners_service_city').then((saved) => {
       if (saved) setServiceCity(saved);
     });
   }, []);
 
   const handleSelectCity = async (city: string) => {
     setServiceCity(city);
-    await storage.setItem('volo_worker_service_city', city);
+    await storage.setItem('volo_Partners_service_city', city);
   };
 
   // Time-based greeting helper
@@ -165,8 +165,8 @@ export default function WorkerHomeScreen() {
     isLoading: dashLoading,
     refetch: refetchDash,
   } = useQuery({
-    queryKey: ['worker-dashboard', user?.id],
-    queryFn: getWorkerDashboard,
+    queryKey: ['Partners-dashboard', user?.id],
+    queryFn: getPartnersDashboard,
     enabled: !!user?.id,
     refetchInterval: (query) => {
       // Auto-poll every 10s if KYC is pending so approval syncs immediately without app reload
@@ -180,7 +180,7 @@ export default function WorkerHomeScreen() {
     isLoading: jobsLoading,
     refetch: refetchJobs,
   } = useQuery({
-    queryKey: ['worker-available-jobs', user?.id],
+    queryKey: ['Partners-available-jobs', user?.id],
     queryFn: () => getAvailableJobs('available'),
     enabled: isOnline && !!user?.id,
     refetchInterval: 15000,
@@ -192,7 +192,7 @@ export default function WorkerHomeScreen() {
     isLoading: activeLoading,
     refetch: refetchActive,
   } = useQuery({
-    queryKey: ['worker-active-job', user?.id],
+    queryKey: ['Partners-active-job', user?.id],
     queryFn: getCurrentJob,
     enabled: !!user?.id,
     refetchInterval: 12000,
@@ -203,19 +203,19 @@ export default function WorkerHomeScreen() {
     data: manualOffersData,
     refetch: refetchManual,
   } = useQuery({
-    queryKey: ['worker-manual-offers', user?.id],
+    queryKey: ['Partners-manual-offers', user?.id],
     queryFn: getManualOffers,
     enabled: isOnline && !!user?.id,
     refetchInterval: 10000,
   });
 
-  // Dynamic Real Worker Banners from Database API (/api/worker/banners)
+  // Dynamic Real Partners Banners from Database API (/api/Partners/banners)
   const {
-    data: workerBannersData,
+    data: PartnersBannersData,
   } = useQuery({
-    queryKey: ['worker-active-banners'],
-    queryFn: getWorkerBanners,
-    initialData: getInitialCachedWorkerBanners,
+    queryKey: ['Partners-active-banners'],
+    queryFn: getPartnersBanners,
+    initialData: getInitialCachedPartnersBanners,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -226,33 +226,33 @@ export default function WorkerHomeScreen() {
   useRefreshOnFocus(refetchActive);
   useRefreshOnFocus(refetchManual);
 
-  const isWorkerHeroPlacement = (p?: string) =>
-    p === 'WORKER_HERO' || p === 'ALL_HERO' || p === 'UNIVERSAL_HERO' || p === 'HERO';
+  const isPartnersHeroPlacement = (p?: string) =>
+    p === 'Partners_HERO' || p === 'ALL_HERO' || p === 'UNIVERSAL_HERO' || p === 'HERO';
 
-  const isWorkerPromoPlacement = (p?: string) =>
-    p === 'WORKER_PROMO' || p === 'ALL_PROMO' || p === 'UNIVERSAL_PROMO' || p === 'PROMO';
+  const isPartnersPromoPlacement = (p?: string) =>
+    p === 'Partners_PROMO' || p === 'ALL_PROMO' || p === 'UNIVERSAL_PROMO' || p === 'PROMO';
 
-  const allWorkerBanners = workerBannersData?.banners || [];
+  const allPartnersBanners = PartnersBannersData?.banners || [];
 
-  const workerHeroBanner =
-    allWorkerBanners.find((b: any) =>
-      !b.id?.startsWith('worker-incentive-') && b.active && isWorkerHeroPlacement(b?.placement)
+  const PartnersHeroBanner =
+    allPartnersBanners.find((b: any) =>
+      !b.id?.startsWith('Partners-incentive-') && b.active && isPartnersHeroPlacement(b?.placement)
     ) || null;
 
-  const workerPromoBanner =
-    allWorkerBanners.find((b: any) =>
-      b.active && b.id !== workerHeroBanner?.id && (
-        isWorkerPromoPlacement(b?.placement) ||
-        b.id?.startsWith('worker-incentive-') ||
-        b?.placement === 'WORKER_MOBILE' ||
+  const PartnersPromoBanner =
+    allPartnersBanners.find((b: any) =>
+      b.active && b.id !== PartnersHeroBanner?.id && (
+        isPartnersPromoPlacement(b?.placement) ||
+        b.id?.startsWith('Partners-incentive-') ||
+        b?.placement === 'Partners_MOBILE' ||
         b?.placement === 'ALL_MOBILE' ||
         b?.placement === 'ALL'
       )
     ) || null;
 
-  const inStreamWorkerBanner =
-    allWorkerBanners.find((b: any) =>
-      b.active && b.id !== workerHeroBanner?.id && b.id !== workerPromoBanner?.id
+  const inStreamPartnersBanner =
+    allPartnersBanners.find((b: any) =>
+      b.active && b.id !== PartnersHeroBanner?.id && b.id !== PartnersPromoBanner?.id
     ) || null;
 
   const stats = dashboardData?.stats ?? { today_earnings: 0, completed_today: 0, rating: 5.0 };
@@ -366,7 +366,7 @@ export default function WorkerHomeScreen() {
             const now = Date.now();
             if (now - lastUpdateEpoch >= 20000) {
               lastUpdateEpoch = now;
-              pushWorkerLocation({
+              pushPartnersLocation({
                 latitude: loc.coords.latitude,
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
@@ -420,7 +420,7 @@ export default function WorkerHomeScreen() {
           console.warn('GPS location fetch error:', err);
         }
       }
-      return updateWorkerStatus({
+      return updatePartnersStatus({
         status: nextOnline ? 'ONLINE' : 'OFFLINE',
         latitude: lat,
         longitude: lng,
@@ -428,8 +428,8 @@ export default function WorkerHomeScreen() {
     },
     onSuccess: (res, nextOnline) => {
       setIsOnline(nextOnline);
-      queryClient.invalidateQueries({ queryKey: ['worker-dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['worker-available-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
     },
     onError: (err: any) => {
       Alert.alert('Status Error', err?.response?.data?.error ?? 'Failed to update duty status.');
@@ -493,7 +493,7 @@ export default function WorkerHomeScreen() {
   // Active Job Stepper index mapping
   const getActiveJobStep = (status: string) => {
     switch (status) {
-      case BookingStatus.WORKER_ACCEPTED:
+      case BookingStatus.Partners_ACCEPTED:
         return 0; // Accepted
       case BookingStatus.ON_THE_WAY:
         return 1; // On the Way
@@ -509,14 +509,14 @@ export default function WorkerHomeScreen() {
   };
 
   const activeStepIndex = activeJob ? getActiveJobStep(activeJob.status) : 0;
-  const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.worker?.id === user?.id;
-  const workerFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.worker?.full_name : null) || 'Partner';
-  const cleanFullName = workerFullName.replace(/^partner\s+/i, '').trim();
+  const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.Partners?.id === user?.id;
+  const PartnersFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.Partners?.full_name : null) || 'Partner';
+  const cleanFullName = PartnersFullName.replace(/^partner\s+/i, '').trim();
   const displayPartnersName = cleanFullName ? `Partner ${cleanFullName}` : 'Partner';
-  const workerInitial = (cleanFullName || workerFullName).charAt(0).toUpperCase() || 'C';
+  const PartnersInitial = (cleanFullName || PartnersFullName).charAt(0).toUpperCase() || 'C';
 
   // Real profile avatar URL from Supabase storage
-  const rawAvatarPath = (user as any)?.avatar_url || (isDashboardForCurrentUser ? ((dashboardData as any)?.user?.avatar_url || (dashboardData as any)?.worker?.avatar_url) : null);
+  const rawAvatarPath = (user as any)?.avatar_url || (isDashboardForCurrentUser ? ((dashboardData as any)?.user?.avatar_url || (dashboardData as any)?.Partners?.avatar_url) : null);
   const avatarUrl = getPublicMediaUrl(rawAvatarPath, 'profile-images');
 
   // Real distance calculation to active job
@@ -603,7 +603,7 @@ export default function WorkerHomeScreen() {
               />
             ) : (
               <Text className="text-white text-xs font-black">
-                {workerInitial}
+                {PartnersInitial}
               </Text>
             )}
           </TouchableOpacity>
@@ -611,7 +611,7 @@ export default function WorkerHomeScreen() {
       </View>
 
       {dashLoading && !dashboardData ? (
-        <WorkerHomeSkeleton />
+        <PartnersHomeSkeleton />
       ) : (
         <ScrollView
           className="flex-1 bg-[#F8F7FC]"
@@ -621,7 +621,7 @@ export default function WorkerHomeScreen() {
           {/* In-App Partner Profile Guidance Banner (Auto-dismisses when 100% complete) */}
           <PersistentGuidanceBanner
             completion={guidance.completion}
-            role="worker"
+            role="Partners"
           />
           {/* ========================================================================= */}
           {/* GREETING & DUTY STATUS CARD */}
@@ -716,24 +716,24 @@ export default function WorkerHomeScreen() {
           )}
 
           {/* 🌟 HERO ANNOUNCEMENT BANNER (Clean In-Stream Card) */}
-          {workerHeroBanner && (
+          {PartnersHeroBanner && (
             <View className="mx-4 mb-3">
               <TouchableOpacity
-                activeOpacity={workerHeroBanner.action_url ? 0.9 : 1}
+                activeOpacity={PartnersHeroBanner.action_url ? 0.9 : 1}
                 onPress={() => {
-                  if (workerHeroBanner.action_url) {
-                    router.push(workerHeroBanner.action_url as any);
+                  if (PartnersHeroBanner.action_url) {
+                    router.push(PartnersHeroBanner.action_url as any);
                   }
                 }}
                 className="bg-[#1E0B4B] rounded-2xl overflow-hidden p-4 border border-purple-800/40 shadow-sm relative min-h-[110px] justify-center"
               >
-                {workerHeroBanner.image_url ? (
+                {PartnersHeroBanner.image_url ? (
                   <>
                     <Image
-                      source={{ uri: workerHeroBanner.image_url }}
+                      source={{ uri: PartnersHeroBanner.image_url }}
                       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
                       contentFit="cover"
-                      contentPosition={(workerHeroBanner.image_position as any) || 'center'}
+                      contentPosition={(PartnersHeroBanner.image_position as any) || 'center'}
                       cachePolicy="memory-disk"
                       transition={200}
                     />
@@ -754,21 +754,21 @@ export default function WorkerHomeScreen() {
                   <View className="bg-amber-400/20 border border-amber-300/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1">
                     <Ionicons name="star" size={10} color="#FBBF24" />
                     <Text className="text-amber-200 text-[9px] font-black uppercase tracking-wider">
-                      {workerHeroBanner.discount_label || 'PARTNER UPDATE'}
+                      {PartnersHeroBanner.discount_label || 'PARTNER UPDATE'}
                     </Text>
                   </View>
                   <Text className="text-white text-base font-black leading-snug">
-                    {workerHeroBanner.title}
+                    {PartnersHeroBanner.title}
                   </Text>
-                  {workerHeroBanner.subtitle ? (
+                  {PartnersHeroBanner.subtitle ? (
                     <Text className="text-white/80 text-xs font-medium mt-1 leading-relaxed" numberOfLines={2}>
-                      {workerHeroBanner.subtitle}
+                      {PartnersHeroBanner.subtitle}
                     </Text>
                   ) : null}
-                  {workerHeroBanner.button_text ? (
+                  {PartnersHeroBanner.button_text ? (
                     <View className="bg-emerald-500 px-3.5 py-1.5 rounded-full self-start flex-row items-center gap-1 mt-2.5 shadow-xs">
                       <Text className="text-slate-950 text-xs font-black">
-                        {workerHeroBanner.button_text}
+                        {PartnersHeroBanner.button_text}
                       </Text>
                       <Ionicons name="arrow-forward" size={12} color="#022c22" />
                     </View>
@@ -865,17 +865,17 @@ export default function WorkerHomeScreen() {
               </View>
             </View>
 
-            {/* 🎁 2. DYNAMIC WORKER PROMO / INCENTIVE BANNER (Below Earnings Card) */}
-            {workerPromoBanner && (
+            {/* 🎁 2. DYNAMIC Partners PROMO / INCENTIVE BANNER (Below Earnings Card) */}
+            {PartnersPromoBanner && (
               <TouchableOpacity
-                activeOpacity={workerPromoBanner.action_url ? 0.88 : 1}
+                activeOpacity={PartnersPromoBanner.action_url ? 0.88 : 1}
                 onPress={() => {
-                  if (workerPromoBanner.action_url) {
-                    router.push(workerPromoBanner.action_url as any);
+                  if (PartnersPromoBanner.action_url) {
+                    router.push(PartnersPromoBanner.action_url as any);
                   }
                 }}
                 style={{
-                  backgroundColor: workerPromoBanner.background_color || '#130438',
+                  backgroundColor: PartnersPromoBanner.background_color || '#130438',
                   borderRadius: 24,
                   position: 'relative',
                   overflow: 'hidden',
@@ -887,10 +887,10 @@ export default function WorkerHomeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                {workerPromoBanner.image_url && (
+                {PartnersPromoBanner.image_url && (
                   <>
                     <Image
-                      source={{ uri: workerPromoBanner.image_url }}
+                      source={{ uri: PartnersPromoBanner.image_url }}
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -901,12 +901,12 @@ export default function WorkerHomeScreen() {
                         height: '100%',
                       }}
                       contentFit="cover"
-                      contentPosition={(workerPromoBanner.image_position as any) || 'center'}
+                      contentPosition={(PartnersPromoBanner.image_position as any) || 'center'}
                       cachePolicy="memory-disk"
                       transition={200}
                     />
                     <LinearGradient
-                      colors={workerPromoBanner.title ? ['rgba(19, 4, 56, 0.92)', 'rgba(19, 4, 56, 0.65)', 'rgba(19, 4, 56, 0.2)'] : ['transparent', 'transparent']}
+                      colors={PartnersPromoBanner.title ? ['rgba(19, 4, 56, 0.92)', 'rgba(19, 4, 56, 0.65)', 'rgba(19, 4, 56, 0.2)'] : ['transparent', 'transparent']}
                       start={{ x: 0, y: 0.5 }}
                       end={{ x: 1, y: 0.5 }}
                       style={StyleSheet.absoluteFill}
@@ -917,7 +917,7 @@ export default function WorkerHomeScreen() {
                   <View className="bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1 backdrop-blur-md">
                     <Ionicons name="flash" size={10} color="#34D399" />
                     <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider">
-                      {workerPromoBanner.discount_label || 'PARTNER INCENTIVE'}
+                      {PartnersPromoBanner.discount_label || 'PARTNER INCENTIVE'}
                     </Text>
                   </View>
                   <Text
@@ -929,7 +929,7 @@ export default function WorkerHomeScreen() {
                     }}
                     numberOfLines={2}
                   >
-                    {workerPromoBanner.title}
+                    {PartnersPromoBanner.title}
                   </Text>
                   <Text
                     className="text-white/90 text-[11px] font-medium mt-1 leading-snug"
@@ -940,12 +940,12 @@ export default function WorkerHomeScreen() {
                     }}
                     numberOfLines={2}
                   >
-                    {workerPromoBanner.subtitle}
+                    {PartnersPromoBanner.subtitle}
                   </Text>
-                  {workerPromoBanner.action_url && (
+                  {PartnersPromoBanner.action_url && (
                     <View className="self-start mt-2.5 bg-emerald-500 px-3 py-1 rounded-full flex-row items-center gap-1 shadow-sm">
                       <Text className="text-slate-950 text-[10px] font-black">
-                        {workerPromoBanner.button_text || 'View Opportunity'}
+                        {PartnersPromoBanner.button_text || 'View Opportunity'}
                       </Text>
                       <Ionicons name="arrow-forward" size={10} color="#020617" />
                     </View>
@@ -1251,11 +1251,11 @@ export default function WorkerHomeScreen() {
             </View>
 
             {/* 🌟 In-Stream Partner Promotional / Announcement Banner */}
-            {(inStreamWorkerBanner || (!workerPromoBanner && allWorkerBanners.length > 0 ? allWorkerBanners[0] : null)) && (
+            {(inStreamPartnersBanner || (!PartnersPromoBanner && allPartnersBanners.length > 0 ? allPartnersBanners[0] : null)) && (
               <View className="mb-4">
                 {(() => {
-                  const b = inStreamWorkerBanner || (allWorkerBanners.length > 0 ? allWorkerBanners[0] : null);
-                  if (!b || b.id === workerHeroBanner?.id) return null;
+                  const b = inStreamPartnersBanner || (allPartnersBanners.length > 0 ? allPartnersBanners[0] : null);
+                  if (!b || b.id === PartnersHeroBanner?.id) return null;
                   return (
                     <TouchableOpacity
                       activeOpacity={b.action_url ? 0.88 : 1}
@@ -1487,11 +1487,11 @@ export default function WorkerHomeScreen() {
         subtitle="Select the city where you are available to accept jobs"
       />
 
-      {/* Worker Emergency & Operations Desk Modal */}
+      {/* Partners Emergency & Operations Desk Modal */}
       <EmergencySupportModal
         visible={emergencyModalVisible}
         onClose={() => setEmergencyModalVisible(false)}
-        role="worker"
+        role="Partners"
         activeBookingId={activeJob?.id}
       />
 
@@ -1499,10 +1499,10 @@ export default function WorkerHomeScreen() {
       <WelcomeOrientationModal
         visible={guidance.shouldShowWelcome}
         userName={user?.full_name}
-        role="worker"
+        role="Partners"
         onGetStarted={() => {
           guidance.dismissWelcome();
-          guidance.startTour('worker_welcome_tour');
+          guidance.startTour('Partners_welcome_tour');
         }}
         onExploreOnMyOwn={guidance.dismissWelcome}
       />
@@ -1523,13 +1523,13 @@ export default function WorkerHomeScreen() {
       <PartnersIdCardModal
         visible={idCardVisible}
         onClose={() => setIdCardVisible(false)}
-        worker={{
+        Partners={{
           id: user?.id || '',
-          full_name: dashboardData?.worker?.full_name || user?.full_name || 'Volo Partner',
-          phone: dashboardData?.worker?.phone || user?.phone || '',
-          worker_id_code: dashboardData?.worker?.worker_id_code || dashboardData?.worker_id_code || null,
+          full_name: dashboardData?.Partners?.full_name || user?.full_name || 'Volo Partner',
+          phone: dashboardData?.Partners?.phone || user?.phone || '',
+          Partners_id_code: dashboardData?.Partners?.Partners_id_code || dashboardData?.Partners_id_code || null,
           service_categories: [],
-          skills: dashboardData?.worker?.skills || [],
+          skills: dashboardData?.Partners?.skills || [],
           photo_url: avatarUrl,
           rating: stats.rating,
           kyc_status: dashboardData?.kycStatus

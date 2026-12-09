@@ -5,9 +5,9 @@ import { ProfileResponse } from '@volo/shared-types';
 export const getProfile = (): Promise<ProfileResponse> =>
   apiGet('/api/customer/profile');
 
-/** Get worker profile. */
-export const getWorkerProfile = (): Promise<ProfileResponse> =>
-  apiGet('/api/worker/profile');
+/** Get Partners profile. */
+export const getPartnersProfile = (): Promise<ProfileResponse> =>
+  apiGet('/api/Partners/profile');
 
 /** Update customer profile. */
 export const updateCustomerProfile = (data: {
@@ -16,12 +16,12 @@ export const updateCustomerProfile = (data: {
   avatar_url?: string;
 }): Promise<{ success: boolean }> => apiPatch('/api/customer/profile', data);
 
-/** Update worker profile. */
-export const updateWorkerProfile = (data: {
+/** Update Partners profile. */
+export const updatePartnersProfile = (data: {
   full_name?: string;
   email?: string;
   avatar_url?: string;
-}): Promise<{ success: boolean }> => apiPatch('/api/worker/profile', data);
+}): Promise<{ success: boolean }> => apiPatch('/api/Partners/profile', data);
 
 /** Fetch saved addresses. */
 export const getAddresses = (): Promise<{ addresses: any[] }> =>
@@ -63,11 +63,11 @@ export const getInvoices = (): Promise<{ invoices: any[] }> =>
 export const deactivateAccount = (): Promise<{ success: boolean; message?: string }> =>
   apiDelete('/api/customer/profile');
 
-/** Soft-delete / deactivate the worker account. */
-export const deactivateWorkerAccount = (): Promise<{ success: boolean; message?: string }> =>
-  apiDelete('/api/worker/profile');
+/** Soft-delete / deactivate the Partners account. */
+export const deactivatePartnersAccount = (): Promise<{ success: boolean; message?: string }> =>
+  apiDelete('/api/Partners/profile');
 
-export interface WorkerAvailability {
+export interface PartnersAvailability {
   working_days: string[];
   start_time: string;
   end_time: string;
@@ -75,13 +75,13 @@ export interface WorkerAvailability {
   unavailable_dates: string[];
 }
 
-/** Get worker availability settings. */
-export const getWorkerAvailability = (): Promise<WorkerAvailability> =>
-  apiGet('/api/worker/availability');
+/** Get Partners availability settings. */
+export const getPartnersAvailability = (): Promise<PartnersAvailability> =>
+  apiGet('/api/Partners/availability');
 
-/** Update worker availability settings. */
-export const updateWorkerAvailability = (data: WorkerAvailability): Promise<{ success: boolean }> =>
-  apiPut('/api/worker/availability', data);
+/** Update Partners availability settings. */
+export const updatePartnersAvailability = (data: PartnersAvailability): Promise<{ success: boolean }> =>
+  apiPut('/api/Partners/availability', data);
 
 /** Customer Referrals API */
 export const getCustomerReferrals = (): Promise<{
@@ -106,8 +106,8 @@ export const getCustomerReferrals = (): Promise<{
   };
 }> => apiGet('/api/customer/referrals');
 
-/** Worker Referrals API */
-export const getWorkerReferrals = (): Promise<{
+/** Partners Referrals API */
+export const getPartnersReferrals = (): Promise<{
   code: string | null;
   referrals: any[];
   stats: {
@@ -127,7 +127,7 @@ export const getWorkerReferrals = (): Promise<{
     completedJobs: number;
     minReferrerJobs: number;
   };
-}> => apiGet('/api/worker/referrals');
+}> => apiGet('/api/Partners/referrals');
 
 /** Customer Rewards & Volo Coins API */
 export const getRewards = (): Promise<{

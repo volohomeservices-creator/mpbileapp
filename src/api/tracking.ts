@@ -1,15 +1,15 @@
 import { apiPost, apiPatch } from '@/api/client';
 import { LocationUpdatePayload } from '@volo/shared-types';
 
-/** Send worker location update to the backend. */
-export const pushWorkerLocation = (
+/** Send Partners location update to the backend. */
+export const pushPartnersLocation = (
   payload: LocationUpdatePayload
 ): Promise<{ success: boolean; activeBookingId?: string }> =>
-  apiPost('/api/worker/location', payload);
+  apiPost('/api/Partners/location', payload);
 
-/** Toggle/update worker status. */
-export const updateWorkerStatus = (data: {
+/** Toggle/update Partners status. */
+export const updatePartnersStatus = (data: {
   status: 'ONLINE' | 'OFFLINE' | 'VACATION';
   latitude: number | null;
   longitude: number | null;
-}): Promise<{ success: boolean }> => apiPatch('/api/worker/status', data);
+}): Promise<{ success: boolean }> => apiPatch('/api/Partners/status', data);

@@ -36,13 +36,13 @@ export const verifyCustomerWalletTopUp = (payload: {
 }> => apiPost('/api/customer/wallet/verify', payload);
 
 
-/** Get worker earnings summary and wallet. */
-export const getWorkerEarnings = (): Promise<any> =>
-  apiGet('/api/worker/earnings');
+/** Get Partners earnings summary and wallet. */
+export const getPartnersEarnings = (): Promise<any> =>
+  apiGet('/api/Partners/earnings');
 
-/** Top up worker commission wallet balance (legacy direct). */
-export const topUpWorkerWallet = (amount: number): Promise<any> =>
-  apiPost('/api/worker/earnings', { amount });
+/** Top up Partners commission wallet balance (legacy direct). */
+export const topUpPartnersWallet = (amount: number): Promise<any> =>
+  apiPost('/api/Partners/earnings', { amount });
 
 /** Create a Razorpay order for Partner wallet top-up. Returns checkout details. */
 export const createWalletTopUpOrder = (amount: number): Promise<{
@@ -55,7 +55,7 @@ export const createWalletTopUpOrder = (amount: number): Promise<{
     currency: string;
     displayAmount: number;
   };
-}> => apiPost('/api/worker/wallet-topup', { amount });
+}> => apiPost('/api/Partners/wallet-topup', { amount });
 
 /** Verify Razorpay payment for wallet top-up and credit the wallet. */
 export const verifyWalletTopUp = (payload: {
@@ -68,4 +68,4 @@ export const verifyWalletTopUp = (payload: {
   amount?: number;
   alreadyProcessed?: boolean;
   error?: string;
-}> => apiPost('/api/worker/wallet-topup/verify', payload);
+}> => apiPost('/api/Partners/wallet-topup/verify', payload);

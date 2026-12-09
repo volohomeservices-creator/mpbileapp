@@ -14,14 +14,14 @@ import { useRouter } from 'expo-router';
 import { useGuidance } from '@/hooks/useGuidance';
 import { useAuth } from '@/hooks/useAuth';
 
-export default function WorkerHelpGuidesScreen() {
+export default function PartnersHelpGuidesScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { guides, restartTour, completion } = useGuidance();
-  const [expandedId, setExpandedId] = useState<string | null>('worker_welcome_tour');
+  const [expandedId, setExpandedId] = useState<string | null>('Partners_welcome_tour');
 
   const handleRestartTour = () => {
-    restartTour('worker_welcome_tour');
+    restartTour('Partners_welcome_tour');
     router.replace('/(worker)/home' as any);
   };
 

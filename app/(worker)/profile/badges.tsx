@@ -54,7 +54,7 @@ const UPCOMING_BADGES = [
   },
 ];
 
-export default function WorkerBadgesScreen() {
+export default function PartnersBadgesScreen() {
   const router = useRouter();
 
   const handleBack = () => {
@@ -89,7 +89,7 @@ export default function WorkerBadgesScreen() {
       </View>
 
       <ScrollView className="flex-1 px-6 pt-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
-        
+
         {/* Banner */}
         <View className="bg-amber-500 rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#D97706' }}>
           <View className="flex-row items-center gap-2 mb-2">

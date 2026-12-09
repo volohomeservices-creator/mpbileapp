@@ -20,11 +20,11 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 interface PartnersIdCardModalProps {
   visible: boolean;
   onClose: () => void;
-  worker: {
+  Partners: {
     id: string;
     full_name?: string;
     phone?: string;
-    worker_id_code?: string | null;
+    Partners_id_code?: string | null;
     service_categories?: string[];
     skills?: string[];
     rating?: number;
@@ -35,25 +35,25 @@ interface PartnersIdCardModalProps {
   } | null;
 }
 
-export function PartnersIdCardModal({ visible, onClose, worker }: PartnersIdCardModalProps) {
+export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCardModalProps) {
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
   const [copied, setCopied] = useState(false);
 
-  if (!visible || !worker) return null;
+  if (!visible || !Partners) return null;
 
-  const PartnersCode = worker.worker_id_code || `VT${worker.id.slice(0, 6).toUpperCase()}`;
-  const photoUri = worker.photo_url || worker.selfie_url || worker.avatar_url || null;
-  const fullName = worker.full_name || 'Volo Partner';
-  const phone = worker.phone || '';
+  const PartnersCode = Partners.Partners_id_code || `VT${Partners.id.slice(0, 6).toUpperCase()}`;
+  const photoUri = Partners.photo_url || Partners.selfie_url || Partners.avatar_url || null;
+  const fullName = Partners.full_name || 'Volo Partner';
+  const phone = Partners.phone || '';
 
   const primaryProfession =
-    worker.service_categories && worker.service_categories.length > 0
-      ? worker.service_categories[0]
-      : worker.skills && worker.skills.length > 0
-        ? worker.skills[0]
+    Partners.service_categories && Partners.service_categories.length > 0
+      ? Partners.service_categories[0]
+      : Partners.skills && Partners.skills.length > 0
+        ? Partners.skills[0]
         : 'Service Professional';
 
-  const verificationUrl = `https://volohome.com/verify/worker?id=${encodeURIComponent(PartnersCode)}`;
+  const verificationUrl = `https://volohome.com/verify/Partners?id=${encodeURIComponent(PartnersCode)}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(verificationUrl)}`;
 
   const handleCopyCode = async () => {
@@ -314,13 +314,13 @@ export function PartnersIdCardModal({ visible, onClose, worker }: PartnersIdCard
               </View>
 
               {/* Trade Skills */}
-              {worker.skills && worker.skills.length > 0 && (
+              {Partners.skills && Partners.skills.length > 0 && (
                 <View className="mt-3">
                   <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
                     Verified Skills
                   </Text>
                   <View className="flex-row flex-wrap gap-1.5">
-                    {worker.skills.slice(0, 4).map((skill, idx) => (
+                    {Partners.skills.slice(0, 4).map((skill, idx) => (
                       <View
                         key={idx}
                         className="px-2 py-0.5 rounded-md bg-purple-900/40 border border-purple-500/30"

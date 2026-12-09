@@ -7,11 +7,11 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getWorkerEarnings, createWalletTopUpOrder, verifyWalletTopUp } from '@/api/wallet';
+import { getPartnersEarnings, createWalletTopUpOrder, verifyWalletTopUp } from '@/api/wallet';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { WorkerWalletSkeleton } from '@/components/ui/Skeleton';
+import { PartnersWalletSkeleton } from '@/components/ui/Skeleton';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { formatDateTime } from '@/utils/formatDate';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -48,12 +48,12 @@ function loadRazorpayScript(): Promise<void> {
   });
 }
 
-export default function WorkerWalletScreen() {
+export default function PartnersWalletScreen() {
   const router = useRouter();
   const { t } = useLanguage();
   const { data, isLoading, refetch, isError } = useQuery({
-    queryKey: ['worker-earnings'],
-    queryFn: getWorkerEarnings,
+    queryKey: ['Partners-earnings'],
+    queryFn: getPartnersEarnings,
   });
 
   useRefreshOnFocus(refetch);
@@ -257,11 +257,11 @@ export default function WorkerWalletScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="rgb(var(--text-secondary))" />
         </TouchableOpacity>
-        <Text className="text-text-primary text-lg font-extrabold">{t('wallet.workerWallet')}</Text>
+        <Text className="text-text-primary text-lg font-extrabold">{t('wallet.PartnersWallet')}</Text>
       </View>
 
       {isLoading ? (
-        <WorkerWalletSkeleton />
+        <PartnersWalletSkeleton />
       ) : isError ? (
         <View className="flex-1 justify-center items-center px-6">
           <Ionicons name="alert-circle-outline" size={48} color="rgb(var(--danger))" />
@@ -282,7 +282,7 @@ export default function WorkerWalletScreen() {
                 style={{ padding: 22 }}
               >
                 {/* Decorative Glow Rings */}
-                <View 
+                <View
                   style={{
                     position: 'absolute',
                     right: -24,
@@ -291,9 +291,9 @@ export default function WorkerWalletScreen() {
                     height: 140,
                     borderRadius: 70,
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  }} 
+                  }}
                 />
-                
+
                 {/* Top Badge: Commission Wallet */}
                 <View className="flex-row items-center justify-between mb-3">
                   <View className="flex-row items-center gap-1.5 bg-white/10 border border-white/15 px-3 py-1 rounded-full">
@@ -321,7 +321,7 @@ export default function WorkerWalletScreen() {
                   </Text>
                 </View>
 
-                  {/* Action Buttons Row */}
+                {/* Action Buttons Row */}
                 <View className="flex-row items-center gap-2.5">
                   <TouchableOpacity
                     onPress={handleOpenTopUp}
@@ -393,9 +393,8 @@ export default function WorkerWalletScreen() {
                     </Text>
                   </View>
                   <Text
-                    className={`text-sm font-extrabold ${
-                      item.amount >= 0 ? 'text-success' : 'text-danger'
-                    }`}
+                    className={`text-sm font-extrabold ${item.amount >= 0 ? 'text-success' : 'text-danger'
+                      }`}
                   >
                     {item.amount >= 0 ? '+' : ''}
                     {formatCurrency(item.amount)}
@@ -407,7 +406,7 @@ export default function WorkerWalletScreen() {
               <EmptyState
                 icon="receipt-outline"
                 title={t('wallet.noTransactions')}
-                message={t('wallet.noTransactionsMsgWorker')}
+                message={t('wallet.noTransactionsMsgPartners')}
               />
             }
           />
@@ -451,16 +450,14 @@ export default function WorkerWalletScreen() {
                     key={amt}
                     onPress={() => handleSelectPreset(amt)}
                     activeOpacity={0.8}
-                    className={`flex-1 py-3 rounded-2xl items-center border transition-all ${
-                      isSelected
+                    className={`flex-1 py-3 rounded-2xl items-center border transition-all ${isSelected
                         ? 'bg-[#3C01A7] border-[#3C01A7]'
                         : 'bg-background-secondary border-border-primary'
-                    }`}
+                      }`}
                   >
                     <Text
-                      className={`font-black text-sm ${
-                        isSelected ? 'text-white' : 'text-text-primary'
-                      }`}
+                      className={`font-black text-sm ${isSelected ? 'text-white' : 'text-text-primary'
+                        }`}
                     >
                       ₹{amt}
                     </Text>
@@ -503,9 +500,8 @@ export default function WorkerWalletScreen() {
               onPress={handleProceedPayment}
               disabled={isProcessing}
               activeOpacity={0.88}
-              className={`py-4 rounded-2xl items-center justify-center flex-row gap-2 shadow-lg mb-2 ${
-                isProcessing ? 'bg-slate-400' : 'bg-[#3C01A7] active:bg-[#2A0074]'
-              }`}
+              className={`py-4 rounded-2xl items-center justify-center flex-row gap-2 shadow-lg mb-2 ${isProcessing ? 'bg-slate-400' : 'bg-[#3C01A7] active:bg-[#2A0074]'
+                }`}
             >
               {isProcessing ? (
                 <>

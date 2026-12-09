@@ -26,9 +26,9 @@ export function JobCard({
         return 'success';
       case BookingStatus.CANCELLED:
         return 'error';
-      case BookingStatus.WORKER_ASSIGNED:
+      case BookingStatus.Partners_ASSIGNED:
         return 'warning';
-      case BookingStatus.WORKER_ACCEPTED:
+      case BookingStatus.Partners_ACCEPTED:
       case BookingStatus.ON_THE_WAY:
       case BookingStatus.ARRIVED:
       case BookingStatus.IN_PROGRESS:
@@ -49,11 +49,11 @@ export function JobCard({
   const rawDate = job.scheduled_at || job.created_at;
   const formattedDate = rawDate
     ? new Date(rawDate).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
     : 'No Date Set';
 
   return (
@@ -101,7 +101,7 @@ export function JobCard({
           </Text>
         </View>
 
-        {showActions && (job.status === BookingStatus.WORKER_ASSIGNED || job.status === BookingStatus.PENDING_ASSIGNMENT) && (
+        {showActions && (job.status === BookingStatus.Partners_ASSIGNED || job.status === BookingStatus.PENDING_ASSIGNMENT) && (
           <View className="flex-row mt-4 space-x-3">
             {onReject && (
               <Button

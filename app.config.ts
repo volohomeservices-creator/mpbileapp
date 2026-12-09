@@ -38,7 +38,7 @@ export default ({ config }: ConfigContext): any => ({
     },
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
-        'VOLO needs your location to assign nearby workers and show your live position.',
+        'VOLO needs your location to assign nearby Partnerss and show your live position.',
       NSLocationAlwaysAndWhenInUseUsageDescription:
         'VOLO uses your location in the background while you are actively on a job.',
       NSCameraUsageDescription: 'VOLO needs camera access to capture KYC documents.',

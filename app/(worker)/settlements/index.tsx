@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getSettlements, getWorkerBankAccount, updateWorkerUpiId } from '@/api/settlements';
+import { getSettlements, getPartnersBankAccount, updatePartnersUpiId } from '@/api/settlements';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -13,7 +13,7 @@ import { formatCurrency } from '@/utils/formatCurrency';
 import { formatDate } from '@/utils/formatDate';
 import { useLanguage } from '@/hooks/useLanguage';
 
-export default function WorkerSettlementsScreen() {
+export default function PartnersSettlementsScreen() {
   const router = useRouter();
   const { t } = useLanguage();
 
@@ -34,13 +34,13 @@ export default function WorkerSettlementsScreen() {
     return () => sub.remove();
   }, []);
   const { data, isLoading, refetch, isError } = useQuery({
-    queryKey: ['worker-settlements'],
+    queryKey: ['Partners-settlements'],
     queryFn: getSettlements,
   });
 
   const { data: bankData, refetch: refetchBank } = useQuery({
-    queryKey: ['worker-bank-account'],
-    queryFn: getWorkerBankAccount,
+    queryKey: ['Partners-bank-account'],
+    queryFn: getPartnersBankAccount,
   });
 
   useRefreshOnFocus(refetch);
@@ -60,7 +60,7 @@ export default function WorkerSettlementsScreen() {
     }
     setSavingUpi(true);
     try {
-      const res = await updateWorkerUpiId(clean);
+      const res = await updatePartnersUpiId(clean);
       if (res?.success) {
         await refetchBank();
         setIsEditingUpi(false);

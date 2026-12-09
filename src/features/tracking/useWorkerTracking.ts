@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { pushWorkerLocation } from '@/api/tracking';
+import { pushPartnersLocation } from '@/api/tracking';
 import { MOBILE_CONFIG } from '@/lib/mobile-config';
 import { monitor } from '@/lib/monitor';
 import { offlineSyncManager, QueuePriority } from '@/lib/offline-sync';
@@ -24,7 +24,7 @@ if (Platform.OS !== 'web') {
             const loc = locations[locations.length - 1];
 
             try {
-              await pushWorkerLocation({
+              await pushPartnersLocation({
                 latitude: loc.coords.latitude,
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
@@ -34,7 +34,7 @@ if (Platform.OS !== 'web') {
               });
             } catch (err) {
               // Sync telemetry offline if network fails in background
-              await offlineSyncManager.enqueue('/api/worker/location', 'POST', {
+              await offlineSyncManager.enqueue('/api/Partners/location', 'POST', {
                 latitude: loc.coords.latitude,
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
@@ -59,24 +59,24 @@ function getHaversineDistance(lat1: number, lon1: number, lat2: number, lon2: nu
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
 
 /**
- * Custom hook to track worker location, manage background task registration,
+ * Custom hook to track Partners location, manage background task registration,
  * and throttle updates dynamically to conserve battery.
  */
-export function useWorkerTracking(
+export function usePartnersTracking(
   active: boolean,
   destinationCoords?: { lat: number; lng: number } | null
 ) {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  
+
   // Use mutable refs to prevent watchId/timer leaks
   const watchSubscriptionRef = useRef<Location.LocationSubscription | null>(null);
   const timerRef = useRef<any>(null);
@@ -174,15 +174,15 @@ export function useWorkerTracking(
 
             // Adaptive Interval Calculation
             let nextInterval = MOBILE_CONFIG.GPS_MOVING_INTERVAL_MS;
-            
+
             if (destinationCoords) {
               const distanceToDest = getHaversineDistance(lat, lng, destinationCoords.lat, destinationCoords.lng);
-              
+
               if (distanceToDest < MOBILE_CONFIG.GPS_NEAR_CUSTOMER_THRESHOLD_M) {
                 // High frequency updates when approaching customer destination
                 nextInterval = MOBILE_CONFIG.GPS_NEAR_CUSTOMER_INTERVAL_MS;
               } else if (speed < 0.5) {
-                // Throttle updates when worker is stationary
+                // Throttle updates when Partners is stationary
                 nextInterval = MOBILE_CONFIG.GPS_IDLE_INTERVAL_MS;
               }
             } else if (speed < 0.5) {
@@ -195,8 +195,8 @@ export function useWorkerTracking(
 
             if (displacement > MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M || speed > 0.5) {
               lastUploadedCoords.current = { lat, lng };
-              
-              await pushWorkerLocation({
+
+              await pushPartnersLocation({
                 latitude: lat,
                 longitude: lng,
                 accuracy: loc.coords.accuracy ?? undefined,
@@ -223,7 +223,7 @@ export function useWorkerTracking(
           clearInterval(timerRef.current);
         }
         timerRef.current = setInterval(uploadTick, currentInterval);
-        
+
       } catch (err: any) {
         monitor.logGpsFailure('Failed to start tracking loop', err);
         setErrorMsg(err.message || 'Failed to initialize tracking.');

@@ -62,7 +62,7 @@ export function CustomerHomeSkeleton() {
           <Skeleton width={130} height={24} borderRadius={20} style={{ backgroundColor: 'rgba(255,255,255,0.18)' }} className="mb-3" />
           <Skeleton width="75%" height={28} borderRadius={10} style={{ backgroundColor: 'rgba(255,255,255,0.22)' }} className="mb-2" />
           <Skeleton width="55%" height={28} borderRadius={10} style={{ backgroundColor: 'rgba(255,255,255,0.22)' }} className="mb-4" />
-          
+
           <View className="flex-row gap-2 mb-4">
             <Skeleton width={75} height={16} borderRadius={8} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} />
             <Skeleton width={85} height={16} borderRadius={8} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} />
@@ -121,9 +121,9 @@ export function CustomerHomeSkeleton() {
 }
 
 /**
- * Loading Skeleton for Worker Mobile Home Screen
+ * Loading Skeleton for Partners Mobile Home Screen
  */
-export function WorkerHomeSkeleton() {
+export function PartnersHomeSkeleton() {
   return (
     <View className="flex-1 bg-[#F8F7FC] px-4 pt-3">
       {/* Greeting & Duty Switch Card Shimmer */}
@@ -187,9 +187,9 @@ export function WorkerHomeSkeleton() {
 }
 
 /**
- * Loading Skeleton for Worker / Partner Wallet Screen
+ * Loading Skeleton for Partners / Partner Wallet Screen
  */
-export function WorkerWalletSkeleton() {
+export function PartnersWalletSkeleton() {
   return (
     <View className="flex-1 bg-[#F8F7FC] px-6 pt-6">
       {/* Wallet Balance Hero Card Shimmer */}

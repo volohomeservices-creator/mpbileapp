@@ -62,8 +62,8 @@ if (Platform.OS === 'web') {
 
 // Suppress verbose debug logs in production while preserving structured warn/error diagnostics
 if (!__DEV__) {
-  console.log = () => {};
-  console.info = () => {};
+  console.log = () => { };
+  console.info = () => { };
 }
 
 const HAS_SEEN_LAUNCH_KEY = 'volo_has_seen_brand_launch';
@@ -83,7 +83,7 @@ class RootErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    SplashScreen.hideAsync().catch(() => {});
+    SplashScreen.hideAsync().catch(() => { });
     monitor.fatal('[RootErrorBoundary] Uncaught render exception', error, {
       componentStack: info?.componentStack?.slice(0, 500),
     });
@@ -150,7 +150,7 @@ class RootErrorBoundary extends Component<
 
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
   useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
+    SplashScreen.hideAsync().catch(() => { });
     monitor.fatal('[ExpoRouter ErrorBoundary] Route error caught', error);
   }, [error]);
 
@@ -204,7 +204,7 @@ function AppShell() {
 
   // Clean up legacy persistent skip flag if present
   useEffect(() => {
-    storage.deleteItem(HAS_SEEN_LAUNCH_KEY).catch(() => {});
+    storage.deleteItem(HAS_SEEN_LAUNCH_KEY).catch(() => { });
   }, []);
 
   // Hydrate auth from SecureStore/localStorage on first mount
@@ -256,7 +256,7 @@ function AppShell() {
       try {
         unsubRefresh?.();
         unsubHandlers?.();
-      } catch {}
+      } catch { }
     };
   }, [isAuthenticated, isLoading]);
 
@@ -281,14 +281,14 @@ function AppShell() {
           if (inAuth && segments[1] === 'otp-verify') {
             return;
           }
-          if (user?.role === 'worker') {
+          if (user?.role === 'Partners') {
             router.replace('/(worker)/home');
           } else {
             router.replace('/(customer)/home');
           }
         } else if (inCustomer && user?.role && user.role !== 'customer') {
           router.replace('/(worker)/home');
-        } else if (inWorker && user?.role && user.role !== 'worker') {
+        } else if (inWorker && user?.role && user.role !== 'Partners') {
           router.replace('/(customer)/home');
         }
       }
@@ -303,7 +303,7 @@ function AppShell() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(customer)" />
-        <Stack.Screen name="(worker)" />
+        <Stack.Screen name="(Partners)" />
         <Stack.Screen name="+not-found" />
       </Stack>
 
@@ -312,7 +312,7 @@ function AppShell() {
           isInitializing={isLoading}
           onExitComplete={() => {
             setIsIntroComplete(true);
-            SplashScreen.hideAsync().catch(() => {});
+            SplashScreen.hideAsync().catch(() => { });
           }}
         />
       )}

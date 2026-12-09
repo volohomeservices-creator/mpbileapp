@@ -5,13 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getWorkerReferrals } from '@/api/profile';
+import { getPartnersReferrals } from '@/api/profile';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/utils/formatCurrency';
 
-export default function WorkerReferralsScreen() {
+export default function PartnersReferralsScreen() {
   const router = useRouter();
   const { user } = useAuth();
 
@@ -33,8 +33,8 @@ export default function WorkerReferralsScreen() {
   }, []);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['worker-referrals', user?.id],
-    queryFn: getWorkerReferrals,
+    queryKey: ['Partners-referrals', user?.id],
+    queryFn: getPartnersReferrals,
     enabled: !!user?.id,
   });
 
@@ -75,7 +75,7 @@ export default function WorkerReferralsScreen() {
         title: 'Become a Volo Partner',
       });
     } catch (err: any) {
-      console.error('Error sharing worker referral code:', err);
+      console.error('Error sharing Partners referral code:', err);
     }
   };
 
@@ -102,7 +102,7 @@ export default function WorkerReferralsScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
-          
+
           {/* Partner Eligibility Banner */}
           {!eligibility.isEligible ? (
             <View className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4 flex-row items-start gap-3">
@@ -208,9 +208,8 @@ export default function WorkerReferralsScreen() {
                     <Text className="text-text-primary text-xs font-black font-mono">
                       +{formatCurrency(Number(item.reward_amount || settings.referrer_reward))}
                     </Text>
-                    <Text className={`text-[9px] font-black uppercase tracking-wider mt-0.5 ${
-                      item.status === 'REWARDED' ? 'text-emerald-600' : 'text-amber-500'
-                    }`}>
+                    <Text className={`text-[9px] font-black uppercase tracking-wider mt-0.5 ${item.status === 'REWARDED' ? 'text-emerald-600' : 'text-amber-500'
+                      }`}>
                       {item.status}
                     </Text>
                   </View>

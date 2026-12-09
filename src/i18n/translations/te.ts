@@ -32,7 +32,7 @@ export default {
     enterPin: 'మీ PIN నమోదు చేయండి',
     loginAs: 'లాగిన్ అవ్వు',
     customer: 'కస్టమర్',
-    worker: 'వర్కర్ / పార్ట్‌నర్',
+    Partners: 'వర్కర్ / పార్ట్‌నర్',
     forgotPin: 'PIN మర్చిపోయారా?',
     loginError: 'లాగిన్ లోపం',
     incorrectPin: 'తప్పు PIN',
@@ -66,14 +66,14 @@ export default {
 
   // Customer Booking Alerts
   bookingAlerts: {
-    workerAssigned: 'వర్కర్ నియమించబడ్డారు',
-    workerAssignedMsg: 'ధృవీకరించబడిన VOLO పార్ట్‌నర్ మీ బుకింగ్‌కు నియమించబడ్డారు. వారు త్వరలో మీ వైపు వస్తారు.',
-    workerConfirmed: 'వర్కర్ నిర్ధారించారు',
-    workerConfirmedMsg: 'మీ వర్కర్ పని అంగీకరించారు మరియు త్వరలో మీ లొకేషన్‌కు వస్తారు.',
-    workerOnWay: 'వర్కర్ దారిలో ఉన్నారు',
-    workerOnWayMsg: 'మీ VOLO పార్ట్‌నర్ మీ లొకేషన్‌కు వస్తున్నారు. మీ బుకింగ్‌లో లైవ్ ట్రాక్ చేయండి.',
-    workerArrived: 'వర్కర్ వచ్చారు',
-    workerArrivedMsg: 'మీ VOLO పార్ట్‌నర్ మీ లొకేషన్‌కు చేరుకున్నారు. వారిని స్వీకరించడానికి సిద్ధంగా ఉండండి.',
+    PartnersAssigned: 'వర్కర్ నియమించబడ్డారు',
+    PartnersAssignedMsg: 'ధృవీకరించబడిన VOLO పార్ట్‌నర్ మీ బుకింగ్‌కు నియమించబడ్డారు. వారు త్వరలో మీ వైపు వస్తారు.',
+    PartnersConfirmed: 'వర్కర్ నిర్ధారించారు',
+    PartnersConfirmedMsg: 'మీ వర్కర్ పని అంగీకరించారు మరియు త్వరలో మీ లొకేషన్‌కు వస్తారు.',
+    PartnersOnWay: 'వర్కర్ దారిలో ఉన్నారు',
+    PartnersOnWayMsg: 'మీ VOLO పార్ట్‌నర్ మీ లొకేషన్‌కు వస్తున్నారు. మీ బుకింగ్‌లో లైవ్ ట్రాక్ చేయండి.',
+    PartnersArrived: 'వర్కర్ వచ్చారు',
+    PartnersArrivedMsg: 'మీ VOLO పార్ట్‌నర్ మీ లొకేషన్‌కు చేరుకున్నారు. వారిని స్వీకరించడానికి సిద్ధంగా ఉండండి.',
     serviceInProgress: 'సేవ జరుగుతోంది',
     serviceInProgressMsg: 'మీ సేవ ప్రారంభమైంది. పూర్తయిన తర్వాత మీకు తెలియజేయబడుతుంది.',
     serviceCompleted: 'సేవ పూర్తైంది',
@@ -83,9 +83,9 @@ export default {
     serviceLabel: 'సేవ',
   },
 
-  // Worker Home
-  workerHome: {
-    workerPanel: 'వర్కర్ ప్యానెల్',
+  // Partners Home
+  PartnersHome: {
+    PartnersPanel: 'వర్కర్ ప్యానెల్',
     dutyStatus: 'డ్యూటీ స్థితి',
     receivingJobs: 'మీరు కొత్త జాబ్ అభ్యర్థనలు అందుకుంటున్నారు',
     youAreOffline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు',
@@ -143,9 +143,9 @@ export default {
     newJobRequest: 'కొత్త జాబ్ అభ్యర్థన',
     accepted: 'అంగీకరించబడింది',
     rejected: 'తిరస్కరించబడింది',
-    workerArriving: 'వర్కర్ వస్తున్నారు',
-    workerArrived: 'వర్కర్ వచ్చారు',
-    workerNearby: 'వర్కర్ దగ్గరలో ఉన్నారు',
+    PartnersArriving: 'వర్కర్ వస్తున్నారు',
+    PartnersArrived: 'వర్కర్ వచ్చారు',
+    PartnersNearby: 'వర్కర్ దగ్గరలో ఉన్నారు',
     jobStarted: 'జాబ్ ప్రారంభమైంది',
     jobCompleted: 'జాబ్ పూర్తైంది',
     paymentReceived: 'చెల్లింపు అందింది',
@@ -157,13 +157,13 @@ export default {
     markAllRead: 'అన్నీ చదివినట్లు గుర్తించు',
     inboxEmpty: 'ఇన్‌బాక్స్ ఖाళీగా ఉంది',
     inboxEmptyMsg: 'మీరు సేవల కోసం అభ్యర్థించినప్పుడు లేదా అప్‌డేట్‌లను స్వీకరించినప్పుడు అవి ఇక్కడ కనిపిస్తాయి.',
-    inboxEmptyMsgWorker: 'పనులు, చెల్లింపులు మరియు నిబంధనల తనిఖీలకు సంబంధించిన ముఖ్యమైన అప్‌డేట్‌లు ఇక్కడ నమోదు చేయబడతాయి.',
+    inboxEmptyMsgPartners: 'పనులు, చెల్లింపులు మరియు నిబంధనల తనిఖీలకు సంబంధించిన ముఖ్యమైన అప్‌డేట్‌లు ఇక్కడ నమోదు చేయబడతాయి.',
   },
 
   // Profile
   profile: {
     title: 'నా ప్రొఫైల్',
-    workerProfile: 'పార్ట్‌నర్ ప్రొఫైల్',
+    PartnersProfile: 'పార్ట్‌నర్ ప్రొఫైల్',
     language: 'భాష',
     selectLanguage: 'భాష ఎంచుకోండి',
     english: 'English',
@@ -231,13 +231,13 @@ export default {
     submitReviewFailed: 'సమీక్షను సమర్పించడంలో విఫలమైంది.',
     reviewError: 'లోపం',
     reviewSuccess: 'విజయం',
-    findingWorker: 'వర్కర్‌ను వెతుకుతోంది...',
+    findingPartners: 'వర్కర్‌ను వెతుకుతోంది...',
     writeReview: 'సమీక్ష రాయండి',
     reviewedWithoutComment: 'కామెంట్ లేకుండా సమీక్షించారు',
     pending_assignment: 'కేటాయింపు పెండింగ్‌లో ఉంది',
     manual_assignment_required: 'మాన్యువల్ కేటాయింపు',
-    worker_assigned: 'వర్కర్ నియమించబడ్డారు',
-    worker_accepted: 'వర్కర్ నిర్ధారించారు',
+    Partners_assigned: 'వర్కర్ నియమించబడ్డారు',
+    Partners_accepted: 'వర్కర్ నిర్ధారించారు',
     on_the_way: 'వర్కర్ దారిలో ఉన్నారు',
     arrived: 'వర్కర్ వచ్చారు',
     in_progress: 'జరుగుతోంది',
@@ -341,7 +341,7 @@ export default {
     service: 'సేవ',
     status: 'స్థితి',
     customer: 'కస్టమర్',
-    worker: 'వర్కర్',
+    Partners: 'వర్కర్',
     address: 'చిరునామా',
     scheduledAt: 'షెడ్యూల్ సమయం',
     earnings: 'సంపాదన',
@@ -389,7 +389,7 @@ export default {
   // Wallet
   wallet: {
     title: 'నా వాలెట్',
-    workerWallet: 'సంపాదన & వాలెట్',
+    PartnersWallet: 'సంపాదన & వాలెట్',
     balance: 'వాలెట్ బ్యాలెన్స్',
     commissionBalance: 'కమీషన్ వాలెట్ బ్యాలెన్స్',
     transactions: 'లావాదేవీలు',
@@ -407,7 +407,7 @@ export default {
     failedLoadEarnings: 'సంపాదన లోడ్ చేయడం విఫలమైంది',
     failedLoadEarningsMsg: 'వాలెట్ బ్యాలెన్స్‌ని పొందడం సాధ్యపడలేదు. దయచేసి మీ నెట్‌వర్క్ కనెక్షన్‌ని తనిఖీ చేయండి.',
     jobSettlement: 'జాబ్ సెటిల్‌మెంట్',
-    noTransactionsMsgWorker: 'మీ కమీషన్లు, చెల్లింపులు మరియు జాబ్ లావాదేవీల ఎంట్రీలు ఇక్కడ కనిపిస్తాయి.',
+    noTransactionsMsgPartners: 'మీ కమీషన్లు, చెల్లింపులు మరియు జాబ్ లావాదేవీల ఎంట్రీలు ఇక్కడ కనిపిస్తాయి.',
   },
 
   // Settlements

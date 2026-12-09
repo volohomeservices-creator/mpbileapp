@@ -9,10 +9,10 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-// Exactly 4 primary worker navigation tabs
-const WORKER_ALLOWED_TABS = ['home', 'jobs', 'wallet/index', 'profile/index'];
+// Exactly 4 primary Partners navigation tabs
+const Partners_ALLOWED_TABS = ['home', 'jobs', 'wallet/index', 'profile/index'];
 
-export default function WorkerFloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export default function PartnersFloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -32,8 +32,8 @@ export default function WorkerFloatingTabBar({ state, descriptors, navigation }:
     return null;
   }
 
-  // Filter to only the 4 allowed primary worker tabs
-  const visibleRoutes = state.routes.filter(route => WORKER_ALLOWED_TABS.includes(route.name));
+  // Filter to only the 4 allowed primary Partners tabs
+  const visibleRoutes = state.routes.filter(route => Partners_ALLOWED_TABS.includes(route.name));
 
   const getTabInfo = (routeName: string) => {
     switch (routeName) {

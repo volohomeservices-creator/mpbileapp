@@ -38,7 +38,7 @@ export default function OtpVerifyScreen() {
   const router = useRouter();
   const { phone, role, isForgotPin, mode, firstName, lastName, email } = useLocalSearchParams<{
     phone: string;
-    role: 'customer' | 'worker';
+    role: 'customer' | 'Partners';
     isForgotPin?: string;
     mode?: 'login' | 'register';
     firstName?: string;
@@ -87,7 +87,7 @@ export default function OtpVerifyScreen() {
               verifyOtp(digits);
             }
           }
-        }).catch(() => {});
+        }).catch(() => { });
         return () => ac.abort();
       }
       return;
@@ -112,8 +112,8 @@ export default function OtpVerifyScreen() {
               if (data.promptPinSetup || isForgotPin === 'true') {
                 setShowPinSetup(true);
               } else {
-                if (data.user.role === 'worker') {
-                  router.replace(data.redirectTo === '/worker/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
+                if (data.user.role === 'Partners') {
+                  router.replace(data.redirectTo === '/Partners/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
                 } else {
                   router.replace('/(customer)/home');
                 }
@@ -275,7 +275,7 @@ export default function OtpVerifyScreen() {
     if (cleanVal && idx < 5) {
       inputRefs.current[idx + 1]?.focus();
     }
-    
+
     if (cleanVal && idx === 5 && next.every(Boolean)) {
       verifyOtp(next.join(''));
     }
@@ -332,8 +332,8 @@ export default function OtpVerifyScreen() {
         setShowPinSetup(true);
       } else {
         // Direct Route by role and KYC requirement
-        if (data.user.role === 'worker') {
-          if (data.redirectTo === '/worker/kyc' || data.isNewUser) {
+        if (data.user.role === 'Partners') {
+          if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
             router.replace('/(worker)/home');
@@ -386,7 +386,7 @@ export default function OtpVerifyScreen() {
     setPinLoading(true);
     try {
       await setPin(newPin);
-      
+
       const successTitle = isForgotPin === 'true' ? 'PIN Reset Complete' : 'PIN Configured';
       const successMsg = isForgotPin === 'true'
         ? 'Your security PIN has been successfully reset. Logging you in now!'
@@ -397,11 +397,11 @@ export default function OtpVerifyScreen() {
       } else {
         Alert.alert(successTitle, successMsg);
       }
-      
+
       // Redirect by role and KYC requirement
       const targetRole = authResponseData?.user?.role || role;
-      if (targetRole === 'worker') {
-        if (authResponseData?.redirectTo === '/worker/kyc' || authResponseData?.isNewUser) {
+      if (targetRole === 'Partners') {
+        if (authResponseData?.redirectTo === '/Partners/kyc' || authResponseData?.isNewUser) {
           router.replace('/(worker)/kyc' as any);
         } else {
           router.replace('/(worker)/home');
@@ -506,9 +506,8 @@ export default function OtpVerifyScreen() {
                       </View>
                     ) : null}
                   </View>
-                  <View className={`flex-row items-center bg-slate-50 border rounded-2xl px-4 h-14 w-full focus-within:bg-white ${
-                    hasMismatch ? 'border-red-400' : 'border-slate-200 focus-within:border-purple-600'
-                  }`}>
+                  <View className={`flex-row items-center bg-slate-50 border rounded-2xl px-4 h-14 w-full focus-within:bg-white ${hasMismatch ? 'border-red-400' : 'border-slate-200 focus-within:border-purple-600'
+                    }`}>
                     <Ionicons name="shield-checkmark-outline" size={18} color={hasMismatch ? '#EF4444' : '#64748B'} style={{ marginRight: 10 }} />
                     <TextInput
                       className="flex-1 text-slate-900 text-lg font-mono font-bold h-full tracking-widest"
@@ -624,9 +623,8 @@ export default function OtpVerifyScreen() {
                       <TextInput
                         key={idx}
                         ref={(r) => { if (r) inputRefs.current[idx] = r; }}
-                        className={`w-12 h-14 rounded-2xl border text-center text-text-primary text-xl font-black bg-background-secondary ${
-                          digit ? 'border-primary' : 'border-border-secondary'
-                        }`}
+                        className={`w-12 h-14 rounded-2xl border text-center text-text-primary text-xl font-black bg-background-secondary ${digit ? 'border-primary' : 'border-border-secondary'
+                          }`}
                         style={{
                           width: 48,
                           height: 56,

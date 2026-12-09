@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Ionicons } from '@expo/vector-icons';
 
-export default function WorkerJobsScreen() {
+export default function PartnersJobsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t } = useLanguage();
@@ -35,7 +35,7 @@ export default function WorkerJobsScreen() {
   }, []);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['worker-jobs-list', activeTab],
+    queryKey: ['Partners-jobs-list', activeTab],
     queryFn: () => getAvailableJobs(activeTab),
   });
 
@@ -46,12 +46,12 @@ export default function WorkerJobsScreen() {
     mutationFn: acceptJob,
     onSuccess: (res, id) => {
       if (res.success) {
-        Alert.alert(t('workerHome.jobAccepted'), t('workerHome.jobAcceptedMsg'), [
+        Alert.alert(t('PartnersHome.jobAccepted'), t('PartnersHome.jobAcceptedMsg'), [
           {
-            text: t('workerHome.goToJob'),
+            text: t('PartnersHome.goToJob'),
             onPress: () => {
-              queryClient.invalidateQueries({ queryKey: ['worker-jobs-list'] });
-              queryClient.invalidateQueries({ queryKey: ['worker-active-job'] });
+              queryClient.invalidateQueries({ queryKey: ['Partners-jobs-list'] });
+              queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
               router.push(`/(worker)/jobs/${id}`);
             },
           },
@@ -67,8 +67,8 @@ export default function WorkerJobsScreen() {
   const rejectMutation = useMutation({
     mutationFn: (id: string) => rejectJob(id, 'Not interested'),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['worker-jobs-list'] });
-      Alert.alert(t('workerHome.declined'), t('workerHome.jobDeclined'));
+      queryClient.invalidateQueries({ queryKey: ['Partners-jobs-list'] });
+      Alert.alert(t('PartnersHome.declined'), t('PartnersHome.jobDeclined'));
     },
   });
 
@@ -152,15 +152,15 @@ export default function WorkerJobsScreen() {
                 activeTab === 'available'
                   ? t('jobs.noPendingOffers')
                   : activeTab === 'upcoming'
-                  ? 'No Upcoming Jobs'
-                  : t('jobs.noHistoryFound')
+                    ? 'No Upcoming Jobs'
+                    : t('jobs.noHistoryFound')
               }
               message={
                 activeTab === 'available'
                   ? t('jobs.noPendingOffersMsg')
                   : activeTab === 'upcoming'
-                  ? 'Confirmed scheduled appointments assigned to you will be organized here.'
-                  : t('jobs.noHistoryFoundMsg')
+                    ? 'Confirmed scheduled appointments assigned to you will be organized here.'
+                    : t('jobs.noHistoryFoundMsg')
               }
             />
           }

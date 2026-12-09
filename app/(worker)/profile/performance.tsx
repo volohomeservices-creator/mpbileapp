@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getWorkerDashboard } from '@/api/jobs';
+import { getPartnersDashboard } from '@/api/jobs';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { Card } from '@/components/ui/Card';
 
-export default function WorkerPerformanceScreen() {
+export default function PartnersPerformanceScreen() {
   const router = useRouter();
 
   const handleBack = () => {
@@ -29,8 +29,8 @@ export default function WorkerPerformanceScreen() {
   }, []);
 
   const { data: dashboardData, isLoading, refetch } = useQuery({
-    queryKey: ['worker-performance-dashboard'],
-    queryFn: getWorkerDashboard,
+    queryKey: ['Partners-performance-dashboard'],
+    queryFn: getPartnersDashboard,
   });
 
   useRefreshOnFocus(refetch);
@@ -38,7 +38,7 @@ export default function WorkerPerformanceScreen() {
   const jobsCompleted = dashboardData?.completedJobsCount ?? 0;
   const cancelledJobs = dashboardData?.cancelledJobsCount ?? 0;
   const totalJobs = jobsCompleted + cancelledJobs;
-  const rating = dashboardData?.worker?.rating ? Number(dashboardData.worker.rating) : 5.0;
+  const rating = dashboardData?.Partners?.rating ? Number(dashboardData.Partners.rating) : 5.0;
   const completionRate = totalJobs > 0 ? Math.round((jobsCompleted / totalJobs) * 100) : 100;
   const acceptanceRate = totalJobs > 0 ? Math.round(((totalJobs - cancelledJobs) / Math.max(totalJobs, 1)) * 100) : 100;
   const ratingScore = Math.round((rating / 5) * 100);
@@ -75,7 +75,7 @@ export default function WorkerPerformanceScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
-          
+
           {/* Quality Score Hero Card */}
           <View className="rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#0F172A' }}>
             <View className="flex-row justify-between items-start mb-4">

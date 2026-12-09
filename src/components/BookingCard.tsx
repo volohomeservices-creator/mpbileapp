@@ -23,8 +23,8 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
       case BookingStatus.PENDING_ASSIGNMENT:
       case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED:
         return 'warning';
-      case BookingStatus.WORKER_ASSIGNED:
-      case BookingStatus.WORKER_ACCEPTED:
+      case BookingStatus.Partners_ASSIGNED:
+      case BookingStatus.Partners_ACCEPTED:
       case BookingStatus.ON_THE_WAY:
       case BookingStatus.ARRIVED:
       case BookingStatus.IN_PROGRESS:
@@ -40,10 +40,10 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
         return t('bookings.pending_assignment');
       case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED:
         return t('bookings.manual_assignment_required');
-      case BookingStatus.WORKER_ASSIGNED:
-        return t('bookings.worker_assigned');
-      case BookingStatus.WORKER_ACCEPTED:
-        return t('bookings.worker_accepted');
+      case BookingStatus.Partners_ASSIGNED:
+        return t('bookings.Partners_assigned');
+      case BookingStatus.Partners_ACCEPTED:
+        return t('bookings.Partners_accepted');
       case BookingStatus.ON_THE_WAY:
         return t('bookings.on_the_way');
       case BookingStatus.ARRIVED:
@@ -66,18 +66,18 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
   const isScheduled = !!booking.scheduled_at;
   const formattedDate = booking.scheduled_at
     ? new Date(booking.scheduled_at).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
     : new Date(booking.created_at).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-  
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
   // Safely extract joined review from the backend response (supports both array and object schemas)
   const rawReview = (booking as any).reviews;
   const review = Array.isArray(rawReview) ? (rawReview[0] || null) : (rawReview || null);
@@ -91,10 +91,10 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
               {serviceName}
             </Text>
             <View className="flex-row items-center mt-1">
-              <Ionicons 
-                name={isScheduled ? "calendar-outline" : "time-outline"} 
-                size={13} 
-                color={isScheduled ? "#7C3AED" : "rgb(var(--text-muted))"} 
+              <Ionicons
+                name={isScheduled ? "calendar-outline" : "time-outline"}
+                size={13}
+                color={isScheduled ? "#7C3AED" : "rgb(var(--text-muted))"}
               />
               <Text className={`text-xs ml-1 font-semibold ${isScheduled ? 'text-purple-700 font-extrabold' : 'text-text-secondary'}`}>
                 {isScheduled ? `Scheduled: ${formattedDate}` : formattedDate}
@@ -115,17 +115,17 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
 
         <View className="flex-row justify-between items-center mt-1">
           <View className="flex-row items-center flex-1 mr-2">
-            {booking.workers?.users?.full_name ? (
+            {booking.Partnerss?.users?.full_name ? (
               <>
                 <View className="w-6 h-6 rounded-full bg-primary/10 items-center justify-center mr-2">
                   <Ionicons name="person" size={10} color="rgb(var(--primary))" />
                 </View>
                 <Text className="text-text-secondary text-xs font-bold" numberOfLines={1}>
-                  {booking.workers.users.full_name}
+                  {booking.Partnerss.users.full_name}
                 </Text>
               </>
             ) : (
-              <Text className="text-text-muted text-xs italic font-medium">{t('bookings.findingWorker')}</Text>
+              <Text className="text-text-muted text-xs italic font-medium">{t('bookings.findingPartners')}</Text>
             )}
           </View>
           <Text className="text-text-primary text-base font-extrabold">

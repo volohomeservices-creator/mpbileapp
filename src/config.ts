@@ -25,6 +25,6 @@ export const APP_VARIANT: string = extra?.APP_VARIANT ?? 'development';
 export const TRACKING_POLL_INTERVAL_MS = 10_000; // 10 seconds
 
 /**
- * How often the worker sends location updates (ms).
+ * How often the Partners sends location updates (ms).
  */
-export const WORKER_LOCATION_PUSH_INTERVAL_MS = 10_000; // 10 seconds
+export const Partners_LOCATION_PUSH_INTERVAL_MS = 10_000; // 10 seconds

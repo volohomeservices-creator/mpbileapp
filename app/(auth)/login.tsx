@@ -93,7 +93,7 @@ export default function LoginScreen() {
   const { setAuth } = useAuthStore();
 
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<'customer' | 'worker'>('customer');
+  const [role, setRole] = useState<'customer' | 'Partners'>('customer');
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [firstName, setFirstName] = useState('');
@@ -136,7 +136,7 @@ export default function LoginScreen() {
         if (data.user.role !== role) {
           const registeredPortal = data.user.role === 'customer' ? 'Customer' : 'Partner';
           showAlert('Portal Mismatch', `This mobile number is registered as a ${registeredPortal}. Please switch to the ${registeredPortal} tab.`);
-          if (data.user.role === 'customer' || data.user.role === 'worker') {
+          if (data.user.role === 'customer' || data.user.role === 'Partners') {
             setRole(data.user.role);
           }
           setLoading(false);
@@ -145,8 +145,8 @@ export default function LoginScreen() {
 
         await setAuth(data.token, data.refreshToken, data.user);
 
-        if (data.user.role === 'worker') {
-          if (data.redirectTo === '/worker/kyc' || data.isNewUser) {
+        if (data.user.role === 'Partners') {
+          if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
             router.replace('/(worker)/home');
@@ -186,9 +186,9 @@ export default function LoginScreen() {
           const status = preCheckErr?.response?.status;
           const errData = preCheckErr?.response?.data;
           if (status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE')) {
-            const registeredRole: 'customer' | 'worker' = (errData?.userRole === 'customer' || errData?.userRole === 'worker')
+            const registeredRole: 'customer' | 'Partners' = (errData?.userRole === 'customer' || errData?.userRole === 'Partners')
               ? errData.userRole
-              : (role === 'customer' ? 'worker' : 'customer');
+              : (role === 'customer' ? 'Partners' : 'customer');
             const portalName = registeredRole === 'customer' ? 'Customer' : 'Partner';
             showAlert(
               'Portal Mismatch',
@@ -336,28 +336,28 @@ export default function LoginScreen() {
                       </Text>
                     </TouchableOpacity>
 
-                    {/* WORKER Button */}
+                    {/* Partners Button */}
                     <TouchableOpacity
-                      onPress={() => setRole('worker')}
+                      onPress={() => setRole('Partners')}
                       activeOpacity={0.9}
                       style={[
                         styles.roleButton,
-                        role === 'worker' ? styles.roleButtonActive : styles.roleButtonInactive,
+                        role === 'Partners' ? styles.roleButtonActive : styles.roleButtonInactive,
                       ]}
                     >
                       <Ionicons
                         name="construct"
                         size={17}
-                        color={role === 'worker' ? '#FFFFFF' : '#475569'}
+                        color={role === 'Partners' ? '#FFFFFF' : '#475569'}
                         style={styles.roleIcon}
                       />
                       <Text
                         style={[
                           styles.roleButtonText,
-                          role === 'worker' ? styles.roleTextActive : styles.roleTextInactive,
+                          role === 'Partners' ? styles.roleTextActive : styles.roleTextInactive,
                         ]}
                       >
-                        WORKER
+                        Partners
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -572,8 +572,8 @@ export default function LoginScreen() {
                   {showPinInput
                     ? 'Submit PIN & Log In'
                     : mode === 'register'
-                    ? 'Register & Send OTP'
-                    : 'Send Login OTP'}
+                      ? 'Register & Send OTP'
+                      : 'Send Login OTP'}
                 </Text>
               </TouchableOpacity>
 

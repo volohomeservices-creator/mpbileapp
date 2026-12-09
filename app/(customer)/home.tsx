@@ -190,7 +190,7 @@ export default function CustomerHomeScreen() {
       b?.placement !== 'CUSTOMER_WEB' &&
       b?.placement !== 'CATALOG_HERO' &&
       b?.placement !== 'CATALOG_MASTER' &&
-      !b?.placement?.includes('WORKER')
+      !b?.placement?.includes('Partners')
     ) ||
     banners.find((b: any) => b?.placement !== 'CATALOG_HERO' && b?.placement !== 'CATALOG_MASTER') ||
     null;

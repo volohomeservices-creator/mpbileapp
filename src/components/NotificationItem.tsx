@@ -73,7 +73,7 @@ function getNotificationStyle(type: string): NotificationStyle {
       label: 'Declined',
     };
   }
-  if (t === 'WORKER_ARRIVING' || t === 'WORKER_ARRIVED' || t === 'WORKER_NEARBY') {
+  if (t === 'Partners_ARRIVING' || t === 'Partners_ARRIVED' || t === 'Partners_NEARBY') {
     return {
       icon: 'navigate',
       iconColor: '#0284C7',

@@ -23,7 +23,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 interface EmergencySupportModalProps {
   visible: boolean;
   onClose: () => void;
-  role?: 'customer' | 'worker';
+  role?: 'customer' | 'Partners';
   activeBookingId?: string | null;
 }
 
@@ -49,7 +49,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
             setCoords({ lat: loc.latitude, lng: loc.longitude });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
       return () => {
         isMounted = false;
       };
@@ -63,7 +63,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
         booking_id: activeBookingId,
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
-        reason: role === 'worker' ? 'WORKER_FIELD_EMERGENCY_SOS' : 'CUSTOMER_SAFETY_EMERGENCY_SOS',
+        reason: role === 'Partners' ? 'Partners_FIELD_EMERGENCY_SOS' : 'CUSTOMER_SAFETY_EMERGENCY_SOS',
         metadata: {
           role,
           platform: 'mobile',
@@ -123,17 +123,17 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
-          
+
           {/* Top Brand Accent Line */}
           <LinearGradient
             colors={
               scenario === 'sos'
                 ? ['#F43F5E', '#E11D48', '#BE123C']
                 : scenario === 'breakdown'
-                ? ['#3C01A7', '#6739BB', '#7C3AED']
-                : scenario === 'billing'
-                ? ['#2563EB', '#4F46E5', '#0284C7']
-                : ['#10B981', '#059669', '#047857']
+                  ? ['#3C01A7', '#6739BB', '#7C3AED']
+                  : scenario === 'billing'
+                    ? ['#2563EB', '#4F46E5', '#0284C7']
+                    : ['#10B981', '#059669', '#047857']
             }
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
@@ -183,7 +183,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
             {/* Scenario Selection Cards Grid */}
             <Text style={styles.sectionLabel}>SELECT ASSISTANCE TYPE</Text>
             <View style={styles.scenarioGrid}>
-              
+
               {/* 1. Safety SOS */}
               <TouchableOpacity
                 onPress={() => setScenario('sos')}
@@ -205,7 +205,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
                 <Text style={styles.scenarioSub}>Hazard & Risk</Text>
               </TouchableOpacity>
 
-              {/* 2. Breakdown (Customer) / Job Dispute (Worker) */}
+              {/* 2. Breakdown (Customer) / Job Dispute (Partners) */}
               {role === 'customer' ? (
                 <TouchableOpacity
                   onPress={() => setScenario('breakdown')}
@@ -228,7 +228,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
                 </TouchableOpacity>
               ) : null}
 
-              {/* 3. Billing Help (Customer) / Payouts (Worker) */}
+              {/* 3. Billing Help (Customer) / Payouts (Partners) */}
               <TouchableOpacity
                 onPress={() => setScenario('billing')}
                 style={[
@@ -274,7 +274,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
 
             {/* Scenario Content Stage */}
             <View style={styles.stageCard}>
-              
+
               {/* SCENARIO 1: CRITICAL SAFETY SOS */}
               {scenario === 'sos' && (
                 <View style={styles.stageContent}>

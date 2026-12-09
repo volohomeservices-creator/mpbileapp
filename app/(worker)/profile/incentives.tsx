@@ -34,7 +34,7 @@ const INCENTIVE_PAYOUTS = [
   { id: 103, title: 'Perfect Shift Attendance', reward: '₹750', status: 'PENDING', date: 'Jun 01, 2026' },
 ];
 
-export default function WorkerIncentivesScreen() {
+export default function PartnersIncentivesScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'challenges' | 'history'>('challenges');
 

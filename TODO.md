@@ -8,12 +8,12 @@ Before submitting the app to the iOS App Store or Google Play Store, the `MapPla
 - [ ] **Customer Booking Details / Tracking Screen**
   - Path: `mobile/volo-mobile/app/(customer)/bookings/[id].tsx`
   - Current Behavior: Renders simulated HUD radar, ETA, and coordinates log.
-  - Action Required: Initialize `MapView`, place markers for Customer Home and Worker Vehicle location, and render direction polyline.
+  - Action Required: Initialize `MapView`, place markers for Customer Home and Partners Vehicle location, and render direction polyline.
 
-- [ ] **Worker Active Job Details / Navigation Screen**
-  - Path: `mobile/volo-mobile/app/(worker)/jobs/[id].tsx`
+- [ ] **Partners Active Job Details / Navigation Screen**
+  - Path: `mobile/volo-mobile/app/(Partners)/jobs/[id].tsx`
   - Current Behavior: Renders simulated radar and mock coordinate overlays.
-  - Action Required: Integrate native routing from the worker's current location to the customer's coordinates.
+  - Action Required: Integrate native routing from the Partners's current location to the customer's coordinates.
 
 ---
 

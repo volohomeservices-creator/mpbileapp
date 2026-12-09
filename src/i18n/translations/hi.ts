@@ -32,7 +32,7 @@ export default {
     enterPin: 'अपना PIN दर्ज करें',
     loginAs: 'लॉगिन करें',
     customer: 'ग्राहक',
-    worker: 'कार्यकर्ता / पार्टनर',
+    Partners: 'कार्यकर्ता / पार्टनर',
     forgotPin: 'PIN भूल गए?',
     loginError: 'लॉगिन त्रुटि',
     incorrectPin: 'गलत PIN',
@@ -66,14 +66,14 @@ export default {
 
   // Customer Booking Alerts
   bookingAlerts: {
-    workerAssigned: 'कार्यकर्ता नियुक्त',
-    workerAssignedMsg: 'एक सत्यापित VOLO पार्टनर आपकी बुकिंग के लिए नियुक्त किया गया है। वे जल्द ही आपके पास आएंगे।',
-    workerConfirmed: 'कार्यकर्ता पुष्टि',
-    workerConfirmedMsg: 'आपके कार्यकर्ता ने काम स्वीकार कर लिया है और जल्द ही आपके स्थान पर आएंगे।',
-    workerOnWay: 'कार्यकर्ता रास्ते में है',
-    workerOnWayMsg: 'आपका VOLO पार्टनर आपके स्थान की ओर आ रहा है। अपनी बुकिंग में लाइव ट्रैक करें।',
-    workerArrived: 'कार्यकर्ता पहुँच गया',
-    workerArrivedMsg: 'आपका VOLO पार्टनर आपके स्थान पर पहुँच गया है। कृपया उन्हें प्राप्त करने के लिए तैयार रहें।',
+    PartnersAssigned: 'कार्यकर्ता नियुक्त',
+    PartnersAssignedMsg: 'एक सत्यापित VOLO पार्टनर आपकी बुकिंग के लिए नियुक्त किया गया है। वे जल्द ही आपके पास आएंगे।',
+    PartnersConfirmed: 'कार्यकर्ता पुष्टि',
+    PartnersConfirmedMsg: 'आपके कार्यकर्ता ने काम स्वीकार कर लिया है और जल्द ही आपके स्थान पर आएंगे।',
+    PartnersOnWay: 'कार्यकर्ता रास्ते में है',
+    PartnersOnWayMsg: 'आपका VOLO पार्टनर आपके स्थान की ओर आ रहा है। अपनी बुकिंग में लाइव ट्रैक करें।',
+    PartnersArrived: 'कार्यकर्ता पहुँच गया',
+    PartnersArrivedMsg: 'आपका VOLO पार्टनर आपके स्थान पर पहुँच गया है। कृपया उन्हें प्राप्त करने के लिए तैयार रहें।',
     serviceInProgress: 'सेवा जारी है',
     serviceInProgressMsg: 'आपकी सेवा शुरू हो गई है। पूर्ण होने पर आपको सूचित किया जाएगा।',
     serviceCompleted: 'सेवा पूर्ण',
@@ -83,9 +83,9 @@ export default {
     serviceLabel: 'सेवा',
   },
 
-  // Worker Home
-  workerHome: {
-    workerPanel: 'कार्यकर्ता पैनल',
+  // Partners Home
+  PartnersHome: {
+    PartnersPanel: 'कार्यकर्ता पैनल',
     dutyStatus: 'ड्यूटी स्थिति',
     receivingJobs: 'आप नए काम अनुरोध प्राप्त कर रहे हैं',
     youAreOffline: 'आप ऑफलाइन हैं',
@@ -143,9 +143,9 @@ export default {
     newJobRequest: 'नया काम अनुरोध',
     accepted: 'स्वीकार किया',
     rejected: 'अस्वीकार किया',
-    workerArriving: 'कार्यकर्ता आ रहा है',
-    workerArrived: 'कार्यकर्ता पहुँच गया',
-    workerNearby: 'कार्यकर्ता पास में है',
+    PartnersArriving: 'कार्यकर्ता आ रहा है',
+    PartnersArrived: 'कार्यकर्ता पहुँच गया',
+    PartnersNearby: 'कार्यकर्ता पास में है',
     jobStarted: 'काम शुरू हुआ',
     jobCompleted: 'काम पूर्ण',
     paymentReceived: 'भुगतान प्राप्त',
@@ -157,13 +157,13 @@ export default {
     markAllRead: 'सभी को पढ़ा हुआ चिह्नित करें',
     inboxEmpty: 'इनबॉक्स खाली है',
     inboxEmptyMsg: 'जब आप सेवाओं का अनुरोध करते हैं, या अपडेट प्राप्त करते हैं, तो वे यहां दिखाई देंगे।',
-    inboxEmptyMsgWorker: 'कार्यों, भुगतानों और अनुपालन जांच से संबंधित महत्वपूर्ण अपडेट यहां दर्ज किए जाएंगे।',
+    inboxEmptyMsgPartners: 'कार्यों, भुगतानों और अनुपालन जांच से संबंधित महत्वपूर्ण अपडेट यहां दर्ज किए जाएंगे।',
   },
 
   // Profile
   profile: {
     title: 'मेरी प्रोफ़ाइल',
-    workerProfile: 'पार्टनर प्रोफ़ाइल',
+    PartnersProfile: 'पार्टनर प्रोफ़ाइल',
     language: 'भाषा',
     selectLanguage: 'भाषा चुनें',
     english: 'English',
@@ -231,13 +231,13 @@ export default {
     submitReviewFailed: 'समीक्षा सबमिट करने में विफल।',
     reviewError: 'त्रुटि',
     reviewSuccess: 'सफलता',
-    findingWorker: 'कार्यकर्ता की खोज हो रही है...',
+    findingPartners: 'कार्यकर्ता की खोज हो रही है...',
     writeReview: 'समीक्षा लिखें',
     reviewedWithoutComment: 'बिना किसी टिप्पणी के समीक्षा की गई',
     pending_assignment: 'आवंटन लंबित है',
     manual_assignment_required: 'मैन्युअल आवंटन',
-    worker_assigned: 'कार्यकर्ता नियुक्त',
-    worker_accepted: 'कार्यकर्ता पुष्टि',
+    Partners_assigned: 'कार्यकर्ता नियुक्त',
+    Partners_accepted: 'कार्यकर्ता पुष्टि',
     on_the_way: 'कार्यकर्ता रास्ते में है',
     arrived: 'कार्यकर्ता पहुँच गया',
     in_progress: 'जारी है',
@@ -342,7 +342,7 @@ export default {
     service: 'सेवा',
     status: 'स्थिति',
     customer: 'ग्राहक',
-    worker: 'कार्यकर्ता',
+    Partners: 'कार्यकर्ता',
     address: 'पता',
     scheduledAt: 'शेड्यूल समय',
     earnings: 'कमाई',
@@ -390,7 +390,7 @@ export default {
   // Wallet
   wallet: {
     title: 'मेरा वॉलेट',
-    workerWallet: 'कमाई और वॉलेट',
+    PartnersWallet: 'कमाई और वॉलेट',
     balance: 'वॉलेट बैलेंस',
     commissionBalance: 'कमीशन वॉलेट बैलेंस',
     transactions: 'लेनदेन',
@@ -408,7 +408,7 @@ export default {
     failedLoadEarnings: 'कमाई लोड करने में विफल',
     failedLoadEarningsMsg: 'वॉलेट बैलेंस प्राप्त करने में असमर्थ। कृपया अपना नेटवर्क कनेक्शन जांचें।',
     jobSettlement: 'काम निपटान',
-    noTransactionsMsgWorker: 'आपके कमीशन, भुगतान और काम लेनदेन प्रविष्टियां यहां दिखाई देंगी।',
+    noTransactionsMsgPartners: 'आपके कमीशन, भुगतान और काम लेनदेन प्रविष्टियां यहां दिखाई देंगी।',
   },
 
   // Settlements

@@ -14,7 +14,7 @@ export function getErrorMessage(error: any): string {
       case 'ACCOUNT_BLOCKED':
         return 'Your account is suspended. Contact support.';
       case 'KYC_REJECTED':
-        return 'Your worker registration KYC was rejected.';
+        return 'Your Partners registration KYC was rejected.';
       case 'INVALID_PHONE':
         return 'The provided phone number is invalid.';
       default:

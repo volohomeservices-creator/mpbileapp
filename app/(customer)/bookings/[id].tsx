@@ -62,7 +62,7 @@ export default function BookingDetailScreen() {
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!booking || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.worker_id) {
+    if (!booking || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.Partners_id) {
       setSecondsRemaining(null);
       return;
     }
@@ -86,7 +86,7 @@ export default function BookingDetailScreen() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [booking?.created_at, booking?.status, booking?.worker_id]);
+  }, [booking?.created_at, booking?.status, booking?.Partners_id]);
 
   const formatCountdown = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -94,15 +94,15 @@ export default function BookingDetailScreen() {
     return `${String(mins).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // Poll booking status and worker location dynamically
+  // Poll booking status and Partners location dynamically
   const getPollingInterval = () => {
     if (!booking) return null;
     switch (booking.status) {
       case BookingStatus.ON_THE_WAY:
-        return 8000; // Poll every 8s when worker is en route
+        return 8000; // Poll every 8s when Partners is en route
       case BookingStatus.PENDING_ASSIGNMENT:
-      case BookingStatus.WORKER_ASSIGNED:
-      case BookingStatus.WORKER_ACCEPTED:
+      case BookingStatus.Partners_ASSIGNED:
+      case BookingStatus.Partners_ACCEPTED:
       case BookingStatus.ARRIVED:
       case BookingStatus.IN_PROGRESS:
         return 12000; // Poll every 12s for active tracking
@@ -155,7 +155,7 @@ export default function BookingDetailScreen() {
     }
   };
 
-  const handleCallWorker = (phone: string) => {
+  const handleCallPartners = (phone: string) => {
     Linking.openURL(`tel:${phone}`).catch(() => {
       showAlert('Call Failed', 'Unable to initiate call on this device.');
     });
@@ -195,10 +195,10 @@ export default function BookingDetailScreen() {
         return t('bookings.pending_assignment') || 'Matching Expert';
       case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED:
         return t('bookings.manual_assignment_required') || 'Manual Allocation';
-      case BookingStatus.WORKER_ASSIGNED:
-        return t('bookings.worker_assigned') || 'Expert Assigned';
-      case BookingStatus.WORKER_ACCEPTED:
-        return t('bookings.worker_accepted') || 'Booking Confirmed';
+      case BookingStatus.Partners_ASSIGNED:
+        return t('bookings.Partners_assigned') || 'Expert Assigned';
+      case BookingStatus.Partners_ACCEPTED:
+        return t('bookings.Partners_accepted') || 'Booking Confirmed';
       case BookingStatus.ON_THE_WAY:
         return t('bookings.on_the_way') || 'partner En Route';
       case BookingStatus.ARRIVED:
@@ -220,8 +220,8 @@ export default function BookingDetailScreen() {
       case BookingStatus.PENDING_ASSIGNMENT:
       case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED:
         return 0;
-      case BookingStatus.WORKER_ASSIGNED:
-      case BookingStatus.WORKER_ACCEPTED:
+      case BookingStatus.Partners_ASSIGNED:
+      case BookingStatus.Partners_ACCEPTED:
         return 1;
       case BookingStatus.ON_THE_WAY:
         return 2;
@@ -260,7 +260,7 @@ export default function BookingDetailScreen() {
 
   // Check if cancellation is allowed (active until partner approves / accepts)
   const isPartnersApproved = [
-    BookingStatus.WORKER_ACCEPTED,
+    BookingStatus.Partners_ACCEPTED,
     BookingStatus.ON_THE_WAY,
     BookingStatus.ARRIVED,
     BookingStatus.IN_PROGRESS,
@@ -269,11 +269,11 @@ export default function BookingDetailScreen() {
   ].includes(booking.status as any);
   const canCancel = !isPartnersApproved;
 
-  // Extract worker details
-  const workerFullName = booking.workers?.users?.full_name;
-  const workerPhone = booking.workers?.users?.phone;
-  const workerLat = (booking as any).workers?.current_lat ?? null;
-  const workerLng = (booking as any).workers?.current_lng ?? null;
+  // Extract Partners details
+  const PartnersFullName = booking.Partnerss?.users?.full_name;
+  const PartnersPhone = booking.Partnerss?.users?.phone;
+  const PartnersLat = (booking as any).Partnerss?.current_lat ?? null;
+  const PartnersLng = (booking as any).Partnerss?.current_lng ?? null;
   const currentStep = getStepIndex(booking.status);
 
   return (
@@ -385,7 +385,7 @@ export default function BookingDetailScreen() {
                   })}
                 </Text>
                 <Text className="text-purple-600 text-[10px] font-medium mt-0.5">
-                  {booking.status === BookingStatus.WORKER_ACCEPTED
+                  {booking.status === BookingStatus.Partners_ACCEPTED
                     ? 'Partner is confirmed and reserved for this time slot.'
                     : 'Certified partners in your locality are receiving this request.'}
                 </Text>
@@ -519,7 +519,7 @@ export default function BookingDetailScreen() {
 
           {/* PROMINENT SECURITY START OTP CARD (When OTP exists & service not completed) */}
           {booking.otp && [
-            BookingStatus.WORKER_ACCEPTED,
+            BookingStatus.Partners_ACCEPTED,
             BookingStatus.ON_THE_WAY,
             BookingStatus.ARRIVED,
           ].includes(booking.status) && (
@@ -576,7 +576,7 @@ export default function BookingDetailScreen() {
             )}
 
           {/* ASSIGNED SERVICE PARTNER CARD */}
-          {workerFullName && (
+          {PartnersFullName && (
             <View className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-premium mb-4">
               <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider mb-3">
                 {t('bookings.yourServicePartner') || 'Assigned Volo Partner'}
@@ -589,7 +589,7 @@ export default function BookingDetailScreen() {
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5">
                       <Text className="text-slate-900 text-sm font-extrabold" numberOfLines={1}>
-                        Partner {workerFullName}
+                        Partner {PartnersFullName}
                       </Text>
                       <Ionicons name="checkmark-circle" size={14} color="#10B981" />
                     </View>
@@ -601,10 +601,10 @@ export default function BookingDetailScreen() {
                   </View>
                 </View>
 
-                {/* Call Worker Button */}
-                {workerPhone && (
+                {/* Call Partners Button */}
+                {PartnersPhone && (
                   <TouchableOpacity
-                    onPress={() => handleCallWorker(workerPhone)}
+                    onPress={() => handleCallPartners(PartnersPhone)}
                     activeOpacity={0.8}
                     className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex-row items-center gap-1.5 active:bg-emerald-100"
                   >
@@ -633,11 +633,11 @@ export default function BookingDetailScreen() {
               </View>
 
               <MapPlaceholder
-                workerLat={workerLat}
-                workerLng={workerLng}
+                PartnersLat={PartnersLat}
+                PartnersLng={PartnersLng}
                 destLat={booking.lat}
                 destLng={booking.lng}
-                workerName={workerFullName ?? t('bookings.yourServicePartner') ?? 'Service Partner'}
+                PartnersName={PartnersFullName ?? t('bookings.yourServicePartner') ?? 'Service Partner'}
                 statusText={getStatusLabel(booking.status)}
               />
             </View>

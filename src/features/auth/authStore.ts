@@ -29,7 +29,7 @@ function getInitialAuth() {
           return { token, refreshToken, user, isAuthenticated: true, isLoading: false };
         }
       }
-    } catch {}
+    } catch { }
     return { token: null, refreshToken: null, user: null, isAuthenticated: false, isLoading: false };
   }
   // Native initial state
@@ -64,17 +64,17 @@ export const useAuthStore = create<AuthState>((set) => ({
           const fcmToken = await getToken(nativeMessaging);
           if (fcmToken) {
             const { removeDeviceToken } = await import('@/api/deviceTokens');
-            await removeDeviceToken(fcmToken).catch(() => {});
+            await removeDeviceToken(fcmToken).catch(() => { });
           }
         }
       }
-    } catch {}
+    } catch { }
 
     // Invalidate server session
     try {
       const { apiPost } = await import('@/api/client');
-      await apiPost('/api/auth/logout', {}).catch(() => {});
-    } catch {}
+      await apiPost('/api/auth/logout', {}).catch(() => { });
+    } catch { }
 
     // 1. Clear credentials
     await storage.deleteItem(SECURE_KEYS.TOKEN);
@@ -83,7 +83,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     // 2. Clear user-specific caches
     await storage.deleteItem('volo_guidance_cache');
-    await storage.deleteItem('volo_worker_service_city');
+    await storage.deleteItem('volo_Partners_service_city');
     await storage.deleteItem('volo_customer_service_city');
     await storage.deleteItem('volo_cart_storage');
 
@@ -101,7 +101,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         const { getAuth, signOut } = require('firebase/auth');
         await signOut(getAuth());
       }
-    } catch {}
+    } catch { }
 
     // 5. Reset state
     set({ token: null, refreshToken: null, user: null, isAuthenticated: false, isLoading: false });

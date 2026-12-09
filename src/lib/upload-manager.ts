@@ -16,11 +16,11 @@ class UploadManager {
    */
   async requestPermissions(): Promise<boolean> {
     if (Platform.OS === 'web') return true;
-    
+
     try {
       const cameraStatus = await ImagePicker.requestCameraPermissionsAsync();
       const libraryStatus = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      
+
       return (
         cameraStatus.status === ImagePicker.PermissionStatus.GRANTED &&
         libraryStatus.status === ImagePicker.PermissionStatus.GRANTED
@@ -38,7 +38,7 @@ class UploadManager {
   async compressImage(uri: string): Promise<string> {
     try {
       monitor.info('[Upload Manager] Commencing image compression...', { uri });
-      
+
       // Calculate actions (resize to max width of 1280px, preserving aspect ratio)
       const actions: ImageManipulator.Action[] = [
         {
@@ -84,14 +84,14 @@ class UploadManager {
       // 2. Prepare multipart request data
       const formData = new FormData();
       const filename = compressedUri.split('/').pop() || 'upload.jpg';
-      
+
       // Construct file details for React Native Form Data
       const fileData = {
         uri: Platform.OS === 'ios' ? compressedUri.replace('file://', '') : compressedUri,
         type: 'image/jpeg',
         name: filename,
       };
-      
+
       formData.append(fieldName, fileData as any);
 
       monitor.info(`[Upload Manager] Uploading file to ${uploadUrl}...`);
@@ -112,10 +112,10 @@ class UploadManager {
       return { success: true, data: response.data };
     } catch (err: any) {
       monitor.logUploadFailure(fileUri, err);
-      
+
       // If network failure, queue the upload in offline sync manager
-      const isNetworkError = !err.response || err.code === 'ECONNABORTED';
-      if (isNetworkError) {
+      const isNetPartnersror = !err.response || err.code === 'ECONNABORTED';
+      if (isNetPartnersror) {
         monitor.warn('[Upload Manager] Network failure detected. Enqueuing file upload to offline queue.');
         await offlineSyncManager.enqueue(uploadUrl, 'POST', { fileUri, fieldName }, QueuePriority.MEDIUM);
         return { success: false };

@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getWorkerProfile, updateWorkerProfile, deactivateWorkerAccount } from '@/api/profile';
+import { getPartnersProfile, updatePartnersProfile, deactivatePartnersAccount } from '@/api/profile';
 import { useAuth } from '@/hooks/useAuth';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { ProfileUpdateSchema } from '@volo/shared-types';
@@ -20,7 +20,7 @@ const LANGUAGES = [
   { code: 'hi' as const, nativeLabel: 'हिंदी' },
 ];
 
-export default function WorkerProfileScreen() {
+export default function PartnersProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, logout } = useAuth();
@@ -45,15 +45,15 @@ export default function WorkerProfileScreen() {
 
   // Fetch Profile Query
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['worker-profile', user?.id],
-    queryFn: getWorkerProfile,
+    queryKey: ['Partners-profile', user?.id],
+    queryFn: getPartnersProfile,
     enabled: !!user?.id,
   });
 
   useRefreshOnFocus(refetch);
 
   const userProfile = data as any;
-  const workerInfo = data as any;
+  const PartnersInfo = data as any;
 
   const startEditing = () => {
     setFullName(userProfile?.full_name || user?.full_name || '');
@@ -63,11 +63,11 @@ export default function WorkerProfileScreen() {
 
   // Update Profile Mutation
   const updateMutation = useMutation({
-    mutationFn: updateWorkerProfile,
+    mutationFn: updatePartnersProfile,
     onSuccess: (res) => {
       if (res.success) {
         Alert.alert('Success', 'Profile updated successfully.');
-        queryClient.invalidateQueries({ queryKey: ['worker-profile', user?.id] });
+        queryClient.invalidateQueries({ queryKey: ['Partners-profile', user?.id] });
         setIsEditing(false);
       }
     },
@@ -78,7 +78,7 @@ export default function WorkerProfileScreen() {
 
   // Delete Account Mutation
   const deactivationMutation = useMutation({
-    mutationFn: deactivateWorkerAccount,
+    mutationFn: deactivatePartnersAccount,
     onSuccess: (data: any) => {
       showAlert('Request Submitted', data?.message || 'Your account deactivation request has been submitted to the admin team for review. Your account will remain active until approved.');
     },
@@ -95,7 +95,7 @@ export default function WorkerProfileScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Open Web Portal',
-          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => {}),
+          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => { }),
         },
         { text: 'Delete Account', style: 'destructive', onPress: () => deactivationMutation.mutate() }
       ]
@@ -135,8 +135,8 @@ export default function WorkerProfileScreen() {
             <View className="space-y-1 flex-1 pr-4">
               <View className="flex-row">
                 <Badge
-                  label={workerInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedCustomer') : t('profile.incompleteProfile')}
-                  variant={workerInfo?.kyc_status === 'APPROVED' ? 'success' : 'error'}
+                  label={PartnersInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedCustomer') : t('profile.incompleteProfile')}
+                  variant={PartnersInfo?.kyc_status === 'APPROVED' ? 'success' : 'error'}
                 />
               </View>
 
@@ -186,10 +186,10 @@ export default function WorkerProfileScreen() {
                   <Text className="text-white text-xs font-black uppercase tracking-wider">
                     Digital ID Card
                   </Text>
-                  {!!workerInfo?.worker_id_code && (
+                  {!!PartnersInfo?.Partners_id_code && (
                     <View className="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/30">
                       <Text className="text-[10px] font-mono font-bold text-purple-300">
-                        {workerInfo.worker_id_code}
+                        {PartnersInfo.Partners_id_code}
                       </Text>
                     </View>
                   )}
@@ -304,9 +304,9 @@ export default function WorkerProfileScreen() {
                 <Ionicons name="card-outline" size={16} color="#7C3AED" className="mr-3" />
                 <View>
                   <Text className="text-text-primary text-sm font-semibold">Digital ID Card</Text>
-                  {!!workerInfo?.worker_id_code && (
+                  {!!PartnersInfo?.Partners_id_code && (
                     <Text className="text-purple-700 text-[10px] font-mono font-bold mt-0.5">
-                      ID: {workerInfo.worker_id_code}
+                      ID: {PartnersInfo.Partners_id_code}
                     </Text>
                   )}
                 </View>
@@ -496,7 +496,7 @@ export default function WorkerProfileScreen() {
       <PartnersIdCardModal
         visible={idCardVisible}
         onClose={() => setIdCardVisible(false)}
-        worker={workerInfo}
+        Partners={PartnersInfo}
       />
     </SafeAreaView>
   );

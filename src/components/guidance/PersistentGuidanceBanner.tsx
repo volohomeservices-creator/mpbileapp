@@ -6,7 +6,7 @@ import { ProfileCompletionResult } from '@volo/shared-types';
 
 interface PersistentGuidanceBannerProps {
   completion: ProfileCompletionResult;
-  role: 'customer' | 'worker';
+  role: 'customer' | 'Partners';
   onDismiss?: () => void;
 }
 
@@ -44,7 +44,7 @@ export function PersistentGuidanceBanner({
     }
   };
 
-  const isPartners = role === 'worker';
+  const isPartners = role === 'Partners';
 
   return (
     <View style={styles.container}>

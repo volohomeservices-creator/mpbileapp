@@ -43,32 +43,32 @@ const IDENTITY_DOC_CONFIGS: Array<{
   icon: keyof typeof Ionicons.glyphMap;
   isCameraPreferred?: boolean;
 }> = [
-  {
-    type: 'AADHAAR_FRONT',
-    title: 'Aadhaar Card (Front)',
-    description: 'Front side showing your name, photo, and Aadhaar number.',
-    icon: 'card-outline',
-  },
-  {
-    type: 'AADHAAR_BACK',
-    title: 'Aadhaar Card (Back)',
-    description: 'Back side showing your address and QR code.',
-    icon: 'card-outline',
-  },
-  {
-    type: 'PAN_CARD',
-    title: 'PAN Card',
-    description: 'Clear photo of PAN card with visible PAN number & name.',
-    icon: 'document-text-outline',
-  },
-  {
-    type: 'SELFIE_VERIFICATION',
-    title: 'Live Selfie / Portrait',
-    description: 'Take a clear, well-lit photo of your face without sunglasses.',
-    icon: 'camera-outline',
-    isCameraPreferred: true,
-  },
-];
+    {
+      type: 'AADHAAR_FRONT',
+      title: 'Aadhaar Card (Front)',
+      description: 'Front side showing your name, photo, and Aadhaar number.',
+      icon: 'card-outline',
+    },
+    {
+      type: 'AADHAAR_BACK',
+      title: 'Aadhaar Card (Back)',
+      description: 'Back side showing your address and QR code.',
+      icon: 'card-outline',
+    },
+    {
+      type: 'PAN_CARD',
+      title: 'PAN Card',
+      description: 'Clear photo of PAN card with visible PAN number & name.',
+      icon: 'document-text-outline',
+    },
+    {
+      type: 'SELFIE_VERIFICATION',
+      title: 'Live Selfie / Portrait',
+      description: 'Take a clear, well-lit photo of your face without sunglasses.',
+      icon: 'camera-outline',
+      isCameraPreferred: true,
+    },
+  ];
 
 const CERTIFICATE_CONFIGS: Array<{
   type: DocType;
@@ -77,30 +77,30 @@ const CERTIFICATE_CONFIGS: Array<{
   icon: keyof typeof Ionicons.glyphMap;
   isMandatory: boolean;
 }> = [
-  {
-    type: 'EXPERIENCE_CERTIFICATE_1',
-    title: 'Certificate 1 (Primary)',
-    description: 'Trade diploma, ITI license, or primary work experience certificate.',
-    icon: 'ribbon-outline',
-    isMandatory: true,
-  },
-  {
-    type: 'EXPERIENCE_CERTIFICATE_2',
-    title: 'Certificate 2 (Additional)',
-    description: 'Optional: Secondary skill certification, previous employment letter.',
-    icon: 'ribbon-outline',
-    isMandatory: false,
-  },
-  {
-    type: 'EXPERIENCE_CERTIFICATE_3',
-    title: 'Certificate 3 (Specialization)',
-    description: 'Optional: Specialized trade license, safety training, or course completion.',
-    icon: 'ribbon-outline',
-    isMandatory: false,
-  },
-];
+    {
+      type: 'EXPERIENCE_CERTIFICATE_1',
+      title: 'Certificate 1 (Primary)',
+      description: 'Trade diploma, ITI license, or primary work experience certificate.',
+      icon: 'ribbon-outline',
+      isMandatory: true,
+    },
+    {
+      type: 'EXPERIENCE_CERTIFICATE_2',
+      title: 'Certificate 2 (Additional)',
+      description: 'Optional: Secondary skill certification, previous employment letter.',
+      icon: 'ribbon-outline',
+      isMandatory: false,
+    },
+    {
+      type: 'EXPERIENCE_CERTIFICATE_3',
+      title: 'Certificate 3 (Specialization)',
+      description: 'Optional: Specialized trade license, safety training, or course completion.',
+      icon: 'ribbon-outline',
+      isMandatory: false,
+    },
+  ];
 
-export default function WorkerKycScreen() {
+export default function PartnersKycScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuthStore();
@@ -474,37 +474,34 @@ export default function WorkerKycScreen() {
 
           {/* Overall Status Badge */}
           <View
-            className={`px-3 py-1.5 rounded-full flex-row items-center gap-1.5 ${
-              isApproved
+            className={`px-3 py-1.5 rounded-full flex-row items-center gap-1.5 ${isApproved
                 ? 'bg-emerald-50 border border-emerald-200'
                 : isRejected
-                ? 'bg-rose-50 border border-rose-200'
-                : isPendingReview
-                ? 'bg-amber-50 border border-amber-200'
-                : 'bg-purple-50 border border-purple-200'
-            }`}
+                  ? 'bg-rose-50 border border-rose-200'
+                  : isPendingReview
+                    ? 'bg-amber-50 border border-amber-200'
+                    : 'bg-purple-50 border border-purple-200'
+              }`}
           >
             <View
-              className={`w-2 h-2 rounded-full ${
-                isApproved
+              className={`w-2 h-2 rounded-full ${isApproved
                   ? 'bg-emerald-500'
                   : isRejected
-                  ? 'bg-rose-500'
-                  : isPendingReview
-                  ? 'bg-amber-500'
-                  : 'bg-purple-600'
-              }`}
+                    ? 'bg-rose-500'
+                    : isPendingReview
+                      ? 'bg-amber-500'
+                      : 'bg-purple-600'
+                }`}
             />
             <Text
-              className={`text-[10px] font-black tracking-wider uppercase ${
-                isApproved
+              className={`text-[10px] font-black tracking-wider uppercase ${isApproved
                   ? 'text-emerald-700'
                   : isRejected
-                  ? 'text-rose-700'
-                  : isPendingReview
-                  ? 'text-amber-700'
-                  : 'text-purple-700'
-              }`}
+                    ? 'text-rose-700'
+                    : isPendingReview
+                      ? 'text-amber-700'
+                      : 'text-purple-700'
+                }`}
             >
               {kycState?.overall_status || 'INCOMPLETE'}
             </Text>
@@ -646,47 +643,45 @@ export default function WorkerKycScreen() {
 
                       {/* Status indicator */}
                       <View
-                        className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 ${
-                          doc?.status === 'APPROVED'
+                        className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 ${doc?.status === 'APPROVED'
                             ? 'bg-emerald-50 border border-emerald-200'
                             : doc?.status === 'REJECTED'
-                            ? 'bg-rose-50 border border-rose-200'
-                            : doc
-                            ? 'bg-amber-50 border border-amber-200'
-                            : 'bg-slate-100 border border-slate-200'
-                        }`}
+                              ? 'bg-rose-50 border border-rose-200'
+                              : doc
+                                ? 'bg-amber-50 border border-amber-200'
+                                : 'bg-slate-100 border border-slate-200'
+                          }`}
                       >
                         <Ionicons
                           name={
                             doc?.status === 'APPROVED'
                               ? 'checkmark-circle'
                               : doc?.status === 'REJECTED'
-                              ? 'close-circle'
-                              : doc
-                              ? 'time'
-                              : 'cloud-upload-outline'
+                                ? 'close-circle'
+                                : doc
+                                  ? 'time'
+                                  : 'cloud-upload-outline'
                           }
                           size={12}
                           color={
                             doc?.status === 'APPROVED'
                               ? '#059669'
                               : doc?.status === 'REJECTED'
-                              ? '#E11D48'
-                              : doc
-                              ? '#D97706'
-                              : '#64748B'
+                                ? '#E11D48'
+                                : doc
+                                  ? '#D97706'
+                                  : '#64748B'
                           }
                         />
                         <Text
-                          className={`text-[9px] font-black uppercase tracking-wider ${
-                            doc?.status === 'APPROVED'
+                          className={`text-[9px] font-black uppercase tracking-wider ${doc?.status === 'APPROVED'
                               ? 'text-emerald-700'
                               : doc?.status === 'REJECTED'
-                              ? 'text-rose-700'
-                              : doc
-                              ? 'text-amber-700'
-                              : 'text-slate-600'
-                          }`}
+                                ? 'text-rose-700'
+                                : doc
+                                  ? 'text-amber-700'
+                                  : 'text-slate-600'
+                            }`}
                         >
                           {doc?.status || 'NOT UPLOADED'}
                         </Text>
@@ -816,16 +811,14 @@ export default function WorkerKycScreen() {
                               {certConfig.title}
                             </Text>
                             <View
-                              className={`px-1.5 py-0.5 rounded border ${
-                                certConfig.isMandatory
+                              className={`px-1.5 py-0.5 rounded border ${certConfig.isMandatory
                                   ? 'bg-rose-50 border-rose-200'
                                   : 'bg-slate-100 border-slate-200'
-                              }`}
+                                }`}
                             >
                               <Text
-                                className={`text-[9px] font-black uppercase ${
-                                  certConfig.isMandatory ? 'text-rose-600' : 'text-slate-600'
-                                }`}
+                                className={`text-[9px] font-black uppercase ${certConfig.isMandatory ? 'text-rose-600' : 'text-slate-600'
+                                  }`}
                               >
                                 {certConfig.isMandatory ? 'Mandatory *' : 'Optional'}
                               </Text>
@@ -839,47 +832,45 @@ export default function WorkerKycScreen() {
 
                       {/* Status indicator */}
                       <View
-                        className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 ${
-                          doc?.status === 'APPROVED'
+                        className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 ${doc?.status === 'APPROVED'
                             ? 'bg-emerald-50 border border-emerald-200'
                             : doc?.status === 'REJECTED'
-                            ? 'bg-rose-50 border border-rose-200'
-                            : doc
-                            ? 'bg-amber-50 border border-amber-200'
-                            : 'bg-slate-100 border border-slate-200'
-                        }`}
+                              ? 'bg-rose-50 border border-rose-200'
+                              : doc
+                                ? 'bg-amber-50 border border-amber-200'
+                                : 'bg-slate-100 border border-slate-200'
+                          }`}
                       >
                         <Ionicons
                           name={
                             doc?.status === 'APPROVED'
                               ? 'checkmark-circle'
                               : doc?.status === 'REJECTED'
-                              ? 'close-circle'
-                              : doc
-                              ? 'time'
-                              : 'cloud-upload-outline'
+                                ? 'close-circle'
+                                : doc
+                                  ? 'time'
+                                  : 'cloud-upload-outline'
                           }
                           size={12}
                           color={
                             doc?.status === 'APPROVED'
                               ? '#059669'
                               : doc?.status === 'REJECTED'
-                              ? '#E11D48'
-                              : doc
-                              ? '#D97706'
-                              : '#64748B'
+                                ? '#E11D48'
+                                : doc
+                                  ? '#D97706'
+                                  : '#64748B'
                           }
                         />
                         <Text
-                          className={`text-[9px] font-black uppercase tracking-wider ${
-                            doc?.status === 'APPROVED'
+                          className={`text-[9px] font-black uppercase tracking-wider ${doc?.status === 'APPROVED'
                               ? 'text-emerald-700'
                               : doc?.status === 'REJECTED'
-                              ? 'text-rose-700'
-                              : doc
-                              ? 'text-amber-700'
-                              : 'text-slate-600'
-                          }`}
+                                ? 'text-rose-700'
+                                : doc
+                                  ? 'text-amber-700'
+                                  : 'text-slate-600'
+                            }`}
                         >
                           {doc?.status || 'NOT UPLOADED'}
                         </Text>
@@ -1107,11 +1098,10 @@ export default function WorkerKycScreen() {
                       key={cat.id}
                       onPress={() => selectTrade(cat.name)}
                       activeOpacity={0.8}
-                      className={`px-3.5 py-2.5 rounded-xl border flex-row items-center gap-2 ${
-                        isSelected
+                      className={`px-3.5 py-2.5 rounded-xl border flex-row items-center gap-2 ${isSelected
                           ? 'bg-[#3C01A7] border-[#3C01A7] shadow-xs'
                           : 'bg-slate-50 border-slate-200'
-                      }`}
+                        }`}
                     >
                       <Ionicons
                         name={isSelected ? 'radio-button-on' : 'radio-button-off'}
@@ -1119,9 +1109,8 @@ export default function WorkerKycScreen() {
                         color={isSelected ? '#FFFFFF' : '#64748B'}
                       />
                       <Text
-                        className={`text-xs font-bold ${
-                          isSelected ? 'text-white' : 'text-slate-700'
-                        }`}
+                        className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-700'
+                          }`}
                       >
                         {cat.name}
                       </Text>
@@ -1166,11 +1155,10 @@ export default function WorkerKycScreen() {
                             key={skill}
                             onPress={() => toggleSubSkill(skill)}
                             activeOpacity={0.7}
-                            className={`p-3 rounded-xl border flex-row items-center justify-between ${
-                              isSkillChecked
+                            className={`p-3 rounded-xl border flex-row items-center justify-between ${isSkillChecked
                                 ? 'bg-[#3C01A7] border-[#3C01A7]'
                                 : 'bg-white border-slate-200'
-                            }`}
+                              }`}
                           >
                             <View className="flex-row items-center gap-2.5 flex-1 pr-2">
                               <Ionicons
@@ -1179,9 +1167,8 @@ export default function WorkerKycScreen() {
                                 color={isSkillChecked ? '#FFFFFF' : '#94A3B8'}
                               />
                               <Text
-                                className={`text-xs font-bold ${
-                                  isSkillChecked ? 'text-white' : 'text-slate-800'
-                                }`}
+                                className={`text-xs font-bold ${isSkillChecked ? 'text-white' : 'text-slate-800'
+                                  }`}
                               >
                                 {skill}
                               </Text>

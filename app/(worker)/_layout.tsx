@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import WorkerFloatingTabBar from '@/components/ui/WorkerFloatingTabBar';
+import PartnersFloatingTabBar from '@/components/ui/WorkerFloatingTabBar';
 
-export default function WorkerLayout() {
+export default function PartnersLayout() {
   return (
     <Tabs
-      tabBar={(props: any) => <WorkerFloatingTabBar {...props} />}
+      tabBar={(props: any) => <PartnersFloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
       }}

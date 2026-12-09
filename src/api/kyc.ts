@@ -17,7 +17,7 @@ export type KycDocType =
 
 export interface KycDocument {
   id: string;
-  worker_id: string;
+  Partners_id: string;
   document_type: KycDocType;
   file_url: string;
   file_size: number;
@@ -28,7 +28,7 @@ export interface KycDocument {
 }
 
 export interface KycState {
-  worker_id: string;
+  Partners_id: string;
   aadhaar_status: 'PENDING' | 'APPROVED' | 'REJECTED';
   pan_status: 'PENDING' | 'APPROVED' | 'REJECTED';
   selfie_status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -43,7 +43,7 @@ export interface BankDetails {
   bank_account_number: string | null;
   bank_ifsc: string | null;
   dob: string | null;
-  worker_id_code?: string | null;
+  Partners_id_code?: string | null;
   full_name: string | null;
 }
 
@@ -57,10 +57,10 @@ export interface KycResponse {
 }
 
 /**
- * Fetch current worker KYC status, uploaded documents, bank details, and available categories.
+ * Fetch current Partners KYC status, uploaded documents, bank details, and available categories.
  */
 export async function getKycDetails(): Promise<KycResponse> {
-  return apiGet<KycResponse>('/api/worker/kyc');
+  return apiGet<KycResponse>('/api/Partners/kyc');
 }
 
 /**
@@ -74,7 +74,7 @@ export async function saveKycBankDetails(details: {
   bank_ifsc: string;
   skills: string[];
 }): Promise<{ success: boolean; message?: string }> {
-  return apiPost('/api/worker/kyc', { bankDetails: details });
+  return apiPost('/api/Partners/kyc', { bankDetails: details });
 }
 
 /**
@@ -116,11 +116,11 @@ async function compressImageForKyc(uri: string, isSelfie = false, isDocument = f
 }
 
 /**
- * Uploads a document to Supabase storage via /api/upload and registers the document with /api/worker/kyc.
+ * Uploads a document to Supabase storage via /api/upload and registers the document with /api/Partners/kyc.
  * All files are compressed and converted into WebP format.
  */
 export async function uploadKycDocument(
-  workerId: string,
+  PartnersId: string,
   documentType: KycDocType,
   fileUri: string
 ): Promise<{ success: boolean; message?: string; overallStatus?: string }> {
@@ -144,7 +144,7 @@ export async function uploadKycDocument(
     CERTIFICATE: 'certificate.webp',
   };
   const filename = fileMap[documentType] || 'certificate.webp';
-  const targetPath = `worker_${workerId}/${filename}`;
+  const targetPath = `Partners_${PartnersId}/${filename}`;
 
   // 3. Upload file using /api/upload
   const formData = new FormData();
@@ -167,8 +167,8 @@ export async function uploadKycDocument(
 
   const uploadedPath = uploadRes.data?.path || targetPath;
 
-  // 4. Register document with worker KYC API with WebP mime type
-  const regRes = await apiClient.post('/api/worker/kyc', {
+  // 4. Register document with Partners KYC API with WebP mime type
+  const regRes = await apiClient.post('/api/Partners/kyc', {
     document_type: documentType,
     file_url: uploadedPath,
     file_size: 45000,

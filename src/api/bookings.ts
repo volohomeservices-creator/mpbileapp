@@ -15,7 +15,7 @@ export const getActiveBookings = (): Promise<BookingListResponse> =>
 export const getBookingHistory = (): Promise<BookingListResponse> =>
   apiGet('/api/customer/booking-history');
 
-/** Fetch a single booking by ID (includes worker lat/lng for tracking). */
+/** Fetch a single booking by ID (includes Partners lat/lng for tracking). */
 export const getBookingById = (id: string): Promise<{ booking: Booking }> =>
   apiGet(`/api/customer/bookings/${id}`);
 
