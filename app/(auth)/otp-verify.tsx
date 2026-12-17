@@ -55,6 +55,8 @@ export default function OtpVerifyScreen() {
   const [resendTimer, setResendTimer] = useState(30);
   const inputRefs = useRef<TextInput[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const verifyingRef = useRef(false);
+  const autoVerifyAttemptedRef = useRef(false);
 
   // Security PIN Setup State
   const [showPinSetup, setShowPinSetup] = useState(false);
@@ -93,12 +95,17 @@ export default function OtpVerifyScreen() {
       return;
     }
 
+    let mounted = true;
     let unsub: (() => void) | undefined;
     (async () => {
       try {
         const nativeAuth = await getNativeAuth();
+        if (!mounted) return;
         unsub = onAuthStateChanged(nativeAuth, async (firebaseUser: FirebaseUser | null) => {
-          if (firebaseUser && !loading) {
+          if (!mounted) return;
+          if (firebaseUser && !verifyingRef.current && !autoVerifyAttemptedRef.current) {
+            autoVerifyAttemptedRef.current = true;
+            verifyingRef.current = true;
             try {
               setLoading(true);
               const idToken = await firebaseUser.getIdToken();
@@ -113,15 +120,23 @@ export default function OtpVerifyScreen() {
                 setShowPinSetup(true);
               } else {
                 if (data.user.role === 'worker') {
-                  router.replace(data.redirectTo === '/Partners/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
+                  router.replace(data.redirectTo === '/worker/kyc' || data.redirectTo === '/Partners/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
                 } else {
                   router.replace('/(customer)/home');
                 }
               }
             } catch (err: any) {
               console.warn('[Auto-OTP] Automatic verification exchange error:', err);
+              const errData = err?.response?.data;
+              const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
+              const msg = errData?.message || errData?.error || err?.message || 'Verification failed.';
+              Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
+              if (isRoleMismatch) {
+                router.back();
+              }
             } finally {
-              setLoading(false);
+              verifyingRef.current = false;
+              if (mounted) setLoading(false);
             }
           }
         });
@@ -131,9 +146,10 @@ export default function OtpVerifyScreen() {
     })();
 
     return () => {
+      mounted = false;
       unsub?.();
     };
-  }, [loading, confirmation]);
+  }, []);
 
   const startResendTimer = () => {
     setResendTimer(30);
@@ -157,6 +173,7 @@ export default function OtpVerifyScreen() {
     }
 
     const e164Phone = phoneCheck.e164;
+    autoVerifyAttemptedRef.current = false;
     setSending(true);
     try {
       if (Platform.OS === 'web') {
@@ -291,12 +308,15 @@ export default function OtpVerifyScreen() {
   };
 
   const verifyOtp = async (code?: string) => {
+    if (verifyingRef.current) return;
     const otpCode = code ?? otp.join('');
     const validation = OtpSchema.safeParse(otpCode);
     if (!validation.success) {
       Alert.alert('Invalid OTP', validation.error.issues[0]?.message || 'Enter the 6-digit OTP.');
       return;
     }
+    verifyingRef.current = true;
+    autoVerifyAttemptedRef.current = true;
     setLoading(true);
     try {
       // 1. Confirm OTP with Firebase
@@ -333,7 +353,7 @@ export default function OtpVerifyScreen() {
       } else {
         // Direct Route by role and KYC requirement
         if (data.user.role === 'worker') {
-          if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
+          if (data.redirectTo === '/worker/kyc' || data.redirectTo === '/Partners/kyc' || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
             router.replace('/(worker)/home');
@@ -347,7 +367,7 @@ export default function OtpVerifyScreen() {
       const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
       const msg = isRoleMismatch
         ? (errData?.message || 'This phone number is registered for the other portal. Please switch tabs to log in.')
-        : (errData?.error ?? err.message ?? 'Verification failed.');
+        : (errData?.message ?? errData?.error ?? err.message ?? 'Verification failed.');
       Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
       if (isRoleMismatch) {
         router.back();
@@ -355,6 +375,7 @@ export default function OtpVerifyScreen() {
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } finally {
+      verifyingRef.current = false;
       setLoading(false);
     }
   };
