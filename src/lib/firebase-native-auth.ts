@@ -3,6 +3,7 @@ import { getApp, getApps, initializeApp } from '@react-native-firebase/app';
 import {
   getAuth,
   signInWithPhoneNumber,
+  signOut,
   type FirebaseAuthTypes,
 } from '@react-native-firebase/auth';
 type Auth = FirebaseAuthTypes.Module;
@@ -113,6 +114,9 @@ export async function sendNativePhoneOtp(
   console.log(`[Firebase Native Auth] Requesting phone OTP for ${maskedPhone} (forceResend: ${forceResend})`);
 
   try {
+    if (nativeAuth.currentUser) {
+      await signOut(nativeAuth).catch(() => {});
+    }
     return await signInWithPhoneNumber(nativeAuth, phoneNumber);
   } catch (err: any) {
     const rawCode = String(err?.code || err?.nativeErrorCode || '');

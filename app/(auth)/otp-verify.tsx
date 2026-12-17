@@ -101,9 +101,14 @@ export default function OtpVerifyScreen() {
       try {
         const nativeAuth = await getNativeAuth();
         if (!mounted) return;
+        const expectedPhone = normalizeIndianPhoneNumber(phone);
         unsub = onAuthStateChanged(nativeAuth, async (firebaseUser: FirebaseUser | null) => {
           if (!mounted) return;
-          if (firebaseUser && !verifyingRef.current && !autoVerifyAttemptedRef.current) {
+          const matchesTargetPhone =
+            !expectedPhone.isValid ||
+            !firebaseUser?.phoneNumber ||
+            firebaseUser.phoneNumber === expectedPhone.e164;
+          if (firebaseUser && matchesTargetPhone && !verifyingRef.current && !autoVerifyAttemptedRef.current) {
             autoVerifyAttemptedRef.current = true;
             verifyingRef.current = true;
             try {
@@ -129,7 +134,8 @@ export default function OtpVerifyScreen() {
               console.warn('[Auto-OTP] Automatic verification exchange error:', err);
               const errData = err?.response?.data;
               const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
-              const msg = errData?.message || errData?.error || err?.message || 'Verification failed.';
+              const detailText = errData?.details ? ` (${errData.details})` : '';
+              const msg = errData?.message || (errData?.error ? `${errData.error}${detailText}` : null) || err?.message || 'Verification failed.';
               Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
               if (isRoleMismatch) {
                 router.back();
@@ -365,9 +371,10 @@ export default function OtpVerifyScreen() {
     } catch (err: any) {
       const errData = err?.response?.data;
       const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
+      const detailText = errData?.details ? ` (${errData.details})` : '';
       const msg = isRoleMismatch
         ? (errData?.message || 'This phone number is registered for the other portal. Please switch tabs to log in.')
-        : (errData?.message ?? errData?.error ?? err.message ?? 'Verification failed.');
+        : (errData?.message ?? (errData?.error ? `${errData.error}${detailText}` : null) ?? err.message ?? 'Verification failed.');
       Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
       if (isRoleMismatch) {
         router.back();

@@ -47,7 +47,11 @@ const formatPhone = (phone: string) => {
 /**
  * Pre-check auth method for a mobile phone number.
  */
-export async function preCheck(phone: string, role?: 'customer' | 'worker'): Promise<{
+export async function preCheck(
+  phone: string,
+  role?: 'customer' | 'worker',
+  email?: string
+): Promise<{
   authMethod: 'pin_required' | 'otp_required' | 'trusted_device';
   isRegistered: boolean;
   hasEmail: boolean;
@@ -56,6 +60,7 @@ export async function preCheck(phone: string, role?: 'customer' | 'worker'): Pro
   return apiPost('/api/auth/pre-check', {
     phone: formatPhone(phone),
     role,
+    ...(email ? { email: email.trim().toLowerCase() } : {}),
     recaptchaToken: 'BYPASS_TOKEN_VOLO_DEV_SECRET',
   });
 }

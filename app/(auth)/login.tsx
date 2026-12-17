@@ -156,7 +156,11 @@ export default function LoginScreen() {
         }
       } else {
         try {
-          const result = await preCheck(phoneCheck.e164, role);
+          const result = await preCheck(
+            phoneCheck.e164,
+            role,
+            mode === 'register' ? email.trim().toLowerCase() : undefined
+          );
           if (mode === 'register' && result.isRegistered) {
             Alert.alert(
               'Already Registered',
@@ -185,6 +189,14 @@ export default function LoginScreen() {
         } catch (preCheckErr: any) {
           const status = preCheckErr?.response?.status;
           const errData = preCheckErr?.response?.data;
+          if (status === 409 && errData?.error === 'EMAIL_ALREADY_EXISTS') {
+            showAlert(
+              'Email Already Registered',
+              errData?.message || 'This email address is already registered with another account. Please use a different email address.'
+            );
+            setLoading(false);
+            return;
+          }
           if (status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE')) {
             const registeredRole: 'customer' | 'worker' = (errData?.userRole === 'customer' || errData?.userRole === 'worker')
               ? errData.userRole
