@@ -57,6 +57,7 @@ export default function OtpVerifyScreen() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const verifyingRef = useRef(false);
   const autoVerifyAttemptedRef = useRef(false);
+  const sendingOtpRef = useRef(true);
 
   // Security PIN Setup State
   const [showPinSetup, setShowPinSetup] = useState(false);
@@ -103,7 +104,7 @@ export default function OtpVerifyScreen() {
         if (!mounted) return;
         const expectedPhone = normalizeIndianPhoneNumber(phone);
         unsub = onAuthStateChanged(nativeAuth, async (firebaseUser: FirebaseUser | null) => {
-          if (!mounted) return;
+          if (!mounted || sendingOtpRef.current) return;
           const matchesTargetPhone =
             !expectedPhone.isValid ||
             !firebaseUser?.phoneNumber ||
@@ -131,6 +132,11 @@ export default function OtpVerifyScreen() {
                 }
               }
             } catch (err: any) {
+              const code = String(err?.code || '');
+              if (code.includes('no-current-user')) {
+                console.warn('[Auto-OTP] Ignoring stale sign-out race:', code);
+                return;
+              }
               console.warn('[Auto-OTP] Automatic verification exchange error:', err);
               const errData = err?.response?.data;
               const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
@@ -180,6 +186,7 @@ export default function OtpVerifyScreen() {
 
     const e164Phone = phoneCheck.e164;
     autoVerifyAttemptedRef.current = false;
+    sendingOtpRef.current = true;
     setSending(true);
     try {
       if (Platform.OS === 'web') {
@@ -239,6 +246,7 @@ export default function OtpVerifyScreen() {
         ]
       );
     } finally {
+      sendingOtpRef.current = false;
       setSending(false);
     }
   };
