@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 interface WelcomeOrientationModalProps {
   visible: boolean;
   userName?: string | null;
-  role: 'customer' | 'Partners';
+  role: 'customer' | 'worker';
   onGetStarted: () => void;
   onExploreOnMyOwn: () => void;
 }
@@ -26,7 +26,7 @@ export function WelcomeOrientationModal({
   onGetStarted,
   onExploreOnMyOwn,
 }: WelcomeOrientationModalProps) {
-  const isPartners = role === 'Partners';
+  const isPartners = role === 'worker';
   const firstName = userName ? userName.split(' ')[0] : (isPartners ? 'Partner' : 'Customer');
 
   const customerHighlights = [

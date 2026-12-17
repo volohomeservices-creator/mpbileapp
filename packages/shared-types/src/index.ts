@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 // ─── Role & Status Enums ────────────────────────────────────
 
-export type UserRole = 'customer' | 'Partners' | 'admin';
+export type UserRole = 'customer' | 'worker' | 'admin';
 
 export enum PartnersStatus {
   ONLINE = 'ONLINE',
@@ -422,7 +422,7 @@ export const ProfileUpdateSchema = z.object({
 
 // ─── Guidance & Onboarding Domain Types ──────────────────────
 
-export type GuidanceRole = 'customer' | 'Partners';
+export type GuidanceRole = 'customer' | 'worker';
 
 export interface ProfileCompletionItem {
   id: string;

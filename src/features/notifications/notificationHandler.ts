@@ -73,7 +73,7 @@ export function registerNotificationHandlers(): () => void {
         }
         const bookingId = parsedData.bookingId || parsedData.booking_id;
         if (bookingId) {
-          if (currentUser?.role === 'Partners') {
+          if (currentUser?.role === 'worker') {
             queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
             queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
           } else {
@@ -87,7 +87,7 @@ export function registerNotificationHandlers(): () => void {
       }
 
       const isUrgentPartnerJob =
-        currentUser?.role === 'Partners' &&
+        currentUser?.role === 'worker' &&
         ['BOOKING_REQUEST', 'JOB_OFFER', 'MANUAL_ASSIGNMENT', 'URGENT_JOB'].some((k) =>
           notifType.toUpperCase().includes(k)
         );
@@ -172,14 +172,14 @@ function handleNotificationAction(data: any) {
   }
 
   if (bookingId) {
-    if (role === 'Partners') {
+    if (role === 'worker') {
       router.push(`/(worker)/jobs/${bookingId}`);
     } else {
       router.push(`/(customer)/bookings/${bookingId}`);
     }
   } else {
     // Fallback to inboxes
-    if (role === 'Partners') {
+    if (role === 'worker') {
       router.push('/(worker)/notifications');
     } else {
       router.push('/(customer)/notifications');

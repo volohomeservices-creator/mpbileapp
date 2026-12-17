@@ -281,14 +281,14 @@ function AppShell() {
           if (inAuth && segments[1] === 'otp-verify') {
             return;
           }
-          if (user?.role === 'Partners') {
+          if (user?.role === 'worker') {
             router.replace('/(worker)/home');
           } else {
             router.replace('/(customer)/home');
           }
         } else if (inCustomer && user?.role && user.role !== 'customer') {
           router.replace('/(worker)/home');
-        } else if (inWorker && user?.role && user.role !== 'Partners') {
+        } else if (inWorker && user?.role && user.role !== 'worker') {
           router.replace('/(customer)/home');
         }
       }

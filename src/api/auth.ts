@@ -7,7 +7,7 @@ import { LoginResponse, MobileRefreshResponse, AuthUser } from '@volo/shared-typ
  */
 export async function verifyFirebaseToken(
   idToken: string,
-  role: 'customer' | 'Partners',
+  role: 'customer' | 'worker',
   deviceName?: string,
   extra?: {
     first_name?: string;
@@ -47,11 +47,11 @@ const formatPhone = (phone: string) => {
 /**
  * Pre-check auth method for a mobile phone number.
  */
-export async function preCheck(phone: string, role?: 'customer' | 'Partners'): Promise<{
+export async function preCheck(phone: string, role?: 'customer' | 'worker'): Promise<{
   authMethod: 'pin_required' | 'otp_required' | 'trusted_device';
   isRegistered: boolean;
   hasEmail: boolean;
-  userRole?: 'customer' | 'Partners';
+  userRole?: 'customer' | 'worker';
 }> {
   return apiPost('/api/auth/pre-check', {
     phone: formatPhone(phone),
@@ -63,7 +63,7 @@ export async function preCheck(phone: string, role?: 'customer' | 'Partners'): P
 /**
  * Log in via PIN.
  */
-export async function pinLogin(phone: string, pin: string, role?: 'customer' | 'Partners'): Promise<LoginResponse> {
+export async function pinLogin(phone: string, pin: string, role?: 'customer' | 'worker'): Promise<LoginResponse> {
   return apiPost('/api/auth/pin-login', {
     phone: formatPhone(phone),
     pin,

@@ -23,7 +23,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 interface EmergencySupportModalProps {
   visible: boolean;
   onClose: () => void;
-  role?: 'customer' | 'Partners';
+  role?: 'customer' | 'worker';
   activeBookingId?: string | null;
 }
 
@@ -63,7 +63,7 @@ export const EmergencySupportModal: React.FC<EmergencySupportModalProps> = ({
         booking_id: activeBookingId,
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
-        reason: role === 'Partners' ? 'Partners_FIELD_EMERGENCY_SOS' : 'CUSTOMER_SAFETY_EMERGENCY_SOS',
+        reason: role === 'worker' ? 'WORKER_FIELD_EMERGENCY_SOS' : 'CUSTOMER_SAFETY_EMERGENCY_SOS',
         metadata: {
           role,
           platform: 'mobile',

@@ -621,7 +621,7 @@ export default function PartnersHomeScreen() {
           {/* In-App Partner Profile Guidance Banner (Auto-dismisses when 100% complete) */}
           <PersistentGuidanceBanner
             completion={guidance.completion}
-            role="Partners"
+            role="worker"
           />
           {/* ========================================================================= */}
           {/* GREETING & DUTY STATUS CARD */}
@@ -1491,7 +1491,7 @@ export default function PartnersHomeScreen() {
       <EmergencySupportModal
         visible={emergencyModalVisible}
         onClose={() => setEmergencyModalVisible(false)}
-        role="Partners"
+        role="worker"
         activeBookingId={activeJob?.id}
       />
 
@@ -1499,10 +1499,10 @@ export default function PartnersHomeScreen() {
       <WelcomeOrientationModal
         visible={guidance.shouldShowWelcome}
         userName={user?.full_name}
-        role="Partners"
+        role="worker"
         onGetStarted={() => {
           guidance.dismissWelcome();
-          guidance.startTour('Partners_welcome_tour');
+          guidance.startTour('worker_welcome_tour');
         }}
         onExploreOnMyOwn={guidance.dismissWelcome}
       />

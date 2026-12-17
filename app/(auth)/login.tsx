@@ -93,7 +93,7 @@ export default function LoginScreen() {
   const { setAuth } = useAuthStore();
 
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<'customer' | 'Partners'>('customer');
+  const [role, setRole] = useState<'customer' | 'worker'>('customer');
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [firstName, setFirstName] = useState('');
@@ -136,7 +136,7 @@ export default function LoginScreen() {
         if (data.user.role !== role) {
           const registeredPortal = data.user.role === 'customer' ? 'Customer' : 'Partner';
           showAlert('Portal Mismatch', `This mobile number is registered as a ${registeredPortal}. Please switch to the ${registeredPortal} tab.`);
-          if (data.user.role === 'customer' || data.user.role === 'Partners') {
+          if (data.user.role === 'customer' || data.user.role === 'worker') {
             setRole(data.user.role);
           }
           setLoading(false);
@@ -145,7 +145,7 @@ export default function LoginScreen() {
 
         await setAuth(data.token, data.refreshToken, data.user);
 
-        if (data.user.role === 'Partners') {
+        if (data.user.role === 'worker') {
           if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
@@ -186,9 +186,9 @@ export default function LoginScreen() {
           const status = preCheckErr?.response?.status;
           const errData = preCheckErr?.response?.data;
           if (status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE')) {
-            const registeredRole: 'customer' | 'Partners' = (errData?.userRole === 'customer' || errData?.userRole === 'Partners')
+            const registeredRole: 'customer' | 'worker' = (errData?.userRole === 'customer' || errData?.userRole === 'worker')
               ? errData.userRole
-              : (role === 'customer' ? 'Partners' : 'customer');
+              : (role === 'customer' ? 'worker' : 'customer');
             const portalName = registeredRole === 'customer' ? 'Customer' : 'Partner';
             showAlert(
               'Portal Mismatch',
@@ -338,23 +338,23 @@ export default function LoginScreen() {
 
                     {/* Partners Button */}
                     <TouchableOpacity
-                      onPress={() => setRole('Partners')}
+                      onPress={() => setRole('worker')}
                       activeOpacity={0.9}
                       style={[
                         styles.roleButton,
-                        role === 'Partners' ? styles.roleButtonActive : styles.roleButtonInactive,
+                        role === 'worker' ? styles.roleButtonActive : styles.roleButtonInactive,
                       ]}
                     >
                       <Ionicons
                         name="construct"
                         size={17}
-                        color={role === 'Partners' ? '#FFFFFF' : '#475569'}
+                        color={role === 'worker' ? '#FFFFFF' : '#475569'}
                         style={styles.roleIcon}
                       />
                       <Text
                         style={[
                           styles.roleButtonText,
-                          role === 'Partners' ? styles.roleTextActive : styles.roleTextInactive,
+                          role === 'worker' ? styles.roleTextActive : styles.roleTextInactive,
                         ]}
                       >
                         Partners

@@ -38,7 +38,7 @@ export default function OtpVerifyScreen() {
   const router = useRouter();
   const { phone, role, isForgotPin, mode, firstName, lastName, email } = useLocalSearchParams<{
     phone: string;
-    role: 'customer' | 'Partners';
+    role: 'customer' | 'worker';
     isForgotPin?: string;
     mode?: 'login' | 'register';
     firstName?: string;
@@ -112,7 +112,7 @@ export default function OtpVerifyScreen() {
               if (data.promptPinSetup || isForgotPin === 'true') {
                 setShowPinSetup(true);
               } else {
-                if (data.user.role === 'Partners') {
+                if (data.user.role === 'worker') {
                   router.replace(data.redirectTo === '/Partners/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
                 } else {
                   router.replace('/(customer)/home');
@@ -332,7 +332,7 @@ export default function OtpVerifyScreen() {
         setShowPinSetup(true);
       } else {
         // Direct Route by role and KYC requirement
-        if (data.user.role === 'Partners') {
+        if (data.user.role === 'worker') {
           if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
@@ -400,7 +400,7 @@ export default function OtpVerifyScreen() {
 
       // Redirect by role and KYC requirement
       const targetRole = authResponseData?.user?.role || role;
-      if (targetRole === 'Partners') {
+      if (targetRole === 'worker') {
         if (authResponseData?.redirectTo === '/Partners/kyc' || authResponseData?.isNewUser) {
           router.replace('/(worker)/kyc' as any);
         } else {
