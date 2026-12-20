@@ -210,6 +210,20 @@ export default function LoginScreen() {
             setLoading(false);
             return;
           }
+          if (status === 429) {
+            showAlert(
+              'Too Many Requests',
+              'Too many verification attempts. Please wait a minute and try again.'
+            );
+            setLoading(false);
+            return;
+          }
+          if (mode === 'register') {
+            const { title, message } = getFriendlyErrorMessage(preCheckErr);
+            showAlert(title, message);
+            setLoading(false);
+            return;
+          }
           console.warn('[Login] preCheck failed, proceeding to OTP verification:', preCheckErr);
         }
 
@@ -293,7 +307,7 @@ export default function LoginScreen() {
 
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardContainer}
         >
           <ScrollView

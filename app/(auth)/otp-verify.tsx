@@ -140,8 +140,11 @@ export default function OtpVerifyScreen() {
               console.warn('[Auto-OTP] Automatic verification exchange error:', err);
               const errData = err?.response?.data;
               const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
+              const isRateLimit = err?.response?.status === 429;
               const detailText = errData?.details ? ` (${errData.details})` : '';
-              const msg = errData?.message || (errData?.error ? `${errData.error}${detailText}` : null) || err?.message || 'Verification failed.';
+              const msg = isRateLimit
+                ? 'Too many verification attempts. Please wait a minute and try again.'
+                : (errData?.message || (errData?.error ? `${errData.error}${detailText}` : null) || err?.message || 'Verification failed.');
               Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
               if (isRoleMismatch) {
                 router.back();
@@ -379,10 +382,13 @@ export default function OtpVerifyScreen() {
     } catch (err: any) {
       const errData = err?.response?.data;
       const isRoleMismatch = err?.response?.status === 403 && (errData?.error === 'UNAUTHORIZED_ROLE' || errData?.code === 'UNAUTHORIZED_ROLE');
+      const isRateLimit = err?.response?.status === 429;
       const detailText = errData?.details ? ` (${errData.details})` : '';
       const msg = isRoleMismatch
         ? (errData?.message || 'This phone number is registered for the other portal. Please switch tabs to log in.')
-        : (errData?.message ?? (errData?.error ? `${errData.error}${detailText}` : null) ?? err.message ?? 'Verification failed.');
+        : isRateLimit
+          ? 'Too many verification attempts. Please wait a minute and try again.'
+          : (errData?.message ?? (errData?.error ? `${errData.error}${detailText}` : null) ?? err.message ?? 'Verification failed.');
       Alert.alert(isRoleMismatch ? 'Portal Mismatch' : 'Error', msg);
       if (isRoleMismatch) {
         router.back();
@@ -465,7 +471,7 @@ export default function OtpVerifyScreen() {
 
     return (
       <SafeAreaView className="flex-1 bg-white">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
           <ScrollView
             contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
             keyboardShouldPersistTaps="handled"
@@ -619,7 +625,7 @@ export default function OtpVerifyScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
