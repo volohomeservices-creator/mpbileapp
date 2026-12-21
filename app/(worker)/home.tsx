@@ -209,7 +209,19 @@ export default function PartnersHomeScreen() {
     refetchInterval: 10000,
   });
 
-  // Dynamic Real Partners Banners from Database API (/api/Partners/banners)
+  const manualDecision = useMutation({
+    mutationFn: ({ id, accept }: { id: string; accept: boolean }) =>
+      accept ? acceptManualOffer(id) : rejectManualOffer(id),
+    onSuccess: async (_, { accept }) => {
+      await Promise.all([refetchManual(), refetchActive(), refetchDash(), refetchJobs()]);
+      if (accept) showAlert('Offer accepted', 'View the booking in your jobs.');
+    },
+    onError: (error: any) => {
+      showAlert('Offer update failed', error?.response?.data?.error ?? 'Please try again.');
+      void refetchManual();
+    },
+  });
+
   const {
     data: PartnersBannersData,
   } = useQuery({
@@ -227,24 +239,24 @@ export default function PartnersHomeScreen() {
   useRefreshOnFocus(refetchManual);
 
   const isPartnersHeroPlacement = (p?: string) =>
-    p === 'Partners_HERO' || p === 'ALL_HERO' || p === 'UNIVERSAL_HERO' || p === 'HERO';
+    p === 'WORKER_HERO' || p === 'ALL_HERO' || p === 'UNIVERSAL_HERO' || p === 'HERO';
 
   const isPartnersPromoPlacement = (p?: string) =>
-    p === 'Partners_PROMO' || p === 'ALL_PROMO' || p === 'UNIVERSAL_PROMO' || p === 'PROMO';
+    p === 'WORKER_PROMO' || p === 'ALL_PROMO' || p === 'UNIVERSAL_PROMO' || p === 'PROMO';
 
   const allPartnersBanners = PartnersBannersData?.banners || [];
 
   const PartnersHeroBanner =
     allPartnersBanners.find((b: any) =>
-      !b.id?.startsWith('Partners-incentive-') && b.active && isPartnersHeroPlacement(b?.placement)
+      !b.id?.startsWith('worker-incentive-') && b.active && isPartnersHeroPlacement(b?.placement)
     ) || null;
 
   const PartnersPromoBanner =
     allPartnersBanners.find((b: any) =>
       b.active && b.id !== PartnersHeroBanner?.id && (
         isPartnersPromoPlacement(b?.placement) ||
-        b.id?.startsWith('Partners-incentive-') ||
-        b?.placement === 'Partners_MOBILE' ||
+        b.id?.startsWith('worker-incentive-') ||
+        b?.placement === 'WORKER_MOBILE' ||
         b?.placement === 'ALL_MOBILE' ||
         b?.placement === 'ALL'
       )
@@ -328,6 +340,9 @@ export default function PartnersHomeScreen() {
     }
   }, [availableJobs]);
 
+  const [lastGpsAck, setLastGpsAck] = useState(0);
+  const gpsSynced = lastGpsAck > Date.now() - 300000;
+
   // Live Location Background Watch
   const watchSubscriptionRef = useRef<Location.LocationSubscription | null>(null);
 
@@ -357,7 +372,8 @@ export default function PartnersHomeScreen() {
         const sub = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.High,
-            distanceInterval: 15,
+            distanceInterval: 0,
+            timeInterval: 30000,
           },
           (loc: Location.LocationObject) => {
             if (isCancelled) return;
@@ -371,8 +387,11 @@ export default function PartnersHomeScreen() {
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
                 speed: loc.coords.speed ?? undefined,
-                heading: loc.coords.heading ?? undefined,
+                heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+                capturedAt: loc.timestamp,
                 deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+              }).then(result => {
+                if (!isCancelled && result.success) setLastGpsAck(loc.timestamp);
               }).catch(console.error);
             }
           }
@@ -392,6 +411,7 @@ export default function PartnersHomeScreen() {
       startTracking();
     } else {
       setCurrentCoords(null);
+      setLastGpsAck(0);
     }
 
     return () => {
@@ -403,18 +423,32 @@ export default function PartnersHomeScreen() {
     };
   }, [isOnline]);
 
-  // Toggle Online Status Mutation
+  // Toggle Online Status Mutation (optimistic + non-blocking GPS)
   const toggleStatusMutation = useMutation({
     mutationFn: async (nextOnline: boolean) => {
-      let lat = null;
-      let lng = null;
+      let lat: number | null = null;
+      let lng: number | null = null;
       if (nextOnline) {
         try {
-          const { status } = await Location.requestForegroundPermissionsAsync();
-          if (status === 'granted') {
-            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-            lat = pos.coords.latitude;
-            lng = pos.coords.longitude;
+          const { status } = await Location.getForegroundPermissionsAsync();
+          const granted = status === 'granted'
+            ? true
+            : (await Location.requestForegroundPermissionsAsync()).status === 'granted';
+          if (granted) {
+            const lastKnown = await Location.getLastKnownPositionAsync();
+            if (lastKnown?.coords) {
+              lat = lastKnown.coords.latitude;
+              lng = lastKnown.coords.longitude;
+            } else {
+              const pos = await Promise.race([
+                Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+              ]);
+              if (pos && 'coords' in pos) {
+                lat = pos.coords.latitude;
+                lng = pos.coords.longitude;
+              }
+            }
           }
         } catch (err) {
           console.warn('GPS location fetch error:', err);
@@ -426,12 +460,28 @@ export default function PartnersHomeScreen() {
         longitude: lng,
       });
     },
-    onSuccess: (res, nextOnline) => {
+    onMutate: async (nextOnline: boolean) => {
+      const prevOnline = isOnline;
       setIsOnline(nextOnline);
-      queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
+      await queryClient.cancelQueries({ queryKey: ['Partners-dashboard', user?.id] });
+      const prevDashboard = queryClient.getQueryData(['Partners-dashboard', user?.id]);
+      queryClient.setQueryData(['Partners-dashboard', user?.id], (old: any) =>
+        old ? { ...old, currentStatus: nextOnline ? 'ONLINE' : 'OFFLINE' } : old
+      );
+      return { prevOnline, prevDashboard };
     },
-    onError: (err: any) => {
+    onSuccess: (_res, nextOnline) => {
+      setIsOnline(nextOnline);
+      queryClient.invalidateQueries({ queryKey: ['Partners-dashboard', user?.id] });
+      if (nextOnline) {
+        queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs', user?.id] });
+      }
+    },
+    onError: (err: any, _nextOnline, context) => {
+      if (context) {
+        setIsOnline(context.prevOnline);
+        queryClient.setQueryData(['Partners-dashboard', user?.id], context.prevDashboard);
+      }
       Alert.alert('Status Error', err?.response?.data?.error ?? 'Failed to update duty status.');
     },
   });
@@ -509,14 +559,14 @@ export default function PartnersHomeScreen() {
   };
 
   const activeStepIndex = activeJob ? getActiveJobStep(activeJob.status) : 0;
-  const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.Partners?.id === user?.id;
-  const PartnersFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.Partners?.full_name : null) || 'Partner';
+  const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.worker?.id === user?.id;
+  const PartnersFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.worker?.full_name : null) || 'Partner';
   const cleanFullName = PartnersFullName.replace(/^partner\s+/i, '').trim();
   const displayPartnersName = cleanFullName ? `Partner ${cleanFullName}` : 'Partner';
   const PartnersInitial = (cleanFullName || PartnersFullName).charAt(0).toUpperCase() || 'C';
 
   // Real profile avatar URL from Supabase storage
-  const rawAvatarPath = (user as any)?.avatar_url || (isDashboardForCurrentUser ? ((dashboardData as any)?.user?.avatar_url || (dashboardData as any)?.Partners?.avatar_url) : null);
+  const rawAvatarPath = (user as any)?.avatar_url || (isDashboardForCurrentUser ? ((dashboardData as any)?.user?.avatar_url || (dashboardData as any)?.worker?.avatar_url) : null);
   const avatarUrl = getPublicMediaUrl(rawAvatarPath, 'profile-images');
 
   // Real distance calculation to active job
@@ -673,18 +723,15 @@ export default function PartnersHomeScreen() {
                 </Text>
               </View>
 
-              {toggleStatusMutation.isPending ? (
-                <ActivityIndicator size="small" color="#10B981" />
-              ) : (
-                <Switch
-                  value={isOnline}
-                  onValueChange={toggleOnline}
-                  trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor="#CBD5E1"
-                  style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
-                />
-              )}
+              <Switch
+                value={isOnline}
+                onValueChange={toggleOnline}
+                disabled={toggleStatusMutation.isPending}
+                trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+                thumbColor="#FFFFFF"
+                ios_backgroundColor="#CBD5E1"
+                style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
+              />
             </View>
           </View>
 
@@ -958,13 +1005,13 @@ export default function PartnersHomeScreen() {
             {isOnline && (
               <View className="flex-row items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 mb-4 shadow-xs">
                 <View className="flex-row items-center gap-2">
-                  <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  <View className={gpsSynced ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-amber-500'} />
                   <Text className="text-slate-800 text-xs font-bold">
-                    Location Tracking Active
+                    {gpsSynced ? 'Location synced' : 'Waiting for GPS sync'}
                   </Text>
                 </View>
                 <Text className="text-slate-400 text-[10px] font-medium">
-                  High-Accuracy GPS • Live
+                  {gpsSynced ? 'GPS • Live' : 'Check GPS and internet'}
                 </Text>
               </View>
             )}
@@ -986,7 +1033,7 @@ export default function PartnersHomeScreen() {
                   <View className="bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full flex-row items-center gap-1">
                     <View className="w-1.5 h-1.5 rounded-full bg-[#3C01A7]" />
                     <Text className="text-[#3C01A7] text-[10px] font-extrabold uppercase tracking-wide">
-                      {activeJob.status?.replace(/_/g, ' ') || 'ACTIVE'}
+                      {activeJob.status?.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ') || 'ACTIVE'}
                     </Text>
                   </View>
                 </View>
@@ -1167,14 +1214,16 @@ export default function PartnersHomeScreen() {
 
                     <View className="flex-row gap-2 mt-2">
                       <TouchableOpacity
-                        onPress={() => rejectManualOffer(offer.id)}
+                        disabled={manualDecision.isPending}
+                        onPress={() => manualDecision.mutate({ id: offer.id, accept: false })}
                         activeOpacity={0.8}
                         className="flex-1 h-10 rounded-xl bg-slate-100 items-center justify-center"
                       >
                         <Text className="text-slate-600 text-xs font-bold">Decline</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        onPress={() => acceptManualOffer(offer.id)}
+                        disabled={manualDecision.isPending}
+                        onPress={() => manualDecision.mutate({ id: offer.id, accept: true })}
                         activeOpacity={0.85}
                         className="flex-1 h-10 rounded-xl bg-[#3C01A7] items-center justify-center"
                       >
@@ -1525,11 +1574,11 @@ export default function PartnersHomeScreen() {
         onClose={() => setIdCardVisible(false)}
         Partners={{
           id: user?.id || '',
-          full_name: dashboardData?.Partners?.full_name || user?.full_name || 'Volo Partner',
-          phone: dashboardData?.Partners?.phone || user?.phone || '',
-          Partners_id_code: dashboardData?.Partners?.Partners_id_code || dashboardData?.Partners_id_code || null,
+          full_name: dashboardData?.worker?.full_name || user?.full_name || 'Volo Partner',
+          phone: dashboardData?.worker?.phone || user?.phone || '',
+          worker_id_code: dashboardData?.worker?.worker_id_code || dashboardData?.worker_id_code || null,
           service_categories: [],
-          skills: dashboardData?.Partners?.skills || [],
+          skills: dashboardData?.worker?.skills || [],
           photo_url: avatarUrl,
           rating: stats.rating,
           kyc_status: dashboardData?.kycStatus
