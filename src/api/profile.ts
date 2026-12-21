@@ -7,7 +7,7 @@ export const getProfile = (): Promise<ProfileResponse> =>
 
 /** Get Partners profile. */
 export const getPartnersProfile = (): Promise<ProfileResponse> =>
-  apiGet('/api/Partners/profile');
+  apiGet('/api/worker/profile');
 
 /** Update customer profile. */
 export const updateCustomerProfile = (data: {
@@ -21,7 +21,7 @@ export const updatePartnersProfile = (data: {
   full_name?: string;
   email?: string;
   avatar_url?: string;
-}): Promise<{ success: boolean }> => apiPatch('/api/Partners/profile', data);
+}): Promise<{ success: boolean }> => apiPatch('/api/worker/profile', data);
 
 /** Fetch saved addresses. */
 export const getAddresses = (): Promise<{ addresses: any[] }> =>
@@ -65,7 +65,7 @@ export const deactivateAccount = (): Promise<{ success: boolean; message?: strin
 
 /** Soft-delete / deactivate the Partners account. */
 export const deactivatePartnersAccount = (): Promise<{ success: boolean; message?: string }> =>
-  apiDelete('/api/Partners/profile');
+  apiDelete('/api/worker/profile');
 
 export interface PartnersAvailability {
   working_days: string[];
@@ -77,11 +77,11 @@ export interface PartnersAvailability {
 
 /** Get Partners availability settings. */
 export const getPartnersAvailability = (): Promise<PartnersAvailability> =>
-  apiGet('/api/Partners/availability');
+  apiGet('/api/worker/availability');
 
 /** Update Partners availability settings. */
 export const updatePartnersAvailability = (data: PartnersAvailability): Promise<{ success: boolean }> =>
-  apiPut('/api/Partners/availability', data);
+  apiPut('/api/worker/availability', data);
 
 /** Customer Referrals API */
 export const getCustomerReferrals = (): Promise<{
@@ -127,7 +127,7 @@ export const getPartnersReferrals = (): Promise<{
     completedJobs: number;
     minReferrerJobs: number;
   };
-}> => apiGet('/api/Partners/referrals');
+}> => apiGet('/api/worker/referrals');
 
 /** Customer Rewards & Volo Coins API */
 export const getRewards = (): Promise<{

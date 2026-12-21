@@ -146,7 +146,7 @@ export default function LoginScreen() {
         await setAuth(data.token, data.refreshToken, data.user);
 
         if (data.user.role === 'worker') {
-          if (data.redirectTo === '/Partners/kyc' || data.isNewUser) {
+          if (['/worker/kyc', '/Partners/kyc', '/partners/kyc'].includes(data.redirectTo ?? '') || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
             router.replace('/(worker)/home');

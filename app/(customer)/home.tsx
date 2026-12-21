@@ -552,7 +552,7 @@ export default function CustomerHomeScreen() {
                         {primaryActiveBooking.service_items?.name || 'Service Booking'}
                       </Text>
                       <Text className="text-slate-500 text-[10px] font-medium">
-                        Status: {primaryActiveBooking.status?.replace(/_/g, ' ')} • Tap to track live
+                        Status: {primaryActiveBooking.status?.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ')} • Tap to track live
                       </Text>
                     </View>
                   </View>

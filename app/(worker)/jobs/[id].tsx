@@ -168,7 +168,8 @@ export default function PartnersJobDetailScreen() {
               longitude: loc.coords.longitude,
               accuracy: loc.coords.accuracy ?? undefined,
               speed: loc.coords.speed ?? undefined,
-              heading: loc.coords.heading ?? undefined,
+              heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+                capturedAt: loc.timestamp,
               deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
             }).catch(console.error);
           }
@@ -218,6 +219,8 @@ export default function PartnersJobDetailScreen() {
       }
       queryClient.invalidateQueries({ queryKey: ['Partners-job-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
     },
     onError: (err: any) => {
       showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
@@ -380,7 +383,7 @@ export default function PartnersJobDetailScreen() {
       case BookingStatus.CANCELLED:
         return t('bookings.cancelled') || 'Cancelled';
       default:
-        return status.replace(/_/g, ' ').toLowerCase();
+        return status.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ').toLowerCase();
     }
   };
 

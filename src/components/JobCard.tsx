@@ -39,7 +39,7 @@ export function JobCard({
   };
 
   const getStatusLabel = (status: BookingStatus) => {
-    return status.replace(/_/g, ' ').toLowerCase();
+    return status.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ').toLowerCase();
   };
 
   const serviceName = (job as any).service_name || job.service_items?.name || 'Home Service';

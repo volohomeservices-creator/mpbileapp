@@ -25,7 +25,7 @@ import { RazorpayModal, RazorpayPaymentData, RazorpaySuccessResponse } from '@/c
 import { getFastCurrentLocation } from '@/utils/fastLocation';
 import MapPinModal from '@/components/maps/MapPinModal';
 import OutOfServiceModal from '@/components/guidance/OutOfServiceModal';
-import { WARANGAL_CENTER, isLocationInWarangal } from '@/utils/warangal-geofence';
+import { isLocationInWarangal } from '@/utils/warangal-geofence';
 
 // Platform-resilient showAlert helper supporting callbacks
 const showAlert = (
@@ -780,7 +780,11 @@ export default function CreateBookingScreen() {
     }
 
     // Warangal operational zone geofence check (30km radius)
-    if (coords && !isLocationInWarangal(coords.lat, coords.lng)) {
+    if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
+      setMapPinModalVisible(true);
+      return;
+    }
+    if (!isLocationInWarangal(coords.lat, coords.lng)) {
       setOutOfServiceVisible(true);
       return;
     }
@@ -788,8 +792,8 @@ export default function CreateBookingScreen() {
     const payload = {
       service_item_id: effectiveServiceId,
       address: address.trim(),
-      latitude: coords?.lat ?? WARANGAL_CENTER.lat,
-      longitude: coords?.lng ?? WARANGAL_CENTER.lng,
+      latitude: coords.lat,
+      longitude: coords.lng,
       payment_mode: paymentMode,
       notes: notes.trim() || undefined,
       scheduled_at: scheduledAtVal,
@@ -1874,6 +1878,7 @@ export default function CreateBookingScreen() {
                         onPress={() => {
                           setSelectedAddressId(addr.id);
                           setAddress(addr.address);
+                          setCoords(null);
                           if (addr.latitude && addr.longitude) {
                             setCoords({ lat: Number(addr.latitude), lng: Number(addr.longitude) });
                           }

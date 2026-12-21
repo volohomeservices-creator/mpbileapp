@@ -303,7 +303,7 @@ function AppShell() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(customer)" />
-        <Stack.Screen name="(Partners)" />
+        <Stack.Screen name="(worker)" />
         <Stack.Screen name="+not-found" />
       </Stack>
 

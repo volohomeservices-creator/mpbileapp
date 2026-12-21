@@ -29,17 +29,19 @@ if (Platform.OS !== 'web') {
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
                 speed: loc.coords.speed ?? undefined,
-                heading: loc.coords.heading ?? undefined,
+                heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+                capturedAt: loc.timestamp,
                 deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
               });
             } catch (err) {
               // Sync telemetry offline if network fails in background
-              await offlineSyncManager.enqueue('/api/Partners/location', 'POST', {
+              await offlineSyncManager.enqueue('/api/worker/location', 'POST', {
                 latitude: loc.coords.latitude,
                 longitude: loc.coords.longitude,
                 accuracy: loc.coords.accuracy ?? undefined,
                 speed: loc.coords.speed ?? undefined,
-                heading: loc.coords.heading ?? undefined,
+                heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+                capturedAt: loc.timestamp,
                 deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
               }, QueuePriority.LOWEST);
             }
@@ -81,6 +83,7 @@ export function usePartnersTracking(
   const watchSubscriptionRef = useRef<Location.LocationSubscription | null>(null);
   const timerRef = useRef<any>(null);
   const lastUploadedCoords = useRef<{ lat: number; lng: number } | null>(null);
+  const lastSent = useRef(0);
   const activeRef = useRef(active);
 
   // Sync ref to prevent stale values inside event loops
@@ -120,7 +123,7 @@ export function usePartnersTracking(
         watchSubscriptionRef.current = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.High,
-            distanceInterval: MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M,
+            distanceInterval: 0,
           },
           (newLoc) => {
             setCoords({
@@ -141,7 +144,7 @@ export function usePartnersTracking(
                 await Location.startLocationUpdatesAsync(BACKGROUND_TASK_NAME, {
                   accuracy: Location.Accuracy.Balanced,
                   timeInterval: MOBILE_CONFIG.GPS_MOVING_INTERVAL_MS,
-                  distanceInterval: MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M,
+                  distanceInterval: 0,
                   foregroundService: {
                     notificationTitle: 'VOLO Duty Mode Active',
                     notificationBody: 'Uploading position telemetry to keep dispatch maps in sync.',
@@ -193,15 +196,17 @@ export function usePartnersTracking(
             const lastCoords = lastUploadedCoords.current;
             const displacement = lastCoords ? getHaversineDistance(lat, lng, lastCoords.lat, lastCoords.lng) : 999;
 
-            if (displacement > MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M || speed > 0.5) {
+            if (Date.now() - lastSent.current >= 60000 || displacement > MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M || speed > 0.5) {
               lastUploadedCoords.current = { lat, lng };
+              lastSent.current = Date.now();
 
               await pushPartnersLocation({
                 latitude: lat,
                 longitude: lng,
                 accuracy: loc.coords.accuracy ?? undefined,
                 speed: loc.coords.speed ?? undefined,
-                heading: loc.coords.heading ?? undefined,
+                heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+                capturedAt: loc.timestamp,
                 deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
               });
             }

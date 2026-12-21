@@ -69,7 +69,7 @@ export default function CustomerReviewsScreen() {
             reviews.map((rev: any) => {
               const rating = Number(rev.rating || 5);
               const serviceName = rev.bookings?.service_items?.name || 'Home Service';
-              const PartnersName = rev.Partnerss?.users?.full_name || 'Volo Partner';
+              const PartnersName = rev.workers?.users?.full_name || 'Volo Partner';
               const dateStr = rev.created_at ? new Date(rev.created_at).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',

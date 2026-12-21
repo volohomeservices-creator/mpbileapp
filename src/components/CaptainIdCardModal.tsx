@@ -24,7 +24,7 @@ interface PartnersIdCardModalProps {
     id: string;
     full_name?: string;
     phone?: string;
-    Partners_id_code?: string | null;
+    worker_id_code?: string | null;
     service_categories?: string[];
     skills?: string[];
     rating?: number;
@@ -41,7 +41,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
 
   if (!visible || !Partners) return null;
 
-  const PartnersCode = Partners.Partners_id_code || `VT${Partners.id.slice(0, 6).toUpperCase()}`;
+  const PartnersCode = Partners.worker_id_code || `VT${Partners.id.slice(0, 6).toUpperCase()}`;
   const photoUri = Partners.photo_url || Partners.selfie_url || Partners.avatar_url || null;
   const fullName = Partners.full_name || 'Volo Partner';
   const phone = Partners.phone || '';
@@ -53,7 +53,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
         ? Partners.skills[0]
         : 'Service Professional';
 
-  const verificationUrl = `https://volohome.com/verify/Partners?id=${encodeURIComponent(PartnersCode)}`;
+  const verificationUrl = `https://voloapp.in/verify/partners?id=${encodeURIComponent(Partners.worker_id_code || Partners.id)}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(verificationUrl)}`;
 
   const handleCopyCode = async () => {

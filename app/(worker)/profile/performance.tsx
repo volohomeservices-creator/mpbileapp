@@ -38,7 +38,7 @@ export default function PartnersPerformanceScreen() {
   const jobsCompleted = dashboardData?.completedJobsCount ?? 0;
   const cancelledJobs = dashboardData?.cancelledJobsCount ?? 0;
   const totalJobs = jobsCompleted + cancelledJobs;
-  const rating = dashboardData?.Partners?.rating ? Number(dashboardData.Partners.rating) : 5.0;
+  const rating = dashboardData?.worker?.rating ? Number(dashboardData.worker.rating) : 5.0;
   const completionRate = totalJobs > 0 ? Math.round((jobsCompleted / totalJobs) * 100) : 100;
   const acceptanceRate = totalJobs > 0 ? Math.round(((totalJobs - cancelledJobs) / Math.max(totalJobs, 1)) * 100) : 100;
   const ratingScore = Math.round((rating / 5) * 100);

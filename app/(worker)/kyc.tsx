@@ -267,8 +267,11 @@ export default function PartnersKycScreen() {
         Alert.alert('Upload Failed', res.message || 'Could not register document.');
       }
     } catch (err: any) {
-      const errorMsg =
-        err?.response?.data?.error || err?.message || 'Document upload failed. Please try again.';
+      const errorMsg = err?.response?.status === 404
+        ? err.config?.url === '/api/upload'
+          ? 'Document storage is unavailable. Please try again later.'
+          : 'The file was sent, but KYC registration is unavailable. Check your KYC status before uploading again.'
+        : err?.response?.data?.error || err?.message || 'Document upload failed. Please try again.';
       Alert.alert('Upload Error', errorMsg);
     } finally {
       setUploadingType(null);
@@ -599,7 +602,7 @@ export default function PartnersKycScreen() {
 
           {/* ================= SECTION 1: IDENTITY DOCUMENTS ================= */}
           <View className="mb-6">
-            <View className="flex-row items-center justify-between mb-3">
+            <View className="gap-1 mb-3">
               <Text className="text-slate-800 text-sm font-black uppercase tracking-wider">
                 1. Identity Verification Documents
               </Text>

@@ -126,7 +126,7 @@ export default function OtpVerifyScreen() {
                 setShowPinSetup(true);
               } else {
                 if (data.user.role === 'worker') {
-                  router.replace(data.redirectTo === '/worker/kyc' || data.redirectTo === '/Partners/kyc' || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
+                  router.replace(['/worker/kyc', '/Partners/kyc', '/partners/kyc'].includes(data.redirectTo ?? '') || data.isNewUser ? '/(worker)/kyc' as any : '/(worker)/home');
                 } else {
                   router.replace('/(customer)/home');
                 }
@@ -370,7 +370,7 @@ export default function OtpVerifyScreen() {
       } else {
         // Direct Route by role and KYC requirement
         if (data.user.role === 'worker') {
-          if (data.redirectTo === '/worker/kyc' || data.redirectTo === '/Partners/kyc' || data.isNewUser) {
+          if (['/worker/kyc', '/Partners/kyc', '/partners/kyc'].includes(data.redirectTo ?? '') || data.isNewUser) {
             router.replace('/(worker)/kyc' as any);
           } else {
             router.replace('/(worker)/home');
@@ -443,7 +443,7 @@ export default function OtpVerifyScreen() {
       // Redirect by role and KYC requirement
       const targetRole = authResponseData?.user?.role || role;
       if (targetRole === 'worker') {
-        if (authResponseData?.redirectTo === '/Partners/kyc' || authResponseData?.isNewUser) {
+        if (['/worker/kyc', '/Partners/kyc', '/partners/kyc'].includes(authResponseData?.redirectTo ?? '') || authResponseData?.isNewUser) {
           router.replace('/(worker)/kyc' as any);
         } else {
           router.replace('/(worker)/home');

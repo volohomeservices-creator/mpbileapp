@@ -135,7 +135,7 @@ export default function PartnersProfileScreen() {
             <View className="space-y-1 flex-1 pr-4">
               <View className="flex-row">
                 <Badge
-                  label={PartnersInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedCustomer') : t('profile.incompleteProfile')}
+                  label={PartnersInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedPartner') : t('profile.incompleteProfile')}
                   variant={PartnersInfo?.kyc_status === 'APPROVED' ? 'success' : 'error'}
                 />
               </View>
@@ -186,10 +186,10 @@ export default function PartnersProfileScreen() {
                   <Text className="text-white text-xs font-black uppercase tracking-wider">
                     Digital ID Card
                   </Text>
-                  {!!PartnersInfo?.Partners_id_code && (
+                  {!!PartnersInfo?.worker_id_code && (
                     <View className="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/30">
                       <Text className="text-[10px] font-mono font-bold text-purple-300">
-                        {PartnersInfo.Partners_id_code}
+                        {PartnersInfo.worker_id_code}
                       </Text>
                     </View>
                   )}
@@ -304,9 +304,9 @@ export default function PartnersProfileScreen() {
                 <Ionicons name="card-outline" size={16} color="#7C3AED" className="mr-3" />
                 <View>
                   <Text className="text-text-primary text-sm font-semibold">Digital ID Card</Text>
-                  {!!PartnersInfo?.Partners_id_code && (
+                  {!!PartnersInfo?.worker_id_code && (
                     <Text className="text-purple-700 text-[10px] font-mono font-bold mt-0.5">
-                      ID: {PartnersInfo.Partners_id_code}
+                      ID: {PartnersInfo.worker_id_code}
                     </Text>
                   )}
                 </View>

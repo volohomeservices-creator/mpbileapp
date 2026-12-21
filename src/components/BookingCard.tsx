@@ -55,7 +55,7 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
       case BookingStatus.CANCELLED:
         return t('bookings.cancelled');
       default:
-        return status.replace(/_/g, ' ').toLowerCase();
+        return status.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ').toLowerCase();
     }
   };
 
@@ -115,13 +115,13 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
 
         <View className="flex-row justify-between items-center mt-1">
           <View className="flex-row items-center flex-1 mr-2">
-            {booking.Partnerss?.users?.full_name ? (
+            {booking.workers?.users?.full_name ? (
               <>
                 <View className="w-6 h-6 rounded-full bg-primary/10 items-center justify-center mr-2">
                   <Ionicons name="person" size={10} color="rgb(var(--primary))" />
                 </View>
                 <Text className="text-text-secondary text-xs font-bold" numberOfLines={1}>
-                  {booking.Partnerss.users.full_name}
+                  {booking.workers.users.full_name}
                 </Text>
               </>
             ) : (

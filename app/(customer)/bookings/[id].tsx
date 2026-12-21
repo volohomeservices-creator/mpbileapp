@@ -62,7 +62,7 @@ export default function BookingDetailScreen() {
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!booking || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.Partners_id) {
+    if (!booking || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.worker_id) {
       setSecondsRemaining(null);
       return;
     }
@@ -86,7 +86,7 @@ export default function BookingDetailScreen() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [booking?.created_at, booking?.status, booking?.Partners_id]);
+  }, [booking?.created_at, booking?.status, booking?.worker_id]);
 
   const formatCountdown = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -210,7 +210,7 @@ export default function BookingDetailScreen() {
       case BookingStatus.CANCELLED:
         return t('bookings.cancelled') || 'Cancelled';
       default:
-        return status.replace(/_/g, ' ').toLowerCase();
+        return status.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ').toLowerCase();
     }
   };
 
@@ -270,10 +270,10 @@ export default function BookingDetailScreen() {
   const canCancel = !isPartnersApproved;
 
   // Extract Partners details
-  const PartnersFullName = booking.Partnerss?.users?.full_name;
-  const PartnersPhone = booking.Partnerss?.users?.phone;
-  const PartnersLat = (booking as any).Partnerss?.current_lat ?? null;
-  const PartnersLng = (booking as any).Partnerss?.current_lng ?? null;
+  const PartnersFullName = booking.workers?.users?.full_name;
+  const PartnersPhone = booking.workers?.users?.phone;
+  const PartnersLat = (booking as any).workers?.current_lat ?? null;
+  const PartnersLng = (booking as any).workers?.current_lng ?? null;
   const currentStep = getStepIndex(booking.status);
 
   return (
