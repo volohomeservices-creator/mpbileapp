@@ -61,9 +61,10 @@ export default function PartnersJobDetailScreen() {
   const [showFullMap, setShowFullMap] = useState(true);
 
   // Job Query
-  const { data, isLoading, refetch, isError } = useQuery({
+  const { data, isLoading, refetch, isError, error } = useQuery({
     queryKey: ['Partners-job-detail', id],
     queryFn: () => getJobById(id),
+    enabled: !!id,
   });
 
   const job = data ? ((data as any).job || data) : null;
@@ -418,11 +419,23 @@ export default function PartnersJobDetailScreen() {
   }
 
   if (isError || !job) {
+    const errStatus = (error as any)?.response?.status;
+    const errMsg = (error as any)?.response?.data?.error;
+    const displayError =
+      errStatus === 404 || !isError
+        ? t('bookings.bookingNotFound')
+        : errStatus === 429
+          ? 'Too many requests. Please tap Retry in a moment.'
+          : errMsg || (error as any)?.message || 'Unable to load booking details.';
+
     return (
       <View className="flex-1 justify-center items-center bg-slate-50 px-6">
         <Ionicons name="alert-circle-outline" size={54} color="#EF4444" />
-        <Text className="text-slate-900 text-lg font-bold mt-4">{t('bookings.bookingNotFound')}</Text>
-        <Button label={t('PartnersHome.goToJob') || 'Go Back'} onPress={handleBack} className="mt-5" />
+        <Text className="text-slate-900 text-lg font-bold mt-4 text-center">{displayError}</Text>
+        <View className="flex-row gap-3 mt-5">
+          <Button label="Retry" onPress={() => refetch()} />
+          <Button label={t('PartnersHome.goToJob') || 'Go Back'} variant="outline" onPress={handleBack} />
+        </View>
       </View>
     );
   }
