@@ -146,7 +146,7 @@ export default function SavedAddressesScreen() {
           >
             <Ionicons name="arrow-back" size={18} color="#1e293b" />
           </TouchableOpacity>
-          <Text className="text-slate-800 text-lg font-black">Saved Locations</Text>
+          <Text className="text-slate-800 text-lg font-black shrink">Saved Locations</Text>
         </View>
 
         {!isAdding && (
@@ -199,7 +199,7 @@ export default function SavedAddressesScreen() {
                 className="mb-3 py-2.5 px-3 bg-[#45016E] rounded-xl flex-row items-center justify-center gap-1.5 active:bg-[#340053] shadow-xs"
               >
                 <Ionicons name="map" size={14} color="#FFFFFF" />
-                <Text className="text-white text-xs font-black">Pinpoint on Google Map</Text>
+                <Text className="text-white text-xs font-black shrink text-center">Pinpoint on Google Map</Text>
               </TouchableOpacity>
 
               {/* Pinned Coordinates Notice */}
@@ -207,7 +207,7 @@ export default function SavedAddressesScreen() {
                 <View className="mb-3 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1.5">
                     <Ionicons name="checkmark-circle" size={14} color="#059669" />
-                    <Text className="text-emerald-800 text-[11px] font-bold">
+                    <Text className="text-emerald-800 text-[11px] font-bold shrink">
                       Pinned: {newCoords.lat.toFixed(4)}, {newCoords.lng.toFixed(4)}
                     </Text>
                   </View>
@@ -235,14 +235,14 @@ export default function SavedAddressesScreen() {
               <View className="flex-row gap-3">
                 <TouchableOpacity
                   onPress={() => setIsAdding(false)}
-                  className="flex-1 h-10 border border-slate-200 rounded-xl items-center justify-center active:bg-slate-50"
+                  className="flex-1 min-h-[44px] py-2 border border-slate-200 rounded-xl items-center justify-center active:bg-slate-50"
                 >
                   <Text className="text-slate-500 font-extrabold text-xs">Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleAddSubmit}
                   disabled={addMutation.isPending}
-                  className="flex-1 h-10 bg-indigo-600 rounded-xl items-center justify-center active:bg-indigo-700"
+                  className="flex-1 min-h-[44px] py-2 bg-indigo-600 rounded-xl items-center justify-center active:bg-indigo-700"
                 >
                   {addMutation.isPending ? (
                     <ActivityIndicator size="small" color="#ffffff" />
@@ -271,7 +271,7 @@ export default function SavedAddressesScreen() {
                     {item.is_default && (
                       <View className="absolute top-3 right-3 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full flex-row items-center gap-1">
                         <Ionicons name="star" size={8} color="#059669" />
-                        <Text className="text-emerald-700 text-[8px] font-black uppercase tracking-wider">Default</Text>
+                        <Text className="text-emerald-700 text-[8px] font-black uppercase tracking-wider shrink">Default</Text>
                       </View>
                     )}
 

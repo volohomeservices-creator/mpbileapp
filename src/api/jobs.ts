@@ -1,3 +1,4 @@
+import { stopJobAlarm } from '../features/notifications/jobAlarm';
 import { apiGet, apiPost, apiPatch } from '@/api/client';
 import { Booking, JobListResponse } from '@volo/shared-types';
 
@@ -18,11 +19,17 @@ export const getJobById = (id: string): Promise<{ job: Booking }> =>
 
 /** Accept a job offer. */
 export const acceptJob = (id: string): Promise<{ success: boolean }> =>
-  apiPatch(`/api/worker/jobs/${id}/status`, { status: 'ACCEPTED' });
+  apiPatch<{ success: boolean }>(`/api/worker/jobs/${id}/status`, { status: 'ACCEPTED' }).then(result => {
+    if (result.success) stopJobAlarm(id);
+    return result;
+  });
 
 /** Reject a job offer. */
 export const rejectJob = (id: string, reason?: string): Promise<{ success: boolean }> =>
-  apiPost(`/api/worker/jobs/${id}/reject`, { reason });
+  apiPost<{ success: boolean }>(`/api/worker/jobs/${id}/reject`, { reason }).then(result => {
+    if (result.success) stopJobAlarm(id);
+    return result;
+  });
 
 /** Start journey (Partners transitions to ON_THE_WAY). */
 export const startJourney = (id: string): Promise<{ success: boolean }> =>

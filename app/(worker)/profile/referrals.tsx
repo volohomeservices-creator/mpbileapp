@@ -92,7 +92,7 @@ export default function PartnersReferralsScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Refer a Partner</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Refer a Partner</Text>
       </View>
 
       {isLoading ? (
@@ -134,7 +134,7 @@ export default function PartnersReferralsScreen() {
           <View className="rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#EA580C' }}>
             <View className="flex-row items-center gap-2 mb-2">
               <Ionicons name="people" size={20} color="#FEF3C7" />
-              <Text className="text-amber-200 text-xs font-black uppercase tracking-wider">Partner Fleet Growth</Text>
+              <Text className="text-amber-200 text-xs font-black uppercase tracking-wider shrink">Partner Fleet Growth</Text>
             </View>
             <Text className="text-white text-xl font-black leading-tight">
               Earn {formatCurrency(settings.referrer_reward)} per Onboarded Partner
@@ -156,7 +156,7 @@ export default function PartnersReferralsScreen() {
                   className="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-xl flex-row items-center gap-1"
                 >
                   <Ionicons name="copy-outline" size={13} color="#ffffff" />
-                  <Text className="text-white text-xs font-bold">Copy</Text>
+                  <Text className="text-white text-xs font-bold shrink">Copy</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleWhatsAppShare}
@@ -164,7 +164,7 @@ export default function PartnersReferralsScreen() {
                   className="bg-[#25D366] px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 shadow-sm active:scale-95"
                 >
                   <Ionicons name="logo-whatsapp" size={14} color="#ffffff" />
-                  <Text className="text-white text-xs font-black">WhatsApp</Text>
+                  <Text className="text-white text-xs font-black shrink">WhatsApp</Text>
                 </TouchableOpacity>
               </View>
             </View>

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { pushPartnersLocation } from '@/api/tracking';
@@ -113,6 +113,21 @@ export function usePartnersTracking(
         const currentCoords = { lat: initLoc.coords.latitude, lng: initLoc.coords.longitude };
         setCoords(currentCoords);
 
+        // Immediately upload initial fix so Partner is instantly eligible for dispatch
+        lastUploadedCoords.current = currentCoords;
+        lastSent.current = Date.now();
+        pushPartnersLocation({
+          latitude: initLoc.coords.latitude,
+          longitude: initLoc.coords.longitude,
+          accuracy: initLoc.coords.accuracy ?? undefined,
+          speed: initLoc.coords.speed ?? undefined,
+          heading: (initLoc.coords.heading ?? -1) < 0 ? undefined : initLoc.coords.heading!,
+          capturedAt: initLoc.timestamp,
+          deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+        }).catch((err) => {
+          monitor.logGpsFailure('Initial immediate GPS upload failed', err);
+        });
+
         // Clear any stale watchers first
         if (watchSubscriptionRef.current) {
           watchSubscriptionRef.current.remove();
@@ -196,7 +211,7 @@ export function usePartnersTracking(
             const lastCoords = lastUploadedCoords.current;
             const displacement = lastCoords ? getHaversineDistance(lat, lng, lastCoords.lat, lastCoords.lng) : 999;
 
-            if (Date.now() - lastSent.current >= 60000 || displacement > MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M || speed > 0.5) {
+            if (Date.now() - lastSent.current >= MOBILE_CONFIG.GPS_IDLE_INTERVAL_MS || displacement > MOBILE_CONFIG.GPS_DISTANCE_MIN_THRESHOLD_M || speed > 0.5) {
               lastUploadedCoords.current = { lat, lng };
               lastSent.current = Date.now();
 
@@ -235,12 +250,36 @@ export function usePartnersTracking(
       }
     };
 
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && activeRef.current) {
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+          .then((loc) => {
+            lastUploadedCoords.current = { lat: loc.coords.latitude, lng: loc.coords.longitude };
+            lastSent.current = Date.now();
+            setCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude });
+            return pushPartnersLocation({
+              latitude: loc.coords.latitude,
+              longitude: loc.coords.longitude,
+              accuracy: loc.coords.accuracy ?? undefined,
+              speed: loc.coords.speed ?? undefined,
+              heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+              capturedAt: loc.timestamp,
+              deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+            });
+          })
+          .catch((err) => {
+            monitor.logGpsFailure('App foreground GPS refresh failed', err);
+          });
+      }
+    });
+
     if (active) {
       startTracking();
     }
 
     // Comprehensive cleanup function
     return () => {
+      appStateSub.remove();
       if (watchSubscriptionRef.current) {
         watchSubscriptionRef.current.remove();
         watchSubscriptionRef.current = null;

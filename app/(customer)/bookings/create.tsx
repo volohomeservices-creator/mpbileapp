@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image, TextInput, Platform, BackHandler, Modal } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -33,15 +34,7 @@ const showAlert = (
   message: string,
   buttons?: Array<{ text: string; onPress?: () => void; style?: 'default' | 'cancel' | 'destructive' }>
 ) => {
-  if (Platform.OS === 'web') {
-    alert(`${title}\n\n${message}`);
-    if (buttons && buttons.length > 0) {
-      const primaryButton = buttons[0];
-      if (primaryButton.onPress) primaryButton.onPress();
-    }
-  } else {
-    Alert.alert(title, message, buttons);
-  }
+  Alert.alert(title, message, buttons);
 };
 
 // Razorpay SDK Script loader for web
@@ -161,6 +154,7 @@ async function openRazorpayCheckout(checkout: {
 }
 
 export default function CreateBookingScreen() {
+  const layout = useResponsiveLayout();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { categoryId, serviceId, checkout, from } = useLocalSearchParams<{
@@ -837,7 +831,7 @@ export default function CreateBookingScreen() {
         <ScrollView
           className="flex-1"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: getTotalCount() > 0 ? 175 : 105 }}
+          contentContainerStyle={{ paddingBottom: getTotalCount() > 0 ? 104 : 24 }}
         >
           {/* Header Image Slider (Dynamic Category Image or Hero Banner) */}
           <View className="relative h-60 bg-[#18073E]">
@@ -897,22 +891,22 @@ export default function CreateBookingScreen() {
           {/* Service Info Block */}
           <View className="px-6 py-5 border-b border-border-primary bg-white">
             <View className="flex-row justify-between items-center mb-1.5">
-              <Text className="text-text-primary text-xl font-extrabold capitalize">{activeCategory?.name || t('bookings.bookService')}</Text>
+              <Text className="text-text-primary text-xl font-extrabold capitalize shrink">{activeCategory?.name || t('bookings.bookService')}</Text>
               <Badge label={t('bookings.vSafe')} variant="brand" />
             </View>
 
             <View className="flex-row items-center gap-3 mb-4">
               <View className="flex-row items-center">
                 <Ionicons name="star" size={14} color="#FF9F2E" />
-                <Text className="text-text-primary text-xs font-bold ml-1">
+                <Text className="text-text-primary text-xs font-bold ml-1 shrink">
                   {(activeCategory as any)?.average_rating ?? '4.8'}
                 </Text>
-                <Text className="text-text-muted text-xs font-medium ml-1">
+                <Text className="text-text-muted text-xs font-medium ml-1 shrink">
                   ({(activeCategory as any)?.total_reviews ?? '5'} reviews)
                 </Text>
               </View>
               <View className="w-1 h-1 rounded-full bg-border-secondary" />
-              <Text className="text-text-secondary text-xs font-medium">
+              <Text className="text-text-secondary text-xs font-medium shrink">
                 {(activeCategory as any)?.total_bookings ?? '12'} bookings this week
               </Text>
             </View>
@@ -921,7 +915,7 @@ export default function CreateBookingScreen() {
             <View className="border border-border-secondary rounded-2xl p-4 flex-row justify-between items-center bg-background-secondary">
               <View className="flex-row items-center">
                 <Ionicons name="trophy-outline" size={16} color="#FF9F2E" style={{ marginRight: 8 }} />
-                <Text className="text-text-secondary text-xs font-bold">{t('bookings.highlyTrained')}</Text>
+                <Text className="text-text-secondary text-xs font-bold shrink">{t('bookings.highlyTrained')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={14} color="#8E84B0" />
             </View>
@@ -950,10 +944,10 @@ export default function CreateBookingScreen() {
           {/* Urban Company Style Horizontal Category Filter Bar */}
           <View className="bg-white py-2.5 border-b border-border-primary/40 shadow-xs">
             <View className="px-5 mb-1.5 flex-row justify-between items-center">
-              <Text className="text-text-muted text-[10px] font-black uppercase tracking-wider">
+              <Text className="text-text-muted text-[10px] font-black uppercase tracking-wider shrink">
                 Categories
               </Text>
-              <Text className="text-[#3C01A7] text-[10px] font-bold">
+              <Text className="text-[#3C01A7] text-[10px] font-bold shrink">
                 {services.length} {services.length === 1 ? 'service' : 'services'} available
               </Text>
             </View>
@@ -1132,7 +1126,7 @@ export default function CreateBookingScreen() {
                   className="mr-2 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 flex-row items-center shadow-xs"
                 >
                   <Ionicons name="close-circle" size={12} color="#E11D48" style={{ marginRight: 3 }} />
-                  <Text className="text-[11px] font-black text-rose-600">Reset</Text>
+                  <Text className="text-[11px] font-black text-rose-600 shrink">Reset</Text>
                 </TouchableOpacity>
               )}
             </ScrollView>
@@ -1149,10 +1143,10 @@ export default function CreateBookingScreen() {
           {/* Services 2-Column Grid (Urban Company Style) */}
           <View className="px-4 pb-6 bg-[#F8F7FC] mb-24">
             <View className="flex-row items-center justify-between mb-3 px-1">
-              <Text className="text-text-secondary text-xs font-black uppercase tracking-wider">
+              <Text className="text-text-secondary text-xs font-black uppercase tracking-wider shrink">
                 {t('bookings.chooseOptions')} ({services.length})
               </Text>
-              <Text className="text-[#3C01A7] text-[11px] font-bold">
+              <Text className="text-[#3C01A7] text-[11px] font-bold shrink">
                 Best Prices Guaranteed
               </Text>
             </View>
@@ -1179,7 +1173,7 @@ export default function CreateBookingScreen() {
                   style={{ backgroundColor: '#3C01A7' }}
                   className="px-5 py-2.5 rounded-xl shadow-xs flex-row items-center"
                 >
-                  <Text className="text-white text-xs font-black mr-1.5">Reset All Filters</Text>
+                  <Text className="text-white text-xs font-black mr-1.5 shrink">Reset All Filters</Text>
                   <Ionicons name="refresh" size={13} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
@@ -1195,9 +1189,10 @@ export default function CreateBookingScreen() {
                   return (
                     <View
                       key={item.id}
-                      className="w-[48.5%] mb-3.5 bg-white rounded-2xl border border-border-primary/80 shadow-xs overflow-hidden flex-col justify-between"
+                      className="mb-3.5 bg-white rounded-2xl border border-border-primary/80 shadow-xs overflow-hidden flex-col justify-between"
                       style={{
                         shadowColor: '#18073E',
+                        width: layout.narrow ? '100%' : '48.5%',
                         shadowOffset: { width: 0, height: 2 },
                         shadowOpacity: 0.05,
                         shadowRadius: 5,
@@ -1241,7 +1236,7 @@ export default function CreateBookingScreen() {
                         />
                         <View className="absolute bottom-1.5 left-2 bg-black/60 px-1.5 py-0.5 rounded-md flex-row items-center">
                           <Ionicons name="time-outline" size={10} color="#FFFFFF" />
-                          <Text className="text-white text-[9px] font-bold ml-1">
+                          <Text className="text-white text-[9px] font-bold ml-1 shrink">
                             {item.estimated_mins || 45}m
                           </Text>
                         </View>
@@ -1271,17 +1266,16 @@ export default function CreateBookingScreen() {
                             <View className="mb-1 self-start">
                               <Text
                                 className="text-[9px] font-black uppercase tracking-wider text-[#3C01A7] bg-[#F0EBFB] px-1.5 py-0.5 rounded-md"
-                                numberOfLines={1}
                               >
                                 {itemCatName}
                               </Text>
                             </View>
                           ) : null}
-                          <Text className="text-text-primary text-xs font-black leading-tight mb-1" numberOfLines={2}>
+                          <Text className="text-text-primary text-xs font-black leading-tight mb-1">
                             {item.name}
                           </Text>
                           {cleanDesc ? (
-                            <Text className="text-text-muted text-[10px] leading-3 mb-2" numberOfLines={1}>
+                            <Text className="text-text-muted text-[10px] leading-3 mb-2">
                               {cleanDesc}
                             </Text>
                           ) : null}
@@ -1289,7 +1283,7 @@ export default function CreateBookingScreen() {
 
                         {/* Bottom Row: Price & Add / Stepper */}
                         <View className="pt-2 border-t border-slate-100 flex-row items-center justify-between mt-auto">
-                          <Text className="text-[#1E1535] text-base font-black tracking-tight">
+                          <Text className="text-[#1E1535] text-base font-black tracking-tight shrink">
                             ₹{item.base_price}+
                           </Text>
 
@@ -1302,7 +1296,7 @@ export default function CreateBookingScreen() {
                               >
                                 <Ionicons name="remove" size={11} color="#3C01A7" />
                               </TouchableOpacity>
-                              <Text className="text-[#3C01A7] text-[11px] font-black px-1.5 min-w-[16px] text-center">
+                              <Text className="text-[#3C01A7] text-[11px] font-black px-1.5 min-w-[16px] text-center shrink">
                                 {cartQty}
                               </Text>
                               <TouchableOpacity
@@ -1338,7 +1332,7 @@ export default function CreateBookingScreen() {
                               className="flex-row items-center border border-[#3C01A7] bg-[#F0EBFB] rounded-lg px-2.5 py-1 active:bg-[#3C01A7]/20 shadow-xs"
                             >
                               <Ionicons name="add" size={12} color="#3C01A7" style={{ marginRight: 2 }} />
-                              <Text className="text-[#3C01A7] text-[11px] font-black">Add</Text>
+                              <Text className="text-[#3C01A7] text-[11px] font-black shrink">Add</Text>
                             </TouchableOpacity>
                           )}
                         </View>
@@ -1356,7 +1350,7 @@ export default function CreateBookingScreen() {
           <View
             className="absolute left-4 right-4 bg-white border border-border-primary/80 rounded-2xl px-4 py-2.5 flex-row justify-between items-center shadow-premium"
             style={{
-              bottom: Platform.OS === 'ios' ? 84 : 76,
+              bottom: 12,
               zIndex: 90,
             }}
           >
@@ -1369,8 +1363,8 @@ export default function CreateBookingScreen() {
                 {getTotalCount()} {getTotalCount() === 1 ? t('bookings.itemInCart') : t('bookings.itemsInCart')}
               </Text>
               <View className="flex-row items-baseline gap-1.5">
-                <Text className="text-[#3C01A7] text-xl font-black">₹{getTotalPrice()}</Text>
-                <Text className="text-[#3C01A7] text-[11px] font-extrabold">View Cart ›</Text>
+                <Text className="text-[#3C01A7] text-xl font-black shrink">₹{getTotalPrice()}</Text>
+                <Text className="text-[#3C01A7] text-[11px] font-extrabold shrink">View Cart ›</Text>
               </View>
             </TouchableOpacity>
 
@@ -1381,7 +1375,7 @@ export default function CreateBookingScreen() {
                 className="px-3.5 py-2.5 rounded-xl border border-[#3C01A7]/30 bg-[#F0EBFB] flex-row items-center active:bg-[#3C01A7]/15"
               >
                 <Ionicons name="cart" size={15} color="#3C01A7" style={{ marginRight: 4 }} />
-                <Text className="text-[#3C01A7] text-xs font-black">Cart</Text>
+                <Text className="text-[#3C01A7] text-xs font-black shrink">Cart</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1395,7 +1389,7 @@ export default function CreateBookingScreen() {
                 style={{ backgroundColor: '#3C01A7' }}
                 className="px-4 py-2.5 rounded-xl flex-row items-center shadow-md active:bg-[#2A0078]"
               >
-                <Text className="text-white text-xs font-black mr-1.5">Checkout</Text>
+                <Text className="text-white text-xs font-black mr-1.5 shrink">Checkout</Text>
                 <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -1416,14 +1410,14 @@ export default function CreateBookingScreen() {
               onPress={() => setIsFilterModalOpen(false)}
             />
             <View
-              className="bg-white rounded-t-3xl overflow-hidden max-h-[82%]"
+              className="bg-white rounded-t-3xl overflow-hidden h-[82%] max-w-[600px] w-full self-center"
               style={{ paddingBottom: Math.max(insets.bottom, 16) }}
             >
               {/* Modal Header */}
               <View className="px-5 py-4 border-b border-border-primary flex-row justify-between items-center bg-white">
                 <View className="flex-row items-center">
                   <Ionicons name="options" size={20} color="#3C01A7" style={{ marginRight: 8 }} />
-                  <Text className="text-base font-black text-text-primary">Filters & Sorting</Text>
+                  <Text className="text-base font-black text-text-primary shrink">Filters & Sorting</Text>
                 </View>
                 <View className="flex-row items-center gap-3">
                   {activeFiltersCount > 0 && (
@@ -1641,7 +1635,7 @@ export default function CreateBookingScreen() {
           <View className="mb-4">
             <Card variant="default" className="p-4 border border-[#3C01A7]/20 bg-[#F0EBFB]/40">
               <View className="flex-row justify-between items-center mb-2.5">
-                <Text className="text-text-primary text-xs font-black uppercase tracking-wider">
+                <Text className="text-text-primary text-xs font-black uppercase tracking-wider shrink">
                   Service Details ({cartItems.length})
                 </Text>
                 <TouchableOpacity
@@ -1650,7 +1644,7 @@ export default function CreateBookingScreen() {
                   className="flex-row items-center bg-white border border-[#3C01A7]/30 px-2.5 py-1 rounded-xl shadow-xs"
                 >
                   <Ionicons name="create-outline" size={13} color="#3C01A7" style={{ marginRight: 4 }} />
-                  <Text className="text-[#3C01A7] text-[11px] font-black">Edit Cart</Text>
+                  <Text className="text-[#3C01A7] text-[11px] font-black shrink">Edit Cart</Text>
                 </TouchableOpacity>
               </View>
               {cartItems.map((c) => (
@@ -1659,7 +1653,7 @@ export default function CreateBookingScreen() {
                     <Text className="text-text-primary text-xs font-black">{c.name}</Text>
                     <Text className="text-text-secondary text-[10px] font-semibold">Qty: {c.quantity} • ₹{c.base_price} each</Text>
                   </View>
-                  <Text className="text-[#3C01A7] text-xs font-black">₹{c.base_price * c.quantity}</Text>
+                  <Text className="text-[#3C01A7] text-xs font-black shrink">₹{c.base_price * c.quantity}</Text>
                 </View>
               ))}
             </Card>
@@ -1671,12 +1665,12 @@ export default function CreateBookingScreen() {
                 <Text className="text-text-primary text-sm font-black">{selectedItemData.name}</Text>
                 <View className="flex-row items-center mt-0.5">
                   <Ionicons name="time-outline" size={11} color="#8E84B0" style={{ marginRight: 3 }} />
-                  <Text className="text-text-secondary text-[11px] font-semibold">
+                  <Text className="text-text-secondary text-[11px] font-semibold shrink">
                     {selectedItemData.estimated_mins} mins
                   </Text>
                 </View>
               </View>
-              <Text className="text-[#3C01A7] text-base font-black">₹{selectedItemData.base_price}</Text>
+              <Text className="text-[#3C01A7] text-base font-black shrink">₹{selectedItemData.base_price}</Text>
             </Card>
           </View>
         ) : null}
@@ -1804,7 +1798,7 @@ export default function CreateBookingScreen() {
                 <View className="w-6 h-6 rounded-lg bg-[#F0EBFB] items-center justify-center mr-2">
                   <Ionicons name="location" size={14} color="#3C01A7" />
                 </View>
-                <Text className="text-text-primary text-xs font-black uppercase tracking-wider flex-shrink" numberOfLines={1}>
+                <Text className="text-text-primary text-xs font-black uppercase tracking-wider flex-shrink">
                   2. Delivery Address
                 </Text>
               </View>
@@ -1843,14 +1837,14 @@ export default function CreateBookingScreen() {
             {coords ? (
               <View className="flex-row items-center mt-2 px-1">
                 <Ionicons name="navigate-circle" size={12} color="#10B981" style={{ marginRight: 4 }} />
-                <Text className="text-text-muted text-[10px] font-mono">
+                <Text className="text-text-muted text-[10px] font-mono shrink">
                   GPS Lock: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
                 </Text>
               </View>
             ) : locating ? (
               <View className="flex-row items-center mt-2 px-1">
                 <ActivityIndicator size="small" color="#FF9F2E" style={{ marginRight: 6 }} />
-                <Text className="text-warning text-[10px] font-bold">Acquiring live coordinates...</Text>
+                <Text className="text-warning text-[10px] font-bold shrink">Acquiring live coordinates...</Text>
               </View>
             ) : null}
 
@@ -1858,10 +1852,10 @@ export default function CreateBookingScreen() {
             {savedAddresses.length > 0 && (
               <View className="mt-3.5 pt-3 border-t border-border-primary/60">
                 <View className="flex-row justify-between items-center mb-2">
-                  <Text className="text-text-muted text-[10px] font-black uppercase tracking-wider">
+                  <Text className="text-text-muted text-[10px] font-black uppercase tracking-wider shrink">
                     Saved Addresses ({savedAddresses.length})
                   </Text>
-                  <Text className="text-text-muted text-[9px] font-bold">Tap to select</Text>
+                  <Text className="text-text-muted text-[9px] font-bold shrink">Tap to select</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="py-1">
                   {savedAddresses.map((addr: any) => {
@@ -1927,7 +1921,7 @@ export default function CreateBookingScreen() {
                         Outside Warangal (Operational within 30km radius)
                       </Text>
                     </View>
-                    <Text className="text-[#3C01A7] text-[10px] font-black underline">Learn More</Text>
+                    <Text className="text-[#3C01A7] text-[10px] font-black underline shrink">Learn More</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -1941,7 +1935,7 @@ export default function CreateBookingScreen() {
                 className="flex-1 py-2.5 rounded-xl bg-[#45016E] flex-row items-center justify-center active:bg-[#340053] shadow-xs"
               >
                 <Ionicons name="map" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                <Text className="text-white text-xs font-black">Pin on Map</Text>
+                <Text className="text-white text-xs font-black shrink text-center">Pin on Map</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1971,7 +1965,7 @@ export default function CreateBookingScreen() {
           <Card variant="default" className="p-4">
             <View className="flex-row items-center mb-2.5">
               <Ionicons name="document-text-outline" size={16} color="#3C01A7" style={{ marginRight: 6 }} />
-              <Text className="text-text-primary text-xs font-black uppercase tracking-wider">
+              <Text className="text-text-primary text-xs font-black uppercase tracking-wider shrink">
                 3. Customer Notes & Attachments
               </Text>
             </View>
@@ -1990,7 +1984,7 @@ export default function CreateBookingScreen() {
             {/* Photo Attachments Row */}
             <View className="pt-2 border-t border-border-primary">
               <View className="flex-row justify-between items-center mb-2">
-                <Text className="text-text-secondary text-[10px] font-black uppercase tracking-wider">
+                <Text className="text-text-secondary text-[10px] font-black uppercase tracking-wider shrink">
                   Photos of the Issue (Max 3)
                 </Text>
                 <TouchableOpacity
@@ -2000,7 +1994,7 @@ export default function CreateBookingScreen() {
                   className="flex-row items-center bg-[#F0EBFB] px-2.5 py-1 rounded-lg border border-[#3C01A7]/30"
                 >
                   <Ionicons name="camera-outline" size={12} color="#3C01A7" style={{ marginRight: 4 }} />
-                  <Text className="text-[#3C01A7] text-[10px] font-black">
+                  <Text className="text-[#3C01A7] text-[10px] font-black shrink">
                     {attachedImages.length >= 3 ? 'Max 3' : '+ Add Photo'}
                   </Text>
                 </TouchableOpacity>
@@ -2031,7 +2025,7 @@ export default function CreateBookingScreen() {
           <Card variant="default" className="p-4">
             <View className="flex-row items-center mb-3">
               <Ionicons name="wallet-outline" size={16} color="#3C01A7" style={{ marginRight: 6 }} />
-              <Text className="text-text-primary text-xs font-black uppercase tracking-wider">
+              <Text className="text-text-primary text-xs font-black uppercase tracking-wider shrink">
                 4. Select Payment Method
               </Text>
             </View>
@@ -2082,7 +2076,7 @@ export default function CreateBookingScreen() {
 
             {/* Wallet Balance Display & Warning */}
             <View className="mt-2.5 pt-2 border-t border-border-primary flex-row justify-between items-center">
-              <Text className="text-text-secondary text-[10px] font-semibold">
+              <Text className="text-text-secondary text-[10px] font-semibold shrink">
                 Volo Wallet Balance: <Text className="text-text-primary font-black">₹{walletBalance.toFixed(0)}</Text>
               </Text>
               {paymentMode === 'WALLET' && isWalletInsufficient && (
@@ -2111,33 +2105,33 @@ export default function CreateBookingScreen() {
             </Text>
 
             <View className="flex-row justify-between mb-2">
-              <Text className="text-text-secondary text-xs font-semibold">{t('bookings.itemTotal')}</Text>
-              <Text className="text-text-primary text-xs font-black">₹{rawItemTotal}</Text>
+              <Text className="text-text-secondary text-xs font-semibold shrink">{t('bookings.itemTotal')}</Text>
+              <Text className="text-text-primary text-xs font-black shrink">₹{rawItemTotal}</Text>
             </View>
 
             {comboDiscount > 0 && (
               <View className="flex-row justify-between items-center mb-2 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                 <View className="flex-row items-center">
                   <Ionicons name="pricetag" size={13} color="#059669" style={{ marginRight: 5 }} />
-                  <Text className="text-emerald-800 text-xs font-bold">
+                  <Text className="text-emerald-800 text-xs font-bold shrink">
                     {comboDiscountLabel}
                   </Text>
                 </View>
-                <Text className="text-emerald-700 text-xs font-black">-₹{comboDiscount}</Text>
+                <Text className="text-emerald-700 text-xs font-black shrink">-₹{comboDiscount}</Text>
               </View>
             )}
 
             {isPlatformFeeEnabled && platformFee > 0 && (
               <View className="flex-row justify-between mb-2">
-                <Text className="text-text-secondary text-xs font-semibold">{platformFeeLabel}</Text>
-                <Text className="text-text-primary text-xs font-black">₹{platformFee}</Text>
+                <Text className="text-text-secondary text-xs font-semibold shrink">{platformFeeLabel}</Text>
+                <Text className="text-text-primary text-xs font-black shrink">₹{platformFee}</Text>
               </View>
             )}
 
             {isTaxEnabled && tax > 0 && (
               <View className="flex-row justify-between mb-2">
-                <Text className="text-text-secondary text-xs font-semibold">{taxLabel}</Text>
-                <Text className="text-text-primary text-xs font-black">₹{tax}</Text>
+                <Text className="text-text-secondary text-xs font-semibold shrink">{taxLabel}</Text>
+                <Text className="text-text-primary text-xs font-black shrink">₹{tax}</Text>
               </View>
             )}
 
@@ -2147,7 +2141,7 @@ export default function CreateBookingScreen() {
                 <View className="flex-row justify-between items-center bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
                   <View className="flex-row items-center">
                     <Ionicons name="pricetag" size={14} color="#059669" style={{ marginRight: 6 }} />
-                    <Text className="text-emerald-800 text-xs font-black">
+                    <Text className="text-emerald-800 text-xs font-black shrink">
                       {promoCodeApplied.code} applied (-₹{discountAmount})
                     </Text>
                   </View>
@@ -2190,8 +2184,8 @@ export default function CreateBookingScreen() {
             </View>
 
             <View className="flex-row justify-between items-center mt-1">
-              <Text className="text-text-primary text-sm font-black">{t('bookings.grandTotal')}</Text>
-              <Text className="text-[#3C01A7] text-lg font-black">₹{grandTotal}</Text>
+              <Text className="text-text-primary text-sm font-black shrink">{t('bookings.grandTotal')}</Text>
+              <Text className="text-[#3C01A7] text-lg font-black shrink">₹{grandTotal}</Text>
             </View>
           </Card>
         </View>
@@ -2257,16 +2251,17 @@ export default function CreateBookingScreen() {
           onPress={() => setPhotoPickerVisible(false)}
           className="flex-1 bg-black/60 justify-end"
         >
+          <ScrollView style={{ flexGrow: 0, maxHeight: '92%', width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <TouchableOpacity
             activeOpacity={1}
-            className="bg-white rounded-t-3xl p-6 pb-9 shadow-2xl"
+            className="bg-white rounded-t-3xl p-5 pb-9 shadow-2xl"
           >
             <View className="flex-row items-center justify-between pb-4 mb-4 border-b border-border-primary">
               <View className="flex-row items-center gap-2.5">
                 <View className="w-9 h-9 rounded-xl bg-purple-100 items-center justify-center">
                   <Ionicons name="camera" size={20} color="#3C01A7" />
                 </View>
-                <Text className="text-text-primary text-base font-black">Upload Problem Photo</Text>
+                <Text className="text-text-primary text-base font-black shrink">Upload Problem Photo</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setPhotoPickerVisible(false)}
@@ -2316,6 +2311,7 @@ export default function CreateBookingScreen() {
               <Ionicons name="chevron-forward" size={16} color="#8E84B0" />
             </TouchableOpacity>
           </TouchableOpacity>
+          </ScrollView>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>

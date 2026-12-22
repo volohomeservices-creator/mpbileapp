@@ -38,8 +38,8 @@ export function Badge({
   const fontSizeStyle = size === 'sm' ? 'text-[9px] font-bold tracking-wide uppercase' : 'text-xs font-bold';
 
   return (
-    <View className={`border inline-flex items-center justify-center self-start ${paddingStyle} ${containerStyle}`}>
-      <Text className={`${textStyle} ${fontSizeStyle}`}>{label}</Text>
+    <View className={`max-w-full shrink border inline-flex items-center justify-center self-start ${paddingStyle} ${containerStyle}`}>
+      <Text className={`${textStyle} ${fontSizeStyle} text-center`}>{label}</Text>
     </View>
   );
 }

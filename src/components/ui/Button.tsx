@@ -41,13 +41,13 @@ export function Button({
     textStyle = 'text-white font-bold';
   }
 
-  let sizeStyle = 'py-3.5 px-6 h-12';
+  let sizeStyle = 'py-3 px-4 min-h-[48px]';
   let textSize = 'text-sm';
   if (size === 'sm') {
-    sizeStyle = 'py-2 px-4 h-9';
+    sizeStyle = 'py-2 px-3 min-h-[44px]';
     textSize = 'text-xs';
   } else if (size === 'lg') {
-    sizeStyle = 'py-4 px-8 h-14';
+    sizeStyle = 'py-4 px-5 min-h-[56px]';
     textSize = 'text-base';
   }
 
@@ -64,11 +64,12 @@ export function Button({
 
   return (
     <TouchableOpacity
+      {...props}
+      accessibilityRole="button"
       disabled={disabled || loading}
       activeOpacity={0.85}
       className={`${baseStyle} ${variantStyle} ${sizeStyle} ${className}`}
       style={[{ backgroundColor: inlineBg }, props.style]}
-      {...props}
     >
       {loading ? (
         <ActivityIndicator 
@@ -77,7 +78,7 @@ export function Button({
           className="mr-2" 
         />
       ) : null}
-      <Text className={`${textStyle} ${textSize}`}>{label}</Text>
+      <Text className={`${textStyle} ${textSize} shrink text-center`}>{label}</Text>
     </TouchableOpacity>
   );
 }

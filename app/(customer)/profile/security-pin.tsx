@@ -75,7 +75,7 @@ export default function SecurityPinScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Security PIN</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Security PIN</Text>
       </View>
 
       <ScrollView className="flex-1 px-6 pt-6" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
@@ -141,7 +141,7 @@ export default function SecurityPinScreen() {
         <View className="bg-indigo-50/50 rounded-2xl p-4 border border-indigo-100/60">
           <View className="flex-row items-center gap-2 mb-1.5">
             <Ionicons name="shield-checkmark" size={16} color="rgb(var(--primary))" />
-            <Text className="text-primary text-xs font-black">Security Advisory</Text>
+            <Text className="text-primary text-xs font-black shrink">Security Advisory</Text>
           </View>
           <Text className="text-text-secondary text-[11px] leading-relaxed">
             Never share your Volo PIN or OTP with anyone, including customer service agents or home service partners.

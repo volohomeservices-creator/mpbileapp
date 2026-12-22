@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking, Platform, BackHandler } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ const showAlert = (title: string, message: string, callback?: () => void) => {
 };
 
 export default function BookingDetailScreen() {
+  const layout = useResponsiveLayout();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -315,14 +317,14 @@ export default function BookingDetailScreen() {
           {/* Visual Step Progress Tracker */}
           <View className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-premium mb-4">
             <View className="flex-row justify-between items-center mb-2">
-              <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider">
+              <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider shrink">
                 Live Status Tracker
               </Text>
-              <Text className="text-purple-700 text-[11px] font-bold">
+              <Text className="text-purple-700 text-[11px] font-bold shrink">
                 Step {Math.min(currentStep, 4) + 1} of 5
               </Text>
             </View>
-            <View className="flex-row items-center justify-between">
+            <View className={layout.compact ? 'gap-2' : 'flex-row items-start justify-between'}>
               {[
                 { title: 'Placed', icon: 'cart-outline' },
                 { title: 'Assigned', icon: 'person-outline' },
@@ -333,7 +335,7 @@ export default function BookingDetailScreen() {
                 const isPassed = currentStep > idx;
                 const isCurrent = currentStep === idx;
                 return (
-                  <View key={idx} className="items-center flex-1">
+                  <View key={idx} className={layout.compact ? 'flex-row gap-3 items-center' : 'items-center flex-1'}>
                     <View
                       className={`w-8 h-8 rounded-full items-center justify-center border-2 ${isCurrent
                         ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
@@ -349,13 +351,12 @@ export default function BookingDetailScreen() {
                       />
                     </View>
                     <Text
-                      className={`text-[9px] font-bold mt-1 text-center ${isCurrent
+                      className={`text-[11px] font-bold mt-1 text-center ${isCurrent
                         ? 'text-[#3C01A7] font-extrabold'
                         : isPassed
                           ? 'text-emerald-600'
                           : 'text-slate-400'
                         }`}
-                      numberOfLines={1}
                     >
                       {step.title}
                     </Text>
@@ -413,7 +414,7 @@ export default function BookingDetailScreen() {
 
               <View className="flex-row items-center gap-2 bg-purple-50 px-3 py-1.5 rounded-full border border-purple-200">
                 <ActivityIndicator size="small" color="#3C01A7" />
-                <Text className="text-purple-800 text-[11px] font-semibold">
+                <Text className="text-purple-800 text-[11px] font-semibold shrink">
                   Radar active • Locating experts nearby
                 </Text>
               </View>
@@ -546,7 +547,7 @@ export default function BookingDetailScreen() {
                     className="flex-row items-center gap-1 bg-purple-50 px-2.5 py-1.5 rounded-xl border border-purple-200"
                   >
                     <Ionicons name={copiedOtp ? 'checkmark' : 'copy-outline'} size={12} color="#3C01A7" />
-                    <Text className="text-[#3C01A7] text-[10px] font-bold">
+                    <Text className="text-[#3C01A7] text-[10px] font-bold shrink">
                       {copiedOtp ? 'Copied!' : 'Copy'}
                     </Text>
                   </TouchableOpacity>
@@ -588,15 +589,15 @@ export default function BookingDetailScreen() {
                   </View>
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5">
-                      <Text className="text-slate-900 text-sm font-extrabold" numberOfLines={1}>
+                      <Text className="text-slate-900 text-sm font-extrabold shrink">
                         Partner {PartnersFullName}
                       </Text>
                       <Ionicons name="checkmark-circle" size={14} color="#10B981" />
                     </View>
                     <View className="flex-row items-center gap-1 mt-0.5">
                       <Ionicons name="star" size={12} color="#F59E0B" />
-                      <Text className="text-slate-700 text-xs font-semibold">4.8</Text>
-                      <Text className="text-slate-400 text-[10px]">• Certified Volo Partner</Text>
+                      <Text className="text-slate-700 text-xs font-semibold shrink">4.8</Text>
+                      <Text className="text-slate-400 text-[10px] shrink">• Certified Volo Partner</Text>
                     </View>
                   </View>
                 </View>
@@ -609,7 +610,7 @@ export default function BookingDetailScreen() {
                     className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex-row items-center gap-1.5 active:bg-emerald-100"
                   >
                     <Ionicons name="call" size={16} color="#059669" />
-                    <Text className="text-emerald-700 text-xs font-bold">Call</Text>
+                    <Text className="text-emerald-700 text-xs font-bold shrink">Call</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -622,13 +623,13 @@ export default function BookingDetailScreen() {
               <View className="flex-row items-center justify-between mb-3">
                 <View className="flex-row items-center gap-1.5">
                   <Ionicons name="map-outline" size={16} color="#3C01A7" />
-                  <Text className="text-slate-900 text-xs font-extrabold">
+                  <Text className="text-slate-900 text-xs font-extrabold shrink">
                     {t('bookings.liveServiceMap') || 'Live Partner Tracking'}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   <View className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <Text className="text-emerald-700 text-[10px] font-bold">Live GPS</Text>
+                  <Text className="text-emerald-700 text-[10px] font-bold shrink">Live GPS</Text>
                 </View>
               </View>
 
@@ -652,9 +653,9 @@ export default function BookingDetailScreen() {
             <View className="flex-row items-center justify-between py-2 border-b border-slate-100">
               <View className="flex-row items-center gap-2">
                 <Ionicons name="construct-outline" size={15} color="#64748B" />
-                <Text className="text-slate-600 text-xs font-medium">{t('jobs.service') || 'Service'}</Text>
+                <Text className="text-slate-600 text-xs font-medium shrink">{t('jobs.service') || 'Service'}</Text>
               </View>
-              <Text className="text-slate-900 text-xs font-bold">
+              <Text className="text-slate-900 text-xs font-bold shrink">
                 {booking.service_items?.name ?? 'Home Service'}
               </Text>
             </View>
@@ -663,9 +664,9 @@ export default function BookingDetailScreen() {
               <View className="flex-row items-center justify-between py-2 border-b border-slate-100 bg-purple-50/50 -mx-5 px-5">
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="calendar" size={15} color="#7C3AED" />
-                  <Text className="text-purple-900 text-xs font-bold">Scheduled Time</Text>
+                  <Text className="text-purple-900 text-xs font-bold shrink">Scheduled Time</Text>
                 </View>
-                <Text className="text-purple-950 text-xs font-extrabold font-mono">
+                <Text className="text-purple-950 text-xs font-extrabold font-mono shrink">
                   {new Date(booking.scheduled_at).toLocaleString('en-IN', {
                     day: 'numeric',
                     month: 'short',
@@ -679,9 +680,9 @@ export default function BookingDetailScreen() {
             <View className="flex-row items-center justify-between py-2 border-b border-slate-100">
               <View className="flex-row items-center gap-2">
                 <Ionicons name="time-outline" size={15} color="#64748B" />
-                <Text className="text-slate-600 text-xs font-medium">Booked On</Text>
+                <Text className="text-slate-600 text-xs font-medium shrink">Booked On</Text>
               </View>
-              <Text className="text-slate-800 text-xs font-medium">
+              <Text className="text-slate-800 text-xs font-medium shrink">
                 {new Date(booking.created_at).toLocaleString('en-IN', {
                   day: 'numeric',
                   month: 'short',
@@ -694,9 +695,9 @@ export default function BookingDetailScreen() {
             <View className="flex-row items-center justify-between py-2 border-b border-slate-100">
               <View className="flex-row items-center gap-2">
                 <Ionicons name="card-outline" size={15} color="#64748B" />
-                <Text className="text-slate-600 text-xs font-medium">{t('bookings.paymentMode') || 'Payment Method'}</Text>
+                <Text className="text-slate-600 text-xs font-medium shrink">{t('bookings.paymentMode') || 'Payment Method'}</Text>
               </View>
-              <Text className="text-slate-800 text-xs font-bold uppercase">
+              <Text className="text-slate-800 text-xs font-bold uppercase shrink">
                 {booking.payment_mode}
               </Text>
             </View>
@@ -704,7 +705,7 @@ export default function BookingDetailScreen() {
             <View className="flex-row items-center justify-between py-2.5 border-b border-slate-100">
               <View className="flex-row items-center gap-2">
                 <Ionicons name="cash-outline" size={15} color="#059669" />
-                <Text className="text-slate-600 text-xs font-medium">{t('bookings.serviceCharge') || 'Total Amount'}</Text>
+                <Text className="text-slate-600 text-xs font-medium shrink">{t('bookings.serviceCharge') || 'Total Amount'}</Text>
               </View>
               <View className="bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
                 <Text className="text-[#3C01A7] text-xs font-extrabold">₹{booking.total_amount}</Text>
@@ -715,7 +716,7 @@ export default function BookingDetailScreen() {
             <View className="pt-3">
               <View className="flex-row items-center gap-1.5 mb-1">
                 <Ionicons name="location-outline" size={14} color="#64748B" />
-                <Text className="text-slate-500 text-[11px] font-semibold">
+                <Text className="text-slate-500 text-[11px] font-semibold shrink">
                   {t('jobs.address') || 'Service Delivery Address'}
                 </Text>
               </View>
@@ -742,7 +743,7 @@ export default function BookingDetailScreen() {
               onPress={handleCancel}
               disabled={cancelMutation.isPending}
               activeOpacity={0.8}
-              className="w-full h-12 rounded-2xl border border-red-200 bg-red-50/70 items-center justify-center mb-6 active:bg-red-100"
+              className="w-full min-h-[48px] py-2 rounded-2xl border border-red-200 bg-red-50/70 items-center justify-center mb-6 active:bg-red-100"
             >
               {cancelMutation.isPending ? (
                 <ActivityIndicator color="#DC2626" />

@@ -237,11 +237,11 @@ export function BrandIntroScreen({ isInitializing, onExitComplete }: BrandIntroS
     };
   }, [reduceMotion]);
 
-  // Ensure the intro screen stays visible for at least 1.5 seconds, but force exit by 2.8s max
+  // Show a short transition on a fast launch and retain the slow-start fallback.
   useEffect(() => {
     const timer = setTimeout(() => {
       setMinTimeElapsed(true);
-    }, 1500);
+    }, 400);
 
     // Hard fallback: never trap the user on loading screen if storage or initialization is delayed
     const hardTimeout = setTimeout(() => {

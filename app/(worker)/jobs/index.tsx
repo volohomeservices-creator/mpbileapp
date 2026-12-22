@@ -75,7 +75,7 @@ export default function PartnersJobsScreen() {
   const jobs = data?.jobs ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-background-secondary">
+    <SafeAreaView edges={['top','left','right']} className="flex-1 bg-background-secondary">
       {/* Header */}
       <View className="px-6 py-4 border-b border-border-primary bg-white shadow-sm flex-row items-center">
         <TouchableOpacity
@@ -132,7 +132,7 @@ export default function PartnersJobsScreen() {
           {...({ estimatedItemSize: 200 } as any)}
           initialNumToRender={5}
           maxToRenderPerBatch={10}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 120 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 28 }}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }: { item: any }) => (
             <JobCard

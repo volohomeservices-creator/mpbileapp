@@ -65,7 +65,7 @@ export default function PartnersPerformanceScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Performance & Ratings</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Performance & Ratings</Text>
       </View>
 
       {isLoading ? (
@@ -109,7 +109,7 @@ export default function PartnersPerformanceScreen() {
           <View className="flex-row gap-3 mb-3">
             <Card className="flex-1 p-4 bg-white border-border-primary">
               <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-text-secondary text-[10px] font-bold uppercase">Customer Rating</Text>
+                <Text className="text-text-secondary text-[10px] font-bold uppercase shrink">Customer Rating</Text>
                 <Ionicons name="star" size={14} color="#F59E0B" />
               </View>
               <Text className="text-text-primary text-xl font-black font-mono">{rating.toFixed(1)}</Text>
@@ -118,7 +118,7 @@ export default function PartnersPerformanceScreen() {
 
             <Card className="flex-1 p-4 bg-white border-border-primary">
               <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-text-secondary text-[10px] font-bold uppercase">Completion</Text>
+                <Text className="text-text-secondary text-[10px] font-bold uppercase shrink">Completion</Text>
                 <Ionicons name="checkmark-done-circle" size={14} color="#10B981" />
               </View>
               <Text className="text-emerald-600 text-xl font-black font-mono">{completionRate}%</Text>
@@ -129,7 +129,7 @@ export default function PartnersPerformanceScreen() {
           <View className="flex-row gap-3 mb-5">
             <Card className="flex-1 p-4 bg-white border-border-primary">
               <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-text-secondary text-[10px] font-bold uppercase">Acceptance</Text>
+                <Text className="text-text-secondary text-[10px] font-bold uppercase shrink">Acceptance</Text>
                 <Ionicons name="flash" size={14} color="#6366F1" />
               </View>
               <Text className="text-indigo-600 text-xl font-black font-mono">{acceptanceRate}%</Text>
@@ -138,7 +138,7 @@ export default function PartnersPerformanceScreen() {
 
             <Card className="flex-1 p-4 bg-white border-border-primary">
               <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-text-secondary text-[10px] font-bold uppercase">Total Dispatches</Text>
+                <Text className="text-text-secondary text-[10px] font-bold uppercase shrink">Total Dispatches</Text>
                 <Ionicons name="briefcase" size={14} color="#F97316" />
               </View>
               <Text className="text-text-primary text-xl font-black font-mono">{totalJobs}</Text>
@@ -159,10 +159,10 @@ export default function PartnersPerformanceScreen() {
               recentReviews.map((rev: any) => (
                 <View key={rev.id} className="bg-white rounded-2xl p-4 border border-border-primary mb-2.5">
                   <View className="flex-row justify-between items-center mb-1.5">
-                    <Text className="text-text-primary text-xs font-black">{rev.customer_name || 'Volo Customer'}</Text>
+                    <Text className="text-text-primary text-xs font-black shrink">{rev.customer_name || 'Volo Customer'}</Text>
                     <View className="flex-row items-center bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
                       <Ionicons name="star" size={11} color="#F59E0B" />
-                      <Text className="text-amber-800 text-[10px] font-black ml-1">{rev.rating || 5}</Text>
+                      <Text className="text-amber-800 text-[10px] font-black ml-1 shrink">{rev.rating || 5}</Text>
                     </View>
                   </View>
                   {rev.review_text ? (

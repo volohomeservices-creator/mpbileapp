@@ -500,14 +500,14 @@ export default function OtpVerifyScreen() {
                 {/* Input 1: New PIN */}
                 <View className="mb-4">
                   <View className="flex-row justify-between items-center mb-1.5">
-                    <Text className="text-text-secondary text-[11px] font-bold uppercase tracking-wider">
+                    <Text className="text-text-secondary text-[11px] font-bold uppercase tracking-wider shrink">
                       New Security PIN (4-6 Digits)
                     </Text>
-                    <Text className="text-slate-400 text-xs font-semibold">
+                    <Text className="text-slate-400 text-xs font-semibold shrink">
                       {newPin.length}/6
                     </Text>
                   </View>
-                  <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 h-14 w-full focus-within:border-purple-600 focus-within:bg-white">
+                  <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 min-h-[56px] py-2 w-full focus-within:border-purple-600 focus-within:bg-white">
                     <Ionicons name="lock-closed-outline" size={18} color="#64748B" style={{ marginRight: 10 }} />
                     <TextInput
                       className="flex-1 text-slate-900 text-lg font-mono font-bold h-full tracking-widest"
@@ -538,13 +538,13 @@ export default function OtpVerifyScreen() {
                 {/* Input 2: Confirm PIN */}
                 <View className="mb-5">
                   <View className="flex-row justify-between items-center mb-1.5">
-                    <Text className="text-text-secondary text-[11px] font-bold uppercase tracking-wider">
+                    <Text className="text-text-secondary text-[11px] font-bold uppercase tracking-wider shrink">
                       Confirm New PIN
                     </Text>
                     {newPin.length >= 4 && confirmPin.length >= 4 && newPin === confirmPin ? (
                       <View className="flex-row items-center">
                         <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                        <Text className="text-emerald-600 text-xs font-bold ml-1">Matches</Text>
+                        <Text className="text-emerald-600 text-xs font-bold ml-1 shrink">Matches</Text>
                       </View>
                     ) : null}
                   </View>
@@ -601,7 +601,7 @@ export default function OtpVerifyScreen() {
                   ) : (
                     <Ionicons name="checkmark-done" size={20} color="#ffffff" style={{ marginRight: 6 }} />
                   )}
-                  <Text className="text-white text-base font-extrabold tracking-wide">
+                  <Text className="text-white text-base font-extrabold tracking-wide shrink text-center">
                     {isResetting ? 'Save New PIN & Log In' : 'Set PIN & Continue'}
                   </Text>
                 </TouchableOpacity>
@@ -609,7 +609,7 @@ export default function OtpVerifyScreen() {
 
               <View className="flex-row items-center justify-center mt-6 gap-1.5">
                 <Ionicons name="lock-closed" size={13} color="#94A3B8" />
-                <Text className="text-center text-slate-400 text-xs font-medium">
+                <Text className="text-center text-slate-400 text-xs font-medium shrink">
                   Your PIN is securely encrypted with bcrypt.
                 </Text>
               </View>
@@ -646,9 +646,11 @@ export default function OtpVerifyScreen() {
               </TouchableOpacity>
 
               {/* Header */}
-              <Text className="text-text-primary text-2xl font-extrabold mb-1 tracking-tight">Verify OTP</Text>
+              <Text className="text-text-primary text-2xl font-extrabold mb-1 tracking-tight">
+                {mode === 'register' ? 'Verify registration OTP' : 'Verify OTP'}
+              </Text>
               <Text className="text-text-secondary text-xs font-semibold mb-8 leading-5">
-                We sent a 6-digit verification code to{' '}
+                {sending ? 'Sending a 6-digit OTP to ' : 'Enter the 6-digit OTP sent to '}
                 <Text className="text-text-primary font-bold">{phone}</Text>
               </Text>
 
@@ -660,16 +662,16 @@ export default function OtpVerifyScreen() {
               ) : (
                 <>
                   {/* OTP Boxes - Centered and cleanly styled with SMS Autofill */}
-                  <View className="flex-row justify-center gap-2 mb-8">
+                  <View className="flex-row justify-center gap-1 mb-8">
                     {otp.map((digit, idx) => (
                       <TextInput
                         key={idx}
                         ref={(r) => { if (r) inputRefs.current[idx] = r; }}
-                        className={`w-12 h-14 rounded-2xl border text-center text-text-primary text-xl font-black bg-background-secondary ${digit ? 'border-primary' : 'border-border-secondary'
+                        className={`rounded-xl border text-center text-text-primary text-xl font-black bg-background-secondary ${digit ? 'border-primary' : 'border-border-secondary'
                           }`}
                         style={{
-                          width: 48,
-                          height: 56,
+                          flex: 1, minWidth: 0, maxWidth: 48, paddingHorizontal: 0,
+                          minHeight: 56,
                           borderColor: digit ? '#3C01A7' : '#CBD5E1',
                           backgroundColor: '#F8FAFC',
                         }}
@@ -698,7 +700,7 @@ export default function OtpVerifyScreen() {
                     {loading ? (
                       <ActivityIndicator color="#ffffff" size="small" style={{ marginRight: 8 }} />
                     ) : null}
-                    <Text className="text-white text-base font-extrabold tracking-wide">
+                    <Text className="text-white text-base font-extrabold tracking-wide shrink text-center">
                       Verify OTP & Continue
                     </Text>
                   </TouchableOpacity>

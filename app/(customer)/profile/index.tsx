@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Linking } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getProfile, updateCustomerProfile, deactivateAccount } from '@/api/profile';
@@ -44,11 +44,18 @@ export default function CustomerProfileScreen() {
   const userProfile = data as any;
 
   // Initialize fields when editing starts
-  const startEditing = () => {
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const startEditing = useCallback(() => {
     setFullName(userProfile?.full_name || user?.full_name || '');
     setEmail(userProfile?.email || (user as any)?.email || '');
     setIsEditing(true);
-  };
+  }, [userProfile, user]);
+
+  useEffect(() => {
+    if (edit !== '1' || isLoading) return;
+    if (!isEditing) startEditing();
+    router.setParams({ edit: '' });
+  }, [edit, isLoading, isEditing, startEditing, router]);
 
   // Update Profile Mutation
   const updateMutation = useMutation({
@@ -87,7 +94,7 @@ export default function CustomerProfileScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Open Web Portal',
-          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => {}),
+          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => Alert.alert('Could not open portal', 'Visit https://voloapp.in/account-deletion in your browser.')),
         },
         { text: 'Delete Account', style: 'destructive', onPress: () => deactivationMutation.mutate() }
       ]
@@ -113,54 +120,35 @@ export default function CustomerProfileScreen() {
   const isProfileIncomplete = !userProfile?.email || !userProfile?.full_name;
 
   return (
-    <SafeAreaView className="flex-1 bg-background-secondary">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-white">
       {isLoading ? (
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="rgb(var(--primary))" />
           <Text className="text-text-secondary text-xs mt-2 font-medium">{t('common.loading')}</Text>
         </View>
       ) : (
-        <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
-          
-          {/* Header Profile Area */}
-          <View className="flex-row justify-between items-start mb-4 mt-2">
-            <View className="space-y-1 flex-1 pr-4">
-              {/* Profile Status Badge */}
-              <View className="flex-row">
-                <Badge
-                  label={isProfileIncomplete ? t('profile.incompleteProfile') : t('profile.verifiedCustomer')}
-                  variant={isProfileIncomplete ? 'error' : 'success'}
-                />
-              </View>
-
-              <Text className="text-text-primary text-2xl font-extrabold tracking-tight leading-snug mt-1.5">
-                {userProfile?.full_name || user?.full_name || 'Volo Customer'}
-              </Text>
-              <Text className="text-text-secondary text-xs font-semibold mt-0.5">
-                {userProfile?.phone || user?.phone || ''}
-              </Text>
-              {!!(userProfile?.email || (user as any)?.email) && (
-                <Text className="text-text-secondary text-xs font-medium mt-0.5">
-                  {userProfile?.email || (user as any)?.email}
-                </Text>
-              )}
-            </View>
-
-            {/* Edit / Complete Profile Action */}
-            <TouchableOpacity
-              onPress={() => isEditing ? setIsEditing(false) : startEditing()}
-              activeOpacity={0.8}
-              className="border border-border-secondary rounded-xl px-3.5 py-2 bg-white active:bg-slate-50 shadow-sm flex-row items-center gap-1.5"
-            >
-              <Ionicons 
-                name={isEditing ? "close-outline" : "pencil-outline"} 
-                size={14} 
-                color="rgb(var(--text-primary))" 
-              />
-              <Text className="text-text-primary text-xs font-extrabold">
+        <ScrollView className="flex-1 bg-[#F6F6F8]" keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+          <View className="flex-row items-center justify-between mb-4 gap-3">
+            <Text className="text-2xl font-bold text-slate-950 shrink">Profile</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => isEditing ? setIsEditing(false) : startEditing()}
+              className="flex-row items-center gap-1.5 py-3 shrink">
+              <Ionicons name={isEditing ? 'close' : 'pencil'} size={16} color="#5416AF" />
+              <Text className="text-sm font-semibold text-[#5416AF] shrink">
                 {isEditing ? t('common.cancel') : (isProfileIncomplete ? t('profile.completeProfile') : t('profile.editProfile'))}
               </Text>
             </TouchableOpacity>
+          </View>
+          <View className="bg-white border border-slate-200 rounded-2xl p-4 mb-5 gap-1">
+            <Badge label={isProfileIncomplete ? t('profile.incompleteProfile') : t('profile.verifiedCustomer')}
+              variant={isProfileIncomplete ? 'error' : 'success'} />
+            <Text className="text-lg font-bold text-slate-950 mt-1">
+              {userProfile?.full_name || user?.full_name || 'Volo Customer'}
+            </Text>
+            <Text className="text-sm text-slate-600">{userProfile?.phone || user?.phone || ''}</Text>
+            {!!(userProfile?.email || (user as any)?.email) && (
+              <Text className="text-sm text-slate-600">{userProfile?.email || (user as any)?.email}</Text>
+            )}
           </View>
 
           {/* Details form when editing */}
@@ -216,118 +204,100 @@ export default function CustomerProfileScreen() {
             </View>
           )}
 
-          {/* Cards Quick Actions Row */}
-          <View className="flex-row gap-3 mb-6 mt-3">
-            {/* Bookings Card */}
-            <TouchableOpacity
-              onPress={() => router.push('/(customer)/bookings')}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="receipt-outline" size={20} color="rgb(var(--primary))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">{t('profile.myBookings')}</Text>
-            </TouchableOpacity>
-
-            {/* Invoices Card */}
-            <TouchableOpacity
-              onPress={() => router.push('/(customer)/profile/invoices')}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="document-text-outline" size={20} color="rgb(var(--primary))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">{t('profile.myInvoices')}</Text>
-            </TouchableOpacity>
-
-            {/* Help & Support Card */}
-            <TouchableOpacity
-              onPress={() => router.push('/(customer)/profile/help-guides' as any)}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="help-buoy-outline" size={20} color="rgb(var(--primary))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">Help & Guides</Text>
-            </TouchableOpacity>
+          <Text className="text-base font-bold text-slate-950 mb-2">Bookings & support</Text>
+          <View className="bg-white rounded-2xl border border-slate-200 px-4 mb-5">
+            {([
+              [t('profile.myBookings'), 'receipt-outline', '/(customer)/bookings'],
+              [t('profile.myInvoices'), 'document-text-outline', '/(customer)/profile/invoices'],
+              ['Help & Guides', 'help-buoy-outline', '/(customer)/profile/help-guides'],
+            ] as const).map(([label, icon, href], index) => (
+              <TouchableOpacity key={href} accessibilityRole="button" onPress={() => router.push(href)}
+                className="flex-row items-center gap-3 py-4"
+                style={{ borderTopWidth: index ? 1 : 0, borderTopColor: '#F1F5F9' }}>
+                <Ionicons name={icon} size={20} color="#5416AF" />
+                <Text className="flex-1 text-slate-900 text-sm font-medium">{label}</Text>
+                <Ionicons name="chevron-forward" size={16} color="#828897" />
+              </TouchableOpacity>
+            ))}
           </View>
-
-          {/* Settings Rows List */}
-          <View className="divide-y divide-border-primary border-t border-b border-border-primary mb-6 bg-white rounded-3xl overflow-hidden px-4 shadow-premium">
-            
+          <Text className="text-base font-bold text-slate-950 mb-2">Account & preferences</Text>
+          <View className="bg-white border border-slate-200 rounded-2xl px-4 mb-5">
             {/* Wallet */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/wallet')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="wallet-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.voloWallet')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="wallet-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">{t('profile.voloWallet')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Addresses */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/profile/addresses')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="map-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.manageAddresses')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="map-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">{t('profile.manageAddresses')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Refer & Earn */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/profile/referrals')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="gift-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Refer & Earn (₹500)</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="gift-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">Refer & Earn (₹500)</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Rewards & Volo Coins */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/profile/rewards')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="gift-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Rewards & Volo Coins</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="gift-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">Rewards & Volo Coins</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* My Reviews */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/profile/reviews')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="star-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">My Reviews & Ratings</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="star-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">My Reviews & Ratings</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Security PIN */}
             <TouchableOpacity
               onPress={() => router.push('/(customer)/profile/security-pin')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="lock-closed-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Security PIN Settings</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="lock-closed-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">Security PIN Settings</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Privacy Policy */}
@@ -338,20 +308,20 @@ export default function CustomerProfileScreen() {
                 })
               }
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="shield-checkmark-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.privacyPolicy')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="shield-checkmark-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-text-primary text-sm font-semibold shrink">{t('profile.privacyPolicy')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Language Picker */}
             <View className="py-4">
               <View className="flex-row items-center mb-3">
-                <Ionicons name="language-outline" size={16} color="rgb(var(--text-secondary))" />
-                <Text className="text-text-primary text-sm font-semibold ml-3">
+                <Ionicons name="language-outline" size={20} color="#444B5B" />
+                <Text className="text-text-primary text-sm font-semibold ml-3 shrink">
                   {t('profile.language')}
                 </Text>
               </View>

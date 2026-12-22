@@ -10,7 +10,7 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   BackHandler,
 } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -23,7 +23,7 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { Ionicons } from '@expo/vector-icons';
 import { normalizeIndianPhoneNumber } from '@/utils/phone';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
 
 // Platform-resilient alert helper
 const showAlert = (title: string, message: string) => {
@@ -89,6 +89,7 @@ const getFriendlyErrorMessage = (err: any): { title: string; message: string } =
 };
 
 export default function LoginScreen() {
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
   const router = useRouter();
   const { setAuth } = useAuthStore();
 
@@ -328,14 +329,18 @@ export default function LoginScreen() {
 
                 <Text style={styles.headingTitle}>Welcome to VOLO</Text>
                 <Text style={styles.headingSubtitle}>
-                  Professional home services at your doorstep
+                  {showPinInput
+                    ? 'Enter your PIN to sign in.'
+                    : mode === 'register'
+                      ? 'Create your account with an SMS OTP.'
+                      : 'Already registered? Enter your mobile number, then your PIN.'}
                 </Text>
               </View>
 
               {/* Role Selector: I WANT TO LOGIN AS */}
               {!showPinInput && (
                 <View style={styles.fieldSection}>
-                  <Text style={styles.fieldLabel}>I WANT TO LOGIN AS</Text>
+                  <Text style={styles.fieldLabel}>{mode === 'register' ? 'REGISTER AS' : 'SIGN IN AS'}</Text>
                   <View style={styles.roleRow}>
                     {/* CUSTOMER Button */}
                     <TouchableOpacity
@@ -437,7 +442,7 @@ export default function LoginScreen() {
                         mode === 'register' ? styles.modeToggleTextActive : styles.modeToggleTextInactive,
                       ]}
                     >
-                      New Registration
+                      Register
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -508,7 +513,7 @@ export default function LoginScreen() {
               <View style={styles.fieldSection}>
                 <View style={styles.labelRow}>
                   <Text style={styles.fieldLabel}>
-                    {mode === 'register' ? 'MOBILE NUMBER (FOR SMS OTP) *' : 'MOBILE NUMBER'}
+                    {mode === 'register' ? 'MOBILE NUMBER *' : 'MOBILE NUMBER'}
                   </Text>
                   {showPinInput && (
                     <TouchableOpacity onPress={resetFlow} activeOpacity={0.8}>
@@ -547,7 +552,7 @@ export default function LoginScreen() {
               {showPinInput && (
                 <View style={styles.fieldSection}>
                   <View style={styles.labelRow}>
-                    <Text style={styles.fieldLabel}>SECURITY PIN</Text>
+                    <Text style={styles.fieldLabel}>ENTER YOUR PIN</Text>
                     <TouchableOpacity onPress={handleForgotPin} activeOpacity={0.8}>
                       <Text style={styles.forgotPinText}>Forgot PIN?</Text>
                     </TouchableOpacity>
@@ -562,7 +567,7 @@ export default function LoginScreen() {
 
                     <TextInput
                       style={styles.phoneTextInput}
-                      placeholder="Enter security PIN"
+                      placeholder="Enter your 4–6 digit PIN"
                       placeholderTextColor="#8E84B0"
                       keyboardType="number-pad"
                       secureTextEntry
@@ -581,6 +586,12 @@ export default function LoginScreen() {
                 </View>
               )}
 
+              {mode === 'register' && (
+                <Text style={styles.otpHint}>
+                  We'll send a 6-digit OTP to verify your mobile number.
+                </Text>
+              )}
+
               {/* Continue Button */}
               <TouchableOpacity
                 onPress={handleActionPress}
@@ -596,10 +607,10 @@ export default function LoginScreen() {
                 ) : null}
                 <Text style={styles.continueButtonText}>
                   {showPinInput
-                    ? 'Submit PIN & Log In'
+                    ? 'Sign in'
                     : mode === 'register'
-                      ? 'Register & Send OTP'
-                      : 'Send Login OTP'}
+                      ? 'Send registration OTP'
+                      : 'Continue'}
                 </Text>
               </TouchableOpacity>
 
@@ -626,7 +637,7 @@ export default function LoginScreen() {
                     {mode === 'login' ? (
                       <>New to VOLO? <Text style={styles.switchModeHighlight}>Create an account</Text></>
                     ) : (
-                      <>Already have an account? <Text style={styles.switchModeHighlight}>Sign in here</Text></>
+                      <>Already registered? <Text style={styles.switchModeHighlight}>Sign in with PIN</Text></>
                     )}
                   </Text>
                 </TouchableOpacity>
@@ -761,7 +772,7 @@ const styles = StyleSheet.create({
   },
   roleButton: {
     flex: 1,
-    height: 52,
+    minHeight: 52,
     borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -784,6 +795,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   roleButtonText: {
+    flexShrink: 1, textAlign: 'center',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -824,7 +836,12 @@ const styles = StyleSheet.create({
   modeToggleInactive: {
     backgroundColor: 'transparent',
   },
+  otpHint: {
+    color: '#525B70', fontSize: 13, lineHeight: 19, marginBottom: 8,
+  },
   modeToggleText: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -855,7 +872,7 @@ const styles = StyleSheet.create({
 
   /* Phone Input */
   inputContainer: {
-    height: 54,
+    minHeight: 54,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#DDD6F3',
@@ -890,7 +907,7 @@ const styles = StyleSheet.create({
   },
   phoneTextInput: {
     flex: 1,
-    height: '100%',
+    minHeight: 52,
     paddingHorizontal: 14,
     fontSize: 15.5,
     fontWeight: '700',
@@ -899,7 +916,7 @@ const styles = StyleSheet.create({
 
   /* Continue Button */
   continueButton: {
-    height: 56,
+    minHeight: 56,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
@@ -918,6 +935,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#A892EB', // Exact pastel purple from your design
   },
   continueButtonText: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: '#FFFFFF',
     fontSize: 16.5,
     fontWeight: '800',

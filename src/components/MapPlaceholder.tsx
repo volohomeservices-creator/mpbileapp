@@ -211,11 +211,11 @@ export function MapPlaceholder({
       <View className="absolute bottom-3 left-3 right-3 bg-slate-950/90 px-3.5 py-2 rounded-2xl border border-slate-800/80 flex-row justify-between items-center z-10 pointer-events-none">
         <View className="flex-row items-center gap-1.5">
           <Ionicons name="location" size={13} color="#A78BFA" />
-          <Text className="text-slate-300 text-[10px] font-semibold">
+          <Text className="text-slate-300 text-[10px] font-semibold shrink">
             {hasValidPartners ? 'Live Partners GPS:' : 'Destination GPS:'}
           </Text>
         </View>
-        <Text className="text-white text-[10px] font-mono font-bold">
+        <Text className="text-white text-[10px] font-mono font-bold shrink">
           {hasValidPartners
             ? `${PartnersLat!.toFixed(5)}, ${PartnersLng!.toFixed(5)}`
             : `${destLat.toFixed(5)}, ${destLng.toFixed(5)}`}

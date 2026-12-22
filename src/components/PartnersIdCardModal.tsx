@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { getPublicMediaUrl } from '@/utils/media';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,14 +9,13 @@ import {
   Platform,
   ToastAndroid,
   Alert,
-  Dimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
 
 interface PartnersIdCardModalProps {
   visible: boolean;
@@ -39,10 +39,18 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
   const [activeSide, setActiveSide] = useState<'front' | 'back'>('front');
   const [copied, setCopied] = useState(false);
 
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      setActiveSide('front');
+      setFailedPhoto(null);
+    }
+  }, [visible]);
+
   if (!visible || !Partners) return null;
 
   const PartnersCode = Partners.worker_id_code || `VT${Partners.id.slice(0, 6).toUpperCase()}`;
-  const photoUri = Partners.photo_url || Partners.selfie_url || Partners.avatar_url || null;
+  const photoUri = getPublicMediaUrl(Partners.photo_url || Partners.avatar_url || null) || Partners.selfie_url;
   const fullName = Partners.full_name || 'Volo Partner';
   const phone = Partners.phone || '';
 
@@ -81,7 +89,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
         className="flex-1 justify-center items-center px-4 py-8"
       >
         {/* Top Header Actions */}
-        <View className="w-full max-w-[340px] flex-row justify-between items-center mb-3">
+        <View className="w-full max-w-[340px] flex-row flex-wrap gap-y-2 justify-between items-center mb-3">
           {/* Side Toggle Tabs */}
           <View className="flex-row bg-[#1E1535] border border-purple-500/30 rounded-full p-1">
             <TouchableOpacity
@@ -146,7 +154,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
           {/* ============================================================= */}
           {activeSide === 'front' ? (
             <View
-              className="w-full max-w-[340px] bg-[#1E1535] border border-purple-500/40 rounded-[28px] overflow-hidden p-6 z-10 shadow-2xl"
+              className="w-full max-w-[340px] bg-[#1E1535] border border-purple-500/40 rounded-[28px] overflow-hidden p-4 z-10 shadow-2xl"
               style={{ minHeight: 480 }}
             >
               {/* Badge Slot Indicator */}
@@ -169,9 +177,12 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
               {/* Photo Avatar */}
               <View className="items-center mt-4">
                 <View className="w-24 h-24 rounded-full border-[3px] border-[#6739BB] p-1 bg-[#0F0A1C] items-center justify-center shadow-xl">
-                  {photoUri ? (
+                  {photoUri && failedPhoto !== photoUri ? (
                     <Image
+                      key={`photo-${photoUri}`}
+                      recyclingKey={photoUri}
                       source={{ uri: photoUri }}
+                      onError={() => setFailedPhoto(photoUri)}
                       style={{ width: '100%', height: '100%', borderRadius: 999 }}
                       contentFit="cover"
                     />
@@ -189,7 +200,6 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
               <View className="items-center mt-3">
                 <Text
                   className="text-lg font-black text-white uppercase tracking-tight text-center"
-                  numberOfLines={1}
                 >
                   Partner {fullName}
                 </Text>
@@ -203,8 +213,8 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
               {/* Credentials Details Box */}
               <View className="bg-[#120B24]/90 border border-white/10 rounded-2xl p-4 mt-5 space-y-2.5">
                 {/* Partner ID Row with Copy Button */}
-                <View className="flex-row justify-between items-center pb-2 border-b border-white/10">
-                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                <View className="flex-row flex-wrap gap-y-2 justify-between items-center pb-2 border-b border-white/10">
+                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider shrink">
                     Partner ID
                   </Text>
                   <TouchableOpacity
@@ -212,7 +222,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
                     activeOpacity={0.7}
                     className="flex-row items-center gap-1.5 bg-purple-950/70 border border-purple-500/40 px-2.5 py-1 rounded-lg"
                   >
-                    <Text className="font-mono text-sm font-black text-white tracking-widest">
+                    <Text className="font-mono text-sm font-black text-white tracking-widest shrink">
                       {PartnersCode}
                     </Text>
                     <Ionicons
@@ -224,23 +234,23 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
                 </View>
 
                 {/* Contact Row */}
-                <View className="flex-row justify-between items-center pb-2 border-b border-white/10">
-                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                <View className="flex-row flex-wrap gap-y-2 justify-between items-center pb-2 border-b border-white/10">
+                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider shrink">
                     Contact
                   </Text>
-                  <Text className="text-xs font-extrabold text-white">
+                  <Text className="text-xs font-extrabold text-white shrink">
                     {phone || 'Registered Phone'}
                   </Text>
                 </View>
 
                 {/* Verification Status */}
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                <View className="flex-row flex-wrap gap-y-2 justify-between items-center">
+                  <Text className="text-[10px] uppercase font-black text-slate-400 tracking-wider shrink">
                     Status
                   </Text>
                   <View className="flex-row items-center gap-1.5">
                     <View className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <Text className="text-[10px] font-black text-emerald-400 uppercase tracking-wider">
+                    <Text className="text-[10px] font-black text-emerald-400 uppercase tracking-wider shrink">
                       VERIFIED PARTNER
                     </Text>
                   </View>
@@ -259,7 +269,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
             /* BACK SIDE */
             /* ============================================================= */
             <View
-              className="w-full max-w-[340px] bg-[#1E1535] border border-purple-500/40 rounded-[28px] overflow-hidden p-6 z-10 shadow-2xl"
+              className="w-full max-w-[340px] bg-[#1E1535] border border-purple-500/40 rounded-[28px] overflow-hidden p-4 z-10 shadow-2xl"
               style={{ minHeight: 480 }}
             >
               {/* Badge Slot Indicator */}
@@ -279,6 +289,8 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
               <View className="items-center my-4">
                 <View className="p-3 bg-white rounded-2xl border-2 border-purple-400/50 shadow-xl items-center justify-center">
                   <Image
+                    key={`qr-${PartnersCode}`}
+                    recyclingKey={qrCodeUrl}
                     source={{ uri: qrCodeUrl }}
                     style={{ width: 140, height: 140 }}
                     contentFit="contain"
@@ -293,21 +305,21 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
               <View className="space-y-1.5 bg-[#120B24]/90 border border-white/10 rounded-xl p-3">
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                  <Text className="text-xs font-bold text-slate-200">
+                  <Text className="text-xs font-bold text-slate-200 shrink">
                     Aadhaar Card Verified
                   </Text>
                 </View>
 
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                  <Text className="text-xs font-bold text-slate-200">
+                  <Text className="text-xs font-bold text-slate-200 shrink">
                     PAN Verification Approved
                   </Text>
                 </View>
 
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                  <Text className="text-xs font-bold text-slate-200">
+                  <Text className="text-xs font-bold text-slate-200 shrink">
                     Trade KYC & Background Audited
                   </Text>
                 </View>
@@ -325,7 +337,7 @@ export function PartnersIdCardModal({ visible, onClose, Partners }: PartnersIdCa
                         key={idx}
                         className="px-2 py-0.5 rounded-md bg-purple-900/40 border border-purple-500/30"
                       >
-                        <Text className="text-[9px] font-bold text-purple-200" numberOfLines={1}>
+                        <Text className="text-[9px] font-bold text-purple-200">
                           {skill}
                         </Text>
                       </View>

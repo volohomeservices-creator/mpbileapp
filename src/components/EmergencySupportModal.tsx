@@ -9,7 +9,6 @@ import {
   Linking,
   Alert,
   StyleSheet,
-  Dimensions,
   Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,7 +17,7 @@ import { useRouter } from 'expo-router';
 import { getFastCurrentLocation } from '@/utils/fastLocation';
 import { triggerSOS } from '@/api/sos';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
 
 interface EmergencySupportModalProps {
   visible: boolean;
@@ -571,7 +570,9 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     width: '100%',
-    maxHeight: SCREEN_HEIGHT * 0.88,
+    maxHeight: '90%',
+    maxWidth: 560,
+    alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 28,
     overflow: 'hidden',

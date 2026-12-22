@@ -143,7 +143,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
           className="flex-1"
         />
 
-        <View className="bg-white rounded-t-[32px] pt-3 pb-8 px-5 max-h-[85%] shadow-2xl border-t border-slate-100">
+        <View className="bg-white rounded-t-[32px] pt-3 pb-8 px-5 max-h-[92%] w-full self-center max-w-[560px] shadow-2xl border-t border-slate-100">
           {/* Top handle pill */}
           <View className="w-12 h-1.5 rounded-full bg-slate-300 self-center mb-4" />
 
@@ -153,7 +153,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
               <Text className="text-xl font-black text-slate-900 tracking-tight">
                 {title}
               </Text>
-              <Text className="text-xs text-slate-500 font-medium mt-0.5" numberOfLines={1}>
+              <Text className="text-xs text-slate-500 font-medium mt-0.5">
                 {subtitle}
               </Text>
             </View>
@@ -214,17 +214,17 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
 
           {/* City Selection List */}
           <View className="flex-row items-center justify-between mb-2 px-1">
-            <Text className="text-[11px] font-black uppercase text-slate-400 tracking-wider">
+            <Text className="text-[11px] font-black uppercase text-slate-400 tracking-wider shrink">
               {searchQuery ? 'Search Results' : 'Supported Cities'}
             </Text>
-            <Text className="text-[11px] font-bold text-slate-400">
+            <Text className="text-[11px] font-bold text-slate-400 shrink">
               {filteredCities.length} Cities
             </Text>
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            className="max-h-[300px]"
+            className="max-h-[300px] shrink"
             keyboardShouldPersistTaps="handled"
           >
             {filteredCities.length > 0 ? (
@@ -244,7 +244,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
                           : 'bg-white border-slate-100 active:bg-slate-50'
                       }`}
                     >
-                      <View className="flex-row items-center gap-3">
+                      <View className="flex-row items-center gap-3 flex-1">
                         <View
                           className={`w-8 h-8 rounded-xl items-center justify-center ${
                             isSelected ? 'bg-purple-600' : 'bg-slate-100'
@@ -256,8 +256,8 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
                             color={isSelected ? '#FFFFFF' : '#64748B'}
                           />
                         </View>
-                        <View>
-                          <View className="flex-row items-center gap-2">
+                        <View className="flex-1">
+                          <View className="flex-row flex-wrap items-center gap-2">
                             <Text
                               className={`text-sm font-black ${
                                 isSelected ? 'text-purple-900' : 'text-slate-800'

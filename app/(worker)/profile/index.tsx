@@ -10,7 +10,7 @@ import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { ProfileUpdateSchema } from '@volo/shared-types';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+
 import { Button } from '@/components/ui/Button';
 import { PartnersIdCardModal } from '@/components/PartnersIdCardModal';
 
@@ -21,6 +21,7 @@ const LANGUAGES = [
 ];
 
 export default function PartnersProfileScreen() {
+
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, logout } = useAuth();
@@ -53,6 +54,7 @@ export default function PartnersProfileScreen() {
   useRefreshOnFocus(refetch);
 
   const userProfile = data as any;
+  const profileName = userProfile?.full_name || user?.full_name || 'Volo Partner';
   const PartnersInfo = data as any;
 
   const startEditing = () => {
@@ -95,7 +97,7 @@ export default function PartnersProfileScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Open Web Portal',
-          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => { }),
+          onPress: () => Linking.openURL('https://voloapp.in/account-deletion').catch(() => Alert.alert('Could not open portal', 'Visit https://voloapp.in/account-deletion in your browser.')),
         },
         { text: 'Delete Account', style: 'destructive', onPress: () => deactivationMutation.mutate() }
       ]
@@ -121,89 +123,56 @@ export default function PartnersProfileScreen() {
   const isProfileIncomplete = !userProfile?.email || !userProfile?.full_name;
 
   return (
-    <SafeAreaView className="flex-1 bg-background-secondary">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-white">
       {isLoading ? (
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="rgb(var(--brand-orange))" />
           <Text className="text-text-secondary text-xs mt-2 font-medium">{t('common.loading')}</Text>
         </View>
       ) : (
-        <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-
-          {/* Header Profile Area */}
-          <View className="flex-row justify-between items-start mb-4 mt-2">
-            <View className="space-y-1 flex-1 pr-4">
-              <View className="flex-row">
-                <Badge
-                  label={PartnersInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedPartner') : t('profile.incompleteProfile')}
-                  variant={PartnersInfo?.kyc_status === 'APPROVED' ? 'success' : 'error'}
-                />
-              </View>
-
-              <Text className="text-text-primary text-2xl font-extrabold tracking-tight leading-snug mt-1.5">
-                {userProfile?.full_name || user?.full_name || 'Volo Partner'}
-              </Text>
-              <Text className="text-text-secondary text-xs font-semibold mt-0.5">
-                {userProfile?.phone || user?.phone || ''}
-              </Text>
-              {!!(userProfile?.email || (user as any)?.email) && (
-                <Text className="text-text-secondary text-xs font-medium mt-0.5">
-                  {userProfile?.email || (user as any)?.email}
-                </Text>
-              )}
-            </View>
-
-            {/* Edit / Complete Profile Action */}
-            <TouchableOpacity
-              onPress={() => isEditing ? setIsEditing(false) : startEditing()}
-              activeOpacity={0.8}
-              className="border border-border-secondary rounded-xl px-3.5 py-2 bg-white active:bg-slate-50 shadow-sm flex-row items-center gap-1.5"
-            >
-              <Ionicons
-                name={isEditing ? "close-outline" : "pencil-outline"}
-                size={14}
-                color="rgb(var(--text-primary))"
-              />
-              <Text className="text-text-primary text-xs font-extrabold">
+        <ScrollView className="flex-1 bg-[#F6F6F8]" keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+          <View className="flex-row items-center justify-between mb-4 gap-3">
+            <Text className="text-2xl font-bold text-slate-950 shrink">Profile</Text>
+            <TouchableOpacity accessibilityRole="button"
+              className="flex-row items-center gap-1.5 py-3 shrink"
+              onPress={() => isEditing ? setIsEditing(false) : startEditing()}>
+              <Ionicons name={isEditing ? 'close' : 'pencil'} size={16} color="#5416AF" />
+              <Text className="text-sm font-semibold text-[#5416AF] shrink">
                 {isEditing ? t('common.cancel') : (isProfileIncomplete ? t('profile.completeProfile') : t('profile.editProfile'))}
               </Text>
             </TouchableOpacity>
           </View>
 
-          {/* Official Digital ID Card Banner */}
-          <TouchableOpacity
-            onPress={() => setIdCardVisible(true)}
-            activeOpacity={0.85}
-            className="mb-4 rounded-2xl p-4 shadow-md flex-row items-center justify-between"
-            style={{ backgroundColor: '#1E1535' }}
-          >
-            <View className="flex-row items-center gap-3 flex-1 pr-2">
-              <View className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/40 items-center justify-center">
-                <Ionicons name="card" size={20} color="#C084FC" />
+          <View className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-4">
+            <View className="p-4 flex-row items-center gap-3">
+              <View className="w-14 h-14 rounded-full bg-[#F1EBFF] items-center justify-center">
+                <Text className="text-xl text-[#5416AF] font-bold">{profileName.trim().charAt(0).toUpperCase()}</Text>
               </View>
-              <View className="flex-1">
-                <View className="flex-row items-center gap-1.5 flex-wrap">
-                  <Text className="text-white text-xs font-black uppercase tracking-wider">
-                    Digital ID Card
+              <View className="flex-1 gap-1">
+                <Text className="text-lg font-bold text-slate-950">{profileName}</Text>
+                <Text className="text-sm text-slate-600">{userProfile?.phone || user?.phone || ''}</Text>
+                {!!(userProfile?.email || (user as any)?.email) && (
+                  <Text className="text-xs text-slate-600" style={{ flexShrink: 1 }}>
+                    {userProfile?.email || (user as any)?.email}
                   </Text>
-                  {!!PartnersInfo?.worker_id_code && (
-                    <View className="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/30">
-                      <Text className="text-[10px] font-mono font-bold text-purple-300">
-                        {PartnersInfo.worker_id_code}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <Text className="text-slate-300 text-[11px] font-medium mt-0.5" numberOfLines={1}>
-                  Official credentials & verification QR
+                )}
+                <Text className={PartnersInfo?.kyc_status === 'APPROVED' ? 'text-xs text-emerald-700 font-semibold' : 'text-xs text-amber-800 font-semibold'}>
+                  {PartnersInfo?.kyc_status === 'APPROVED' ? t('profile.verifiedPartner') : t('profile.incompleteProfile')}
                 </Text>
               </View>
             </View>
-            <View className="px-3 py-1.5 rounded-xl bg-[#3C01A7] active:bg-purple-700 flex-row items-center gap-1">
-              <Text className="text-white text-[11px] font-black uppercase">View</Text>
-              <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />
-            </View>
-          </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setIdCardVisible(true)}
+              className="bg-[#F4F0FF] px-4 py-3 flex-row items-center gap-3">
+              <Ionicons name="id-card-outline" size={23} color="#5416AF" />
+              <View className="flex-1">
+                <Text className="font-semibold text-sm text-[#381479]">Digital ID card</Text>
+                {!!PartnersInfo?.worker_id_code && <Text className="text-xs text-[#644896] mt-0.5">{PartnersInfo.worker_id_code}</Text>}
+              </View>
+              <Ionicons name="qr-code-outline" size={19} color="#5416AF" />
+              <Ionicons name="chevron-forward" size={16} color="#5416AF" />
+            </TouchableOpacity>
+          </View>
 
           {/* Details editing */}
           {isEditing && (
@@ -258,138 +227,99 @@ export default function PartnersProfileScreen() {
             </View>
           )}
 
-          {/* Cards Quick Actions Row */}
-          <View className="flex-row gap-3 mb-6 mt-3">
-            {/* Shifts Card */}
-            <TouchableOpacity
-              onPress={() => router.push('/(worker)/home')}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="speedometer-outline" size={20} color="rgb(var(--brand-orange))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">{t('profile.myShifts')}</Text>
-            </TouchableOpacity>
-
-            {/* settlements Card */}
-            <TouchableOpacity
-              onPress={() => router.push('/(worker)/settlements')}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="card-outline" size={20} color="rgb(var(--brand-orange))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">{t('profile.myPayouts')}</Text>
-            </TouchableOpacity>
-
-            {/* Help & Support Card */}
-            <TouchableOpacity
-              onPress={() => showAlert(t('profile.helpSupport'), 'Reach out to Volo partner helpdesk at partner@volo.app or call 1800-VOLO-PARTNER.')}
-              activeOpacity={0.9}
-              className="flex-1 bg-white border border-border-primary rounded-2xl p-3.5 justify-between min-h-[96px] shadow-premium active:bg-slate-50"
-            >
-              <Ionicons name="headset-outline" size={20} color="rgb(var(--brand-orange))" />
-              <Text className="text-text-primary text-xs font-extrabold mt-2 leading-tight">{t('profile.helpSupport')}</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Settings Rows List */}
-          <View className="divide-y divide-border-primary border-t border-b border-border-primary mb-6 bg-white rounded-3xl overflow-hidden px-4 shadow-premium">
-
-            {/* Partner Digital ID Card */}
-            <TouchableOpacity
-              onPress={() => setIdCardVisible(true)}
-              activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
-            >
-              <View className="flex-row items-center">
-                <Ionicons name="card-outline" size={16} color="#7C3AED" className="mr-3" />
-                <View>
-                  <Text className="text-text-primary text-sm font-semibold">Digital ID Card</Text>
-                  {!!PartnersInfo?.worker_id_code && (
-                    <Text className="text-purple-700 text-[10px] font-mono font-bold mt-0.5">
-                      ID: {PartnersInfo.worker_id_code}
-                    </Text>
-                  )}
-                </View>
+          <Text className="text-base font-bold text-slate-950 mt-1 mb-2">Work & earnings</Text>
+          <View className="bg-white border border-slate-200 rounded-2xl px-4 mb-5">
+            <TouchableOpacity onPress={() => router.push('/(worker)/profile/availability')}
+              className="py-4 flex-row justify-between items-center border-b border-slate-100">
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="calendar-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.myShifts')}</Text>
               </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
-                  <Text className="text-[10px] font-bold text-emerald-700 uppercase">Verified</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
-              </View>
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
-
             {/* Settlements & Payouts */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/settlements')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="cash-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.settlementsPayouts')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="cash-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.settlementsPayouts')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Wallet & Earnings */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/wallet')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="wallet-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.earningsWallet')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="wallet-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.earningsWallet')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Refer a Partner */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/profile/referrals')}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="gift-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Refer a Partner (₹500)</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="gift-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">Refer a Partner (₹500)</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* KYC status details */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/kyc' as any)}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="shield-checkmark-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.kycVerificationStatus')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="shield-checkmark-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.kycVerificationStatus')}</Text>
               </View>
               <View className="flex-row items-center gap-1.5">
                 <Text
-                  className={`text-[11px] font-bold uppercase ${userProfile?.kyc_status === 'APPROVED' ? 'text-emerald-600' : 'text-amber-600'
+                  className={`text-[11px] font-bold uppercase ${PartnersInfo?.kyc_status === 'APPROVED' ? 'text-emerald-600' : 'text-amber-600'
                     }`}
                 >
-                  {userProfile?.kyc_status || 'PENDING'}
+                  {PartnersInfo?.kyc_status || 'PENDING'}
                 </Text>
-                <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+                <Ionicons name="chevron-forward" size={16} color="#828897" />
               </View>
             </TouchableOpacity>
 
+          </View>
+          <Text className="text-base font-bold text-slate-950 mb-2">Support & preferences</Text>
+          <View className="bg-white border border-slate-200 rounded-2xl px-4 mb-5">
+            <TouchableOpacity
+              onPress={() => showAlert(t('profile.helpSupport'), 'Reach out to Volo partner helpdesk at partner@volo.app or call 1800-VOLO-PARTNER.')}
+              className="py-4 flex-row justify-between items-center border-b border-slate-100">
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="headset-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.helpSupport')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
+            </TouchableOpacity>
             {/* Help & Partner Guides */}
             <TouchableOpacity
               onPress={() => router.push('/(worker)/profile/help-guides' as any)}
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="help-buoy-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">Help & Partner Guides</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="help-buoy-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">Help & Partner Guides</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Privacy Policy */}
@@ -400,20 +330,20 @@ export default function PartnersProfileScreen() {
                 })
               }
               activeOpacity={0.8}
-              className="py-4 flex-row justify-between items-center"
+              className="py-4 flex-row justify-between items-center border-b border-slate-100"
             >
-              <View className="flex-row items-center">
-                <Ionicons name="document-lock-outline" size={16} color="rgb(var(--text-secondary))" className="mr-3" />
-                <Text className="text-text-primary text-sm font-semibold">{t('profile.privacyPolicy')}</Text>
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name="document-lock-outline" size={20} color="#444B5B" className="mr-3" />
+                <Text className="text-slate-900 text-sm font-medium shrink">{t('profile.privacyPolicy')}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="rgb(var(--text-muted))" />
+              <Ionicons name="chevron-forward" size={16} color="#828897" />
             </TouchableOpacity>
 
             {/* Language Picker */}
             <View className="py-4">
               <View className="flex-row items-center mb-3">
-                <Ionicons name="language-outline" size={16} color="rgb(var(--text-secondary))" />
-                <Text className="text-text-primary text-sm font-semibold ml-3">
+                <Ionicons name="language-outline" size={20} color="#444B5B" />
+                <Text className="text-slate-900 text-sm font-medium ml-3 shrink">
                   {t('profile.language')}
                 </Text>
               </View>
@@ -470,25 +400,6 @@ export default function PartnersProfileScreen() {
             </Text>
           </TouchableOpacity>
 
-          {/* Refer & earn banner */}
-          <TouchableOpacity
-            onPress={() => router.push('/(worker)/profile/referrals')}
-            activeOpacity={0.9}
-            className="mb-4"
-          >
-            <Card variant="brand-orange" className="p-5 flex-row justify-between items-center relative overflow-hidden bg-brand-orange/5">
-              <View className="flex-1 pr-6">
-                <Text className="text-text-primary text-sm font-extrabold">Refer a Fellow Partner</Text>
-                <Text className="text-text-secondary text-[10px] font-bold mt-1 leading-snug">
-                  Invite other professionals to join the Volo Partner fleet and earn bonus rewards.
-                </Text>
-              </View>
-              <View className="w-10 h-10 bg-brand-orange/10 rounded-xl items-center justify-center">
-                <Ionicons name="gift-outline" size={20} color="rgb(var(--brand-orange))" />
-              </View>
-            </Card>
-          </TouchableOpacity>
-
         </ScrollView>
       )}
 
@@ -496,7 +407,7 @@ export default function PartnersProfileScreen() {
       <PartnersIdCardModal
         visible={idCardVisible}
         onClose={() => setIdCardVisible(false)}
-        Partners={PartnersInfo}
+        Partners={PartnersInfo ? { ...PartnersInfo, id: user?.id || '', avatar_url: PartnersInfo.avatar_url || (user as any)?.avatar_url } : null}
       />
     </SafeAreaView>
   );

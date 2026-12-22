@@ -1,3 +1,6 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
+import { displayPartnerJobAlert } from '@/features/notifications/PartnerJobAlertModal';
+import { alarmExpiry, stopJobAlarm } from '@/features/notifications/jobAlarm';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -9,15 +12,15 @@ import {
   Switch,
   Platform,
   Linking,
-  Dimensions,
   StyleSheet,
+  AppState,
   BackHandler,
   ToastAndroid,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useIsFocused } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -50,7 +53,7 @@ import { PersistentGuidanceBanner } from '@/components/guidance/PersistentGuidan
 import { WelcomeOrientationModal } from '@/components/guidance/WelcomeOrientationModal';
 import { InteractiveFeatureTour } from '@/components/guidance/InteractiveFeatureTour';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
 
 // Platform-resilient showAlert helper
 const showAlert = (title: string, message: string) => {
@@ -104,6 +107,8 @@ const OfferTimer = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =
 };
 
 export default function PartnersHomeScreen() {
+  const layout = useResponsiveLayout();
+  const screenFocused = useIsFocused();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -167,6 +172,7 @@ export default function PartnersHomeScreen() {
   } = useQuery({
     queryKey: ['Partners-dashboard', user?.id],
     queryFn: getPartnersDashboard,
+    staleTime: 5000,
     enabled: !!user?.id,
     refetchInterval: (query) => {
       // Auto-poll every 10s if KYC is pending so approval syncs immediately without app reload
@@ -183,7 +189,7 @@ export default function PartnersHomeScreen() {
     queryKey: ['Partners-available-jobs', user?.id],
     queryFn: () => getAvailableJobs('available'),
     enabled: isOnline && !!user?.id,
-    refetchInterval: 15000,
+    refetchInterval: 5000,
     refetchIntervalInBackground: false,
   });
 
@@ -195,7 +201,7 @@ export default function PartnersHomeScreen() {
     queryKey: ['Partners-active-job', user?.id],
     queryFn: getCurrentJob,
     enabled: !!user?.id,
-    refetchInterval: 12000,
+    refetchInterval: screenFocused ? 6000 : false,
     refetchIntervalInBackground: false,
   });
 
@@ -206,13 +212,15 @@ export default function PartnersHomeScreen() {
     queryKey: ['Partners-manual-offers', user?.id],
     queryFn: getManualOffers,
     enabled: isOnline && !!user?.id,
-    refetchInterval: 10000,
+    refetchInterval: 5000,
   });
 
   const manualDecision = useMutation({
     mutationFn: ({ id, accept }: { id: string; accept: boolean }) =>
       accept ? acceptManualOffer(id) : rejectManualOffer(id),
-    onSuccess: async (_, { accept }) => {
+    onSuccess: async (_, { id, accept }) => {
+      const offer = manualOffersData?.offers.find(item => item.id === id);
+      if (offer) stopJobAlarm(offer.bookingId);
       await Promise.all([refetchManual(), refetchActive(), refetchDash(), refetchJobs()]);
       if (accept) showAlert('Offer accepted', 'View the booking in your jobs.');
     },
@@ -228,14 +236,15 @@ export default function PartnersHomeScreen() {
     queryKey: ['Partners-active-banners'],
     queryFn: getPartnersBanners,
     initialData: getInitialCachedPartnersBanners,
-    staleTime: 5 * 60 * 1000,
+    initialDataUpdatedAt: 0,
+    staleTime: 60_000,
     gcTime: 10 * 60 * 1000,
   });
 
   // Focus refetches
-  useRefreshOnFocus(refetchDash);
+  useRefreshOnFocus(refetchDash, 5000);
   useRefreshOnFocus(refetchJobs);
-  useRefreshOnFocus(refetchActive);
+  useRefreshOnFocus(refetchActive, 5000);
   useRefreshOnFocus(refetchManual);
 
   const isPartnersHeroPlacement = (p?: string) =>
@@ -327,18 +336,27 @@ export default function PartnersHomeScreen() {
 
   const lastJobIdsRef = useRef<string[]>([]);
   useEffect(() => {
-    if (availableJobs.length > 0) {
-      const currentIds = availableJobs.map((j: any) => j.id);
-      const hasNewJob = currentIds.some((id: string) => !lastJobIdsRef.current.includes(id));
-      if (hasNewJob && lastJobIdsRef.current.length > 0) {
-        playNotificationSound();
-        showAlert('New Job Request!', 'A new customer booking is available nearby.');
-      }
-      lastJobIdsRef.current = currentIds;
+    if (!availableData || !isOnline) return;
+    const previous = lastJobIdsRef.current;
+    const ids = availableJobs.map((job: any) => job.id);
+    lastJobIdsRef.current = ids;
+    for (const id of previous) if (!ids.includes(id)) stopJobAlarm(id);
+    const job = availableJobs.find(item => !previous.includes(item.id)) as
+      (typeof availableJobs[number] & { expiresAt?: string; service_name?: string; locality?: string }) | undefined;
+    if (!job) return;
+    if (Platform.OS === 'web') {
+      playNotificationSound();
+      showAlert('New Job Request!', 'A new customer booking is available nearby.');
     } else {
-      lastJobIdsRef.current = [];
+      displayPartnerJobAlert({
+        bookingId: job.id,
+        expiresAt: alarmExpiry(job.expiresAt, Date.parse(job.created_at) || Date.now()),
+        title: job.service_name || 'New Job Request!',
+        body: job.locality || 'A new customer booking is available nearby.',
+        onAcceptOrView: () => router.push(`/(worker)/jobs/${job.id}`),
+      });
     }
-  }, [availableJobs]);
+  }, [availableJobs, availableData, isOnline]);
 
   const [lastGpsAck, setLastGpsAck] = useState(0);
   const gpsSynced = lastGpsAck > Date.now() - 300000;
@@ -350,63 +368,54 @@ export default function PartnersHomeScreen() {
     let isCancelled = false;
     let lastUpdateEpoch = 0;
 
+    let latestCapture = 0;
+    let permissionGranted = false;
+    const upload = (loc: Location.LocationObject, force = false) => {
+      if (isCancelled || loc.timestamp <= latestCapture) return;
+      setCurrentCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude });
+      if (!force && Date.now() - lastUpdateEpoch < 20000) return;
+      latestCapture = loc.timestamp;
+      lastUpdateEpoch = Date.now();
+      pushPartnersLocation({
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude,
+        accuracy: loc.coords.accuracy ?? undefined,
+        speed: loc.coords.speed ?? undefined,
+        heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
+        capturedAt: loc.timestamp,
+        deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+      }).then(result => {
+        if (!isCancelled && result.success) setLastGpsAck(prev => Math.max(prev, loc.timestamp));
+      }).catch(console.error);
+    };
+
+    const refreshPosition = () => {
+      if (!permissionGranted || isCancelled) return;
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+        .then(pos => upload(pos, true))
+        .catch(err => console.warn('GPS refresh failed', err));
+    };
+
     const startTracking = async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted' || isCancelled) return;
-
-        // Immediate position fetch for coordinates
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-          .then((pos) => {
-            if (!isCancelled && pos?.coords) {
-              setCurrentCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-            }
-          })
-          .catch(() => { });
-
-        if (watchSubscriptionRef.current) {
-          watchSubscriptionRef.current.remove();
-          watchSubscriptionRef.current = null;
-        }
-
+        permissionGranted = true;
+        refreshPosition();
         const sub = await Location.watchPositionAsync(
-          {
-            accuracy: Location.Accuracy.High,
-            distanceInterval: 0,
-            timeInterval: 30000,
-          },
-          (loc: Location.LocationObject) => {
-            if (isCancelled) return;
-            setCurrentCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude });
-
-            const now = Date.now();
-            if (now - lastUpdateEpoch >= 20000) {
-              lastUpdateEpoch = now;
-              pushPartnersLocation({
-                latitude: loc.coords.latitude,
-                longitude: loc.coords.longitude,
-                accuracy: loc.coords.accuracy ?? undefined,
-                speed: loc.coords.speed ?? undefined,
-                heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
-                capturedAt: loc.timestamp,
-                deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
-              }).then(result => {
-                if (!isCancelled && result.success) setLastGpsAck(loc.timestamp);
-              }).catch(console.error);
-            }
-          }
+          { accuracy: Location.Accuracy.High, distanceInterval: 0, timeInterval: 30000 },
+          loc => upload(loc)
         );
-
-        if (isCancelled) {
-          sub.remove();
-        } else {
-          watchSubscriptionRef.current = sub;
-        }
+        if (isCancelled) sub.remove();
+        else watchSubscriptionRef.current = sub;
       } catch (err) {
         console.warn('Location tracker error:', err);
       }
     };
 
+    const resume = isOnline ? AppState.addEventListener('change', state => {
+      if (state === 'active') refreshPosition();
+    }) : undefined;
     if (isOnline) {
       startTracking();
     } else {
@@ -416,6 +425,7 @@ export default function PartnersHomeScreen() {
 
     return () => {
       isCancelled = true;
+      resume?.remove();
       if (watchSubscriptionRef.current) {
         watchSubscriptionRef.current.remove();
         watchSubscriptionRef.current = null;
@@ -562,7 +572,7 @@ export default function PartnersHomeScreen() {
   const isDashboardForCurrentUser = (dashboardData as any)?.user?.id === user?.id || (dashboardData as any)?.worker?.id === user?.id;
   const PartnersFullName = user?.full_name || (isDashboardForCurrentUser ? (dashboardData as any)?.worker?.full_name : null) || 'Partner';
   const cleanFullName = PartnersFullName.replace(/^partner\s+/i, '').trim();
-  const displayPartnersName = cleanFullName ? `Partner ${cleanFullName}` : 'Partner';
+  const displayPartnersName = cleanFullName || 'Partner';
   const PartnersInitial = (cleanFullName || PartnersFullName).charAt(0).toUpperCase() || 'C';
 
   // Real profile avatar URL from Supabase storage
@@ -576,11 +586,11 @@ export default function PartnersHomeScreen() {
   const activeEtaMins = activeDistKm ? Math.max(2, Math.round(Number(activeDistKm) * 3.5)) : null;
 
   return (
-    <SafeAreaView style={{ backgroundColor: '#FFFFFF' }} className="flex-1" edges={['top']}>
+    <SafeAreaView style={{ backgroundColor: '#FFFFFF' }} className="flex-1" edges={['top', 'left', 'right']}>
       {/* ========================================================================= */}
       {/* CRISP WHITE TOP NAVIGATION BAR (Matching Customer App) */}
       {/* ========================================================================= */}
-      <View className="px-4 py-2 bg-white border-b border-slate-100 flex-row items-center justify-between z-30">
+      <View className="px-4 py-2 bg-white border-b border-slate-100 flex-row flex-wrap gap-y-2 items-center justify-between z-30">
         {/* Left: Brand Logo Image (assets/volo logo 2.png) */}
         <TouchableOpacity
           onPress={() => router.push('/(worker)/home')}
@@ -589,32 +599,20 @@ export default function PartnersHomeScreen() {
         >
           <Image
             source={require('../../assets/volo logo 2.png')}
-            style={{ width: 92, height: 30 }}
+            style={{ width: layout.narrow ? 72 : 88, height: 30 }}
             contentFit="contain"
             contentPosition="left center"
           />
         </TouchableOpacity>
 
-        {/* Center: Location Selector Pill */}
-        <TouchableOpacity
-          onPress={() => setLocationModalVisible(true)}
-          activeOpacity={0.7}
-          className="flex-row items-center bg-slate-100 border border-slate-200/80 px-3 py-1.5 rounded-full active:bg-slate-200"
-        >
-          <Ionicons name="location-sharp" size={13} color="#7C3AED" style={{ marginRight: 3 }} />
-          <Text className="text-slate-800 text-xs font-bold mr-1 max-w-[105px]" numberOfLines={1}>
-            {serviceCity}
-          </Text>
-          <Ionicons name="chevron-down" size={11} color="#64748B" />
-        </TouchableOpacity>
 
         {/* Right: Actions (Emergency SOS, Notification Bell & Profile Avatar) */}
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-1.5">
           {/* Emergency SOS Button */}
           <TouchableOpacity
             onPress={() => setEmergencyModalVisible(true)}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-rose-50 border border-rose-200 items-center justify-center relative active:bg-rose-100"
+            className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 items-center justify-center relative active:bg-rose-100"
           >
             <MaterialCommunityIcons name="shield-alert" size={17} color="#E11D48" />
             <View className="w-2 h-2 rounded-full bg-[#EF4444] absolute top-1 right-1 border border-white" />
@@ -624,7 +622,7 @@ export default function PartnersHomeScreen() {
           <TouchableOpacity
             onPress={() => setIdCardVisible(true)}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-purple-50 border border-purple-200 items-center justify-center relative active:bg-purple-100"
+            className="w-10 h-10 rounded-full bg-purple-50 border border-purple-200 items-center justify-center relative active:bg-purple-100"
           >
             <Ionicons name="card" size={17} color="#7C3AED" />
           </TouchableOpacity>
@@ -633,7 +631,7 @@ export default function PartnersHomeScreen() {
           <TouchableOpacity
             onPress={() => router.push('/(worker)/notifications')}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
+            className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
           >
             <Ionicons name="notifications-outline" size={18} color="#1E293B" />
             <View className="w-2.5 h-2.5 rounded-full bg-[#EF4444] absolute top-1.5 right-1.5 border-2 border-white" />
@@ -643,7 +641,7 @@ export default function PartnersHomeScreen() {
           <TouchableOpacity
             onPress={() => router.push('/(worker)/profile')}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full overflow-hidden bg-purple-600 border border-purple-200 items-center justify-center active:opacity-90 shadow-sm"
+            className="w-10 h-10 rounded-full overflow-hidden bg-purple-600 border border-purple-200 items-center justify-center active:opacity-90 shadow-sm"
           >
             {avatarUrl ? (
               <Image
@@ -664,8 +662,8 @@ export default function PartnersHomeScreen() {
         <PartnersHomeSkeleton />
       ) : (
         <ScrollView
-          className="flex-1 bg-[#F8F7FC]"
-          contentContainerStyle={{ paddingBottom: 130 }}
+          className="flex-1 bg-[#F6F6F8]"
+          contentContainerStyle={{ paddingBottom: 20, width: '100%', maxWidth: 620, alignSelf: 'center' }}
           showsVerticalScrollIndicator={false}
         >
           {/* In-App Partner Profile Guidance Banner (Auto-dismisses when 100% complete) */}
@@ -676,62 +674,32 @@ export default function PartnersHomeScreen() {
           {/* ========================================================================= */}
           {/* GREETING & DUTY STATUS CARD */}
           {/* ========================================================================= */}
-          <View className="mx-4 mt-3 mb-3 bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex-row items-center justify-between">
-            {/* Left: Greeting & Partner Name */}
-            <View className="flex-1 mr-2.5">
-              <View className="flex-row items-center gap-1.5 mb-0.5">
-                <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
-                  {getGreeting()}
-                </Text>
-                <View className="w-1 h-1 rounded-full bg-slate-300" />
-                <Text className="text-purple-600 text-[10px] font-extrabold uppercase tracking-wide">
-                  Volo Partner
-                </Text>
+          <View className="px-4 pt-4 pb-3 gap-3">
+            <View className={layout.narrow ? 'gap-1' : 'flex-row items-center justify-between gap-3'}>
+              <View style={{ flex: layout.narrow ? undefined : 1 }}>
+                <Text className="text-sm text-slate-500">{getGreeting()}</Text>
+                <Text className="text-xl font-bold text-slate-950 mt-0.5">{displayPartnersName}</Text>
               </View>
-              <Text
-                className="text-slate-900 text-lg font-black tracking-tight leading-snug"
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {displayPartnersName}
-              </Text>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setLocationModalVisible(true)}
+                className="flex-row items-center gap-1 py-2" style={{ maxWidth: layout.narrow ? '100%' : '44%' }}>
+                <Ionicons name="location-outline" size={16} color="#5416AF" />
+                <Text className="text-sm font-semibold text-slate-800 shrink">{serviceCity}</Text>
+                <Ionicons name="chevron-down" size={13} color="#64748B" />
+              </TouchableOpacity>
             </View>
-
-            {/* Right: Modern Duty Status Switch Capsule */}
-            <View
-              className={`shrink-0 flex-row items-center gap-2 px-2.5 py-1.5 rounded-2xl border ${isOnline
-                ? 'bg-emerald-50/90 border-emerald-200'
-                : 'bg-slate-100/90 border-slate-200'
-                }`}
-            >
-              <View className="items-start">
-                <View className="flex-row items-center gap-1.5">
-                  <View
-                    className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`}
-                  />
-                  <Text
-                    className={`text-xs font-black ${isOnline ? 'text-emerald-800' : 'text-slate-700'}`}
-                  >
-                    {isOnline ? 'Available' : 'Offline'}
-                  </Text>
-                </View>
-                <Text
-                  className={`text-[9px] font-bold mt-0.5 ${isOnline ? 'text-emerald-600' : 'text-slate-400'}`}
-                >
-                  {isOnline ? 'Ready for jobs' : 'Not receiving'}
+            <View className="flex-row items-center gap-3 bg-white border border-slate-200 px-4 py-3 rounded-2xl">
+              <View className={isOnline ? 'w-2.5 h-2.5 rounded-full bg-emerald-600' : 'w-2.5 h-2.5 rounded-full bg-slate-400'} />
+              <View className="flex-1 gap-0.5">
+                <Text className="text-sm font-semibold text-slate-900">
+                  {isOnline ? 'Available for jobs' : 'Offline'}
+                </Text>
+                <Text className="text-xs text-slate-600">
+                  {!isOnline ? 'Go online to receive jobs' : gpsSynced ? 'Location synced' : 'Waiting for GPS sync'}
                 </Text>
               </View>
-
-              <Switch
-                value={isOnline}
-                onValueChange={toggleOnline}
-                disabled={toggleStatusMutation.isPending}
-                trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                thumbColor="#FFFFFF"
-                ios_backgroundColor="#CBD5E1"
-                style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
-              />
+              <Switch accessibilityLabel="Available for jobs" value={isOnline} onValueChange={toggleOnline}
+                disabled={toggleStatusMutation.isPending} trackColor={{ false: '#CBD5E1', true: '#059669' }}
+                thumbColor="#FFFFFF" ios_backgroundColor="#CBD5E1" />
             </View>
           </View>
 
@@ -800,7 +768,7 @@ export default function PartnersHomeScreen() {
                 <View className="relative z-10 max-w-[85%]">
                   <View className="bg-amber-400/20 border border-amber-300/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1">
                     <Ionicons name="star" size={10} color="#FBBF24" />
-                    <Text className="text-amber-200 text-[9px] font-black uppercase tracking-wider">
+                    <Text className="text-amber-200 text-[9px] font-black uppercase tracking-wider shrink">
                       {PartnersHeroBanner.discount_label || 'PARTNER UPDATE'}
                     </Text>
                   </View>
@@ -814,7 +782,7 @@ export default function PartnersHomeScreen() {
                   ) : null}
                   {PartnersHeroBanner.button_text ? (
                     <View className="bg-emerald-500 px-3.5 py-1.5 rounded-full self-start flex-row items-center gap-1 mt-2.5 shadow-xs">
-                      <Text className="text-slate-950 text-xs font-black">
+                      <Text className="text-slate-950 text-xs font-black shrink">
                         {PartnersHeroBanner.button_text}
                       </Text>
                       <Ionicons name="arrow-forward" size={12} color="#022c22" />
@@ -828,89 +796,36 @@ export default function PartnersHomeScreen() {
           {/* ========================================================================= */}
           {/* MAIN DASHBOARD CONTENT */}
           {/* ========================================================================= */}
-          <View className="px-4 pt-4">
-
-            {/* TODAY'S EARNINGS CARD */}
-            <View className="bg-[#18073E] rounded-[24px] p-5 border border-purple-800/40 shadow-xl mb-4 relative overflow-hidden">
-              <LinearGradient
-                colors={['#18073E', '#2A0C6B']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-              />
-
-              {/* Card Header */}
-              <View className="flex-row items-center justify-between mb-2 z-10">
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/wallet')}
-                  activeOpacity={0.8}
-                  className="flex-row items-center gap-1"
-                >
-                  <Text className="text-white/80 text-xs font-bold">Today's Earnings</Text>
-                  <Ionicons name="chevron-forward" size={13} color="rgba(255,255,255,0.7)" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/wallet')}
-                  activeOpacity={0.8}
-                  className="bg-white/10 px-3 py-1 rounded-full border border-white/15 flex-row items-center gap-1 active:bg-white/20"
-                >
-                  <Text className="text-white text-[11px] font-bold">View Earnings</Text>
-                  <Ionicons name="chevron-forward" size={10} color="#FFFFFF" />
-                </TouchableOpacity>
-              </View>
-
-              {/* Main Metric & Split */}
-              <View className="flex-row items-center justify-between z-10 mt-1">
-                {/* Real Earnings Amount */}
-                <View>
-                  <Text className="text-white text-3xl font-black tracking-tight">
-                    {formatCurrency(stats.today_earnings ?? 0)}
-                  </Text>
-                  <View className="flex-row items-center gap-1 mt-1">
-                    <Ionicons name="flash" size={12} color="#10B981" />
-                    <Text className="text-emerald-400 text-xs font-bold">Duty Payout</Text>
-                    <Text className="text-white/60 text-xs font-medium">• Live today</Text>
+          <View className="px-4">
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(worker)/wallet')}
+              activeOpacity={0.85} className="bg-white rounded-2xl border border-slate-200 mb-5 overflow-hidden">
+              <LinearGradient colors={['#251343', '#482080']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                style={{ paddingHorizontal: 18, paddingVertical: 16 }}>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-white/90 text-sm font-medium shrink">Today's earnings</Text>
+                  <View className="flex-row items-center gap-1">
+                    <Text className="text-white text-xs font-semibold">Wallet</Text>
+                    <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
                   </View>
                 </View>
-
-                {/* Three Metric Dividers with Real Counts */}
-                <View className="flex-row items-center gap-4 border-l border-white/15 pl-4">
-                  {/* Total */}
-                  <View className="items-center">
-                    <View className="flex-row items-center gap-1">
-                      <Ionicons name="briefcase-outline" size={12} color="rgba(255,255,255,0.7)" />
-                      <Text className="text-white text-base font-black">
-                        {dashboardData?.todayJobsCount ?? stats.completed_today ?? 0}
-                      </Text>
-                    </View>
-                    <Text className="text-white/60 text-[9px] font-bold mt-0.5">Total Jobs</Text>
+                <Text className="text-white text-3xl font-bold mt-1" adjustsFontSizeToFit numberOfLines={1}>
+                  {formatCurrency(stats.today_earnings ?? 0)}
+                </Text>
+              </LinearGradient>
+              <View className={layout.stack ? 'px-4 py-2' : 'flex-row py-4'}>
+                {[
+                  { label: 'Total jobs', count: dashboardData?.todayJobsCount ?? stats.completed_today ?? 0 },
+                  { label: 'Completed', count: stats.completed_today ?? 0 },
+                  { label: 'In progress', count: activeJob ? 1 : (dashboardData?.pendingJobsCount ?? 0) },
+                ].map(({ label, count }, index) => (
+                  <View key={label} className={layout.stack ? 'flex-row-reverse justify-between items-center py-1' : 'flex-1 items-center px-1'}
+                    style={{ borderLeftWidth: index && !layout.stack ? 1 : 0, borderLeftColor: '#E5E7EB' }}>
+                    <Text className="text-lg font-bold text-slate-950">{count}</Text>
+                    <Text className="text-xs text-center text-slate-600">{label}</Text>
                   </View>
-
-                  {/* Completed */}
-                  <View className="items-center">
-                    <View className="flex-row items-center gap-1">
-                      <Ionicons name="checkmark-circle-outline" size={12} color="#10B981" />
-                      <Text className="text-white text-base font-black">
-                        {stats.completed_today ?? 0}
-                      </Text>
-                    </View>
-                    <Text className="text-white/60 text-[9px] font-bold mt-0.5">Completed</Text>
-                  </View>
-
-                  {/* In Progress */}
-                  <View className="items-center">
-                    <View className="flex-row items-center gap-1">
-                      <Ionicons name="time-outline" size={12} color="#F59E0B" />
-                      <Text className="text-white text-base font-black">
-                        {activeJob ? 1 : (dashboardData?.pendingJobsCount ?? 0)}
-                      </Text>
-                    </View>
-                    <Text className="text-white/60 text-[9px] font-bold mt-0.5">In Progress</Text>
-                  </View>
-                </View>
+                ))}
               </View>
-            </View>
+            </TouchableOpacity>
 
             {/* 🎁 2. DYNAMIC Partners PROMO / INCENTIVE BANNER (Below Earnings Card) */}
             {PartnersPromoBanner && (
@@ -963,7 +878,7 @@ export default function PartnersHomeScreen() {
                 <View style={{ position: 'relative', zIndex: 10, maxWidth: '100%' }}>
                   <View className="bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-0.5 rounded-full self-start mb-1.5 flex-row items-center gap-1 backdrop-blur-md">
                     <Ionicons name="flash" size={10} color="#34D399" />
-                    <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider">
+                    <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider shrink">
                       {PartnersPromoBanner.discount_label || 'PARTNER INCENTIVE'}
                     </Text>
                   </View>
@@ -991,7 +906,7 @@ export default function PartnersHomeScreen() {
                   </Text>
                   {PartnersPromoBanner.action_url && (
                     <View className="self-start mt-2.5 bg-emerald-500 px-3 py-1 rounded-full flex-row items-center gap-1 shadow-sm">
-                      <Text className="text-slate-950 text-[10px] font-black">
+                      <Text className="text-slate-950 text-[10px] font-black shrink">
                         {PartnersPromoBanner.button_text || 'View Opportunity'}
                       </Text>
                       <Ionicons name="arrow-forward" size={10} color="#020617" />
@@ -999,21 +914,6 @@ export default function PartnersHomeScreen() {
                   )}
                 </View>
               </TouchableOpacity>
-            )}
-
-            {/* GPS TELEMETRY STATUS INDICATOR */}
-            {isOnline && (
-              <View className="flex-row items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 mb-4 shadow-xs">
-                <View className="flex-row items-center gap-2">
-                  <View className={gpsSynced ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-amber-500'} />
-                  <Text className="text-slate-800 text-xs font-bold">
-                    {gpsSynced ? 'Location synced' : 'Waiting for GPS sync'}
-                  </Text>
-                </View>
-                <Text className="text-slate-400 text-[10px] font-medium">
-                  {gpsSynced ? 'GPS • Live' : 'Check GPS and internet'}
-                </Text>
-              </View>
             )}
 
             {/* ========================================================================= */}
@@ -1025,14 +925,14 @@ export default function PartnersHomeScreen() {
                 <View className="flex-row items-center justify-between mb-3.5">
                   <View className="flex-row items-center gap-1.5">
                     <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <Text className="text-slate-900 text-xs font-black uppercase tracking-wider">
+                    <Text className="text-slate-900 text-xs font-black uppercase tracking-wider shrink">
                       ACTIVE JOB
                     </Text>
                   </View>
 
                   <View className="bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full flex-row items-center gap-1">
                     <View className="w-1.5 h-1.5 rounded-full bg-[#3C01A7]" />
-                    <Text className="text-[#3C01A7] text-[10px] font-extrabold uppercase tracking-wide">
+                    <Text className="text-[#3C01A7] text-[10px] font-extrabold uppercase tracking-wide shrink">
                       {activeJob.status?.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ') || 'ACTIVE'}
                     </Text>
                   </View>
@@ -1059,7 +959,7 @@ export default function PartnersHomeScreen() {
 
                   {/* Real Information Column */}
                   <View className="flex-1 mr-2">
-                    <Text className="text-slate-900 text-sm font-extrabold" numberOfLines={1}>
+                    <Text className="text-slate-900 text-sm font-extrabold">
                       {activeJob.service_name}
                     </Text>
                     <Text className="text-slate-600 text-xs font-semibold mt-0.5">
@@ -1068,7 +968,7 @@ export default function PartnersHomeScreen() {
 
                     <View className="flex-row items-center gap-1 mt-1">
                       <Ionicons name="location-outline" size={12} color="#64748B" />
-                      <Text className="text-slate-500 text-[11px] font-medium" numberOfLines={1}>
+                      <Text className="text-slate-500 text-xs font-medium shrink">
                         {activeJob.address_line}
                       </Text>
                     </View>
@@ -1076,14 +976,14 @@ export default function PartnersHomeScreen() {
                     {activeDistKm ? (
                       <View className="flex-row items-center gap-1 mt-0.5">
                         <Ionicons name="navigate-outline" size={11} color="#6D28D9" />
-                        <Text className="text-purple-700 text-[10px] font-bold">
+                        <Text className="text-purple-700 text-xs font-bold shrink">
                           ~{activeDistKm} km away • ETA {activeEtaMins} min
                         </Text>
                       </View>
                     ) : (
                       <View className="flex-row items-center gap-1 mt-0.5">
                         <Ionicons name="navigate-outline" size={11} color="#6D28D9" />
-                        <Text className="text-purple-700 text-[10px] font-bold">
+                        <Text className="text-purple-700 text-xs font-bold shrink">
                           Customer Destination
                         </Text>
                       </View>
@@ -1098,7 +998,7 @@ export default function PartnersHomeScreen() {
 
                 {/* Progress Stepper */}
                 <View className="py-4">
-                  <View className="flex-row items-center justify-between relative">
+                  <View className={layout.compact ? 'gap-2' : 'flex-row items-start justify-between relative'}>
                     {[
                       { label: 'Accepted', icon: 'checkmark' },
                       { label: 'On the Way', icon: 'car' },
@@ -1110,7 +1010,7 @@ export default function PartnersHomeScreen() {
                       const isCurrent = activeStepIndex === idx;
 
                       return (
-                        <View key={idx} className="items-center flex-1 z-10">
+                        <View key={idx} className={layout.compact ? 'flex-row items-center gap-3' : 'items-center flex-1 z-10'}>
                           <View
                             className={`w-7 h-7 rounded-full items-center justify-center border-2 ${isCurrent
                               ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
@@ -1126,13 +1026,12 @@ export default function PartnersHomeScreen() {
                             />
                           </View>
                           <Text
-                            className={`text-[8.5px] mt-1 font-bold text-center ${isCurrent
+                            className={`text-[11px] mt-1 font-bold text-center ${isCurrent
                               ? 'text-[#3C01A7] font-extrabold'
                               : isPassed
                                 ? 'text-purple-700'
                                 : 'text-slate-400'
                               }`}
-                            numberOfLines={1}
                           >
                             {step.label}
                           </Text>
@@ -1143,25 +1042,25 @@ export default function PartnersHomeScreen() {
                 </View>
 
                 {/* Prominent Quick Action Buttons */}
-                <View className="flex-row gap-3 pt-1">
+                <View className={layout.compact ? 'gap-2 pt-1' : 'flex-row gap-3 pt-1'}>
                   {/* Navigation Button */}
                   <TouchableOpacity
                     onPress={() => handleOpenNavigation(activeJob.lat, activeJob.lng)}
                     activeOpacity={0.88}
-                    className="flex-1 h-12 rounded-2xl bg-[#3C01A7] flex-row items-center justify-center gap-2 shadow-sm active:scale-[0.99]"
+                    style={{ flex: layout.compact ? undefined : 1 }} className="min-h-[48px] px-3 py-3 rounded-2xl bg-[#3C01A7] flex-row items-center justify-center gap-2 shadow-sm active:scale-[0.99]"
                   >
                     <Ionicons name="navigate-outline" size={16} color="white" />
-                    <Text className="text-white text-xs font-extrabold">Open Navigation</Text>
+                    <Text className="text-white text-xs font-extrabold shrink text-center">Open Navigation</Text>
                   </TouchableOpacity>
 
                   {/* Call Customer Button */}
                   <TouchableOpacity
                     onPress={() => handleCallCustomer(activeJob.customer_phone)}
                     activeOpacity={0.88}
-                    className="flex-1 h-12 rounded-2xl bg-white border border-slate-200 flex-row items-center justify-center gap-2 active:bg-slate-50"
+                    style={{ flex: layout.compact ? undefined : 1 }} className="min-h-[48px] px-3 py-3 rounded-2xl bg-white border border-slate-200 flex-row items-center justify-center gap-2 active:bg-slate-50"
                   >
                     <Ionicons name="call" size={16} color="#059669" />
-                    <Text className="text-slate-800 text-xs font-extrabold">Call Customer</Text>
+                    <Text className="text-slate-800 text-xs font-extrabold shrink text-center">Call Customer</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1171,7 +1070,7 @@ export default function PartnersHomeScreen() {
             {isOnline && manualOffers.length > 0 && (
               <View className="mb-4">
                 <View className="flex-row justify-between items-center mb-2 px-1">
-                  <Text className="text-slate-900 text-xs font-black uppercase tracking-wider">
+                  <Text className="text-slate-900 text-xs font-black uppercase tracking-wider shrink">
                     Direct Assignment For You
                   </Text>
                   <View className="bg-purple-100 px-2.5 py-0.5 rounded-full border border-purple-200">
@@ -1191,7 +1090,7 @@ export default function PartnersHomeScreen() {
                         </Text>
                         <View className="flex-row items-center mt-0.5">
                           <Ionicons name="location-outline" size={12} color="#64748B" style={{ marginRight: 3 }} />
-                          <Text className="text-slate-500 text-xs">
+                          <Text className="text-slate-500 text-xs shrink">
                             {offer.distanceKm} km away
                           </Text>
                         </View>
@@ -1206,8 +1105,8 @@ export default function PartnersHomeScreen() {
                     </View>
 
                     <View className="flex-row items-center justify-between py-2 border-t border-slate-100 my-1">
-                      <Text className="text-slate-600 text-xs font-semibold">Net Payout</Text>
-                      <Text className="text-emerald-700 text-sm font-black">
+                      <Text className="text-slate-600 text-xs font-semibold shrink">Net Payout</Text>
+                      <Text className="text-emerald-700 text-sm font-black shrink">
                         ₹{offer.estimatedEarnings}
                       </Text>
                     </View>
@@ -1217,7 +1116,7 @@ export default function PartnersHomeScreen() {
                         disabled={manualDecision.isPending}
                         onPress={() => manualDecision.mutate({ id: offer.id, accept: false })}
                         activeOpacity={0.8}
-                        className="flex-1 h-10 rounded-xl bg-slate-100 items-center justify-center"
+                        className="flex-1 min-h-[44px] py-2 rounded-xl bg-slate-100 items-center justify-center"
                       >
                         <Text className="text-slate-600 text-xs font-bold">Decline</Text>
                       </TouchableOpacity>
@@ -1225,7 +1124,7 @@ export default function PartnersHomeScreen() {
                         disabled={manualDecision.isPending}
                         onPress={() => manualDecision.mutate({ id: offer.id, accept: true })}
                         activeOpacity={0.85}
-                        className="flex-1 h-10 rounded-xl bg-[#3C01A7] items-center justify-center"
+                        className="flex-1 min-h-[44px] py-2 rounded-xl bg-[#3C01A7] items-center justify-center"
                       >
                         <Text className="text-white text-xs font-bold">Accept Offer</Text>
                       </TouchableOpacity>
@@ -1236,66 +1135,23 @@ export default function PartnersHomeScreen() {
             )}
 
             {/* ========================================================================= */}
-            {/* QUICK ACTIONS GRID */}
-            {/* ========================================================================= */}
+            {/* Shortcuts */}
             <View className="mb-5">
-              <View className="flex-row items-center justify-between mb-3 px-1">
-                <Text className="text-slate-900 text-xs font-black uppercase tracking-wider">
-                  QUICK ACTIONS
-                </Text>
-                <TouchableOpacity onPress={() => router.push('/(worker)/jobs')} activeOpacity={0.8}>
-                  <Text className="text-[#3C01A7] text-xs font-bold">See all &gt;</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View className="flex-row justify-between gap-3">
-                {/* 1. KYC Info */}
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/kyc' as any)}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-white p-3 rounded-[20px] border border-slate-200/80 items-center shadow-xs active:scale-95"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-purple-50 border border-purple-100 items-center justify-center mb-2">
-                    <Ionicons name="shield-checkmark" size={22} color="#7C3AED" />
-                  </View>
-                  <Text className="text-slate-800 text-[11px] font-bold text-center">KYC Info</Text>
-                </TouchableOpacity>
-
-                {/* 2. Job History */}
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/jobs')}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-white p-3 rounded-[20px] border border-slate-200/80 items-center shadow-xs active:scale-95"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 items-center justify-center mb-2">
-                    <Ionicons name="document-text" size={22} color="#2563EB" />
-                  </View>
-                  <Text className="text-slate-800 text-[11px] font-bold text-center">Job History</Text>
-                </TouchableOpacity>
-
-                {/* 3. My Wallet */}
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/wallet')}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-white p-3 rounded-[20px] border border-slate-200/80 items-center shadow-xs active:scale-95"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mb-2">
-                    <Ionicons name="wallet" size={22} color="#D97706" />
-                  </View>
-                  <Text className="text-slate-800 text-[11px] font-bold text-center">My Wallet</Text>
-                </TouchableOpacity>
-
-                {/* 4. Settlements */}
-                <TouchableOpacity
-                  onPress={() => router.push('/(worker)/settlements')}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-white p-3 rounded-[20px] border border-slate-200/80 items-center shadow-xs active:scale-95"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-2">
-                    <Ionicons name="card" size={22} color="#059669" />
-                  </View>
-                  <Text className="text-slate-800 text-[11px] font-bold text-center">Settlements</Text>
-                </TouchableOpacity>
+              <Text className="text-slate-950 text-base font-bold mb-3">Quick actions</Text>
+              <View className="flex-row flex-wrap justify-between gap-y-2">
+                {([
+                  ['KYC info', 'shield-checkmark-outline', '/(worker)/kyc'],
+                  ['Job history', 'time-outline', '/(worker)/jobs'],
+                  ['My wallet', 'wallet-outline', '/(worker)/wallet'],
+                  ['Settlements', 'card-outline', '/(worker)/settlements'],
+                ] as const).map(([label, icon, href]) => (
+                  <TouchableOpacity key={href} accessibilityRole="button" onPress={() => router.push(href)}
+                    style={{ width: layout.stack ? '100%' : '48.5%', minHeight: 56 }}
+                    className="bg-white px-3 py-3 rounded-xl border border-slate-200 flex-row gap-2 items-center">
+                    <Ionicons name={icon} size={20} color="#5416AF" />
+                    <Text className="text-slate-900 text-sm font-semibold flex-1">{label}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
@@ -1354,7 +1210,7 @@ export default function PartnersHomeScreen() {
                       <View style={{ position: 'relative', zIndex: 10, maxWidth: '85%' }}>
                         <View className="bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-0.5 rounded-full self-start mb-1 flex-row items-center gap-1 backdrop-blur-md">
                           <Ionicons name="star" size={10} color="#34D399" />
-                          <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider">
+                          <Text className="text-emerald-300 text-[9px] font-black uppercase tracking-wider shrink">
                             {b.discount_label || 'PARTNER ANNOUNCEMENT'}
                           </Text>
                         </View>
@@ -1368,7 +1224,7 @@ export default function PartnersHomeScreen() {
                         ) : null}
                         {b.button_text ? (
                           <View className="self-start mt-2 bg-emerald-500 px-3 py-1 rounded-full flex-row items-center gap-1 shadow-sm">
-                            <Text className="text-slate-950 text-[10px] font-black">{b.button_text}</Text>
+                            <Text className="text-slate-950 text-[10px] font-black shrink">{b.button_text}</Text>
                             <Ionicons name="arrow-forward" size={10} color="#020617" />
                           </View>
                         ) : null}
@@ -1384,11 +1240,11 @@ export default function PartnersHomeScreen() {
             {/* ========================================================================= */}
             <View className="mb-4">
               <View className="flex-row items-center justify-between mb-3 px-1">
-                <Text className="text-slate-900 text-xs font-black uppercase tracking-wider">
-                  JOBS NEAR YOU
+                <Text className="text-slate-950 text-base font-bold shrink">
+                  Jobs near you
                 </Text>
                 <TouchableOpacity onPress={() => router.push('/(worker)/jobs')} activeOpacity={0.8}>
-                  <Text className="text-[#3C01A7] text-xs font-bold">See all &gt;</Text>
+                  <Text className="text-[#3C01A7] text-xs font-bold">View all</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1463,7 +1319,7 @@ export default function PartnersHomeScreen() {
                         {/* Center: Real Details */}
                         <View className="flex-1 mr-2">
                           <View className="flex-row items-center justify-between">
-                            <Text className="text-slate-900 text-xs font-extrabold flex-1 mr-1" numberOfLines={1}>
+                            <Text className="text-slate-900 text-xs font-extrabold flex-1 mr-1">
                               {job.service?.name || job.service_name || 'Home Service'}
                             </Text>
                             <OfferTimer
@@ -1477,14 +1333,14 @@ export default function PartnersHomeScreen() {
                             {isScheduledJob ? (
                               <View className="bg-purple-100 border border-purple-200/90 px-1.5 py-0.5 rounded-md flex-row items-center gap-1">
                                 <Ionicons name="calendar" size={10} color="#6D28D9" />
-                                <Text className="text-purple-900 text-[9px] font-extrabold uppercase font-mono">
+                                <Text className="text-purple-900 text-[9px] font-extrabold uppercase font-mono shrink">
                                   {formattedScheduledDate}
                                 </Text>
                               </View>
                             ) : (
                               <View className="bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-md flex-row items-center gap-1">
                                 <Ionicons name="flash" size={10} color="#D97706" />
-                                <Text className="text-amber-900 text-[9px] font-extrabold uppercase font-mono">
+                                <Text className="text-amber-900 text-[9px] font-extrabold uppercase font-mono shrink">
                                   Instant Job
                                 </Text>
                               </View>
@@ -1493,13 +1349,13 @@ export default function PartnersHomeScreen() {
 
                           <View className="flex-row items-center gap-1 mt-1">
                             <Ionicons name="location-outline" size={11} color="#64748B" />
-                            <Text className="text-slate-500 text-[10px] font-medium" numberOfLines={1}>
+                            <Text className="text-slate-500 text-[10px] font-medium shrink">
                               {job.locality || job.address_line || 'Nearby Customer'}
                             </Text>
                           </View>
                           <View className="flex-row items-center gap-1 mt-0.5">
                             <Ionicons name="navigate-outline" size={10} color="#6D28D9" />
-                            <Text className="text-purple-700 text-[10px] font-bold">
+                            <Text className="text-purple-700 text-[10px] font-bold shrink">
                               {job.distance_km ? `${job.distance_km} km away` : 'Nearby'}
                             </Text>
                           </View>

@@ -61,12 +61,12 @@ export function JobCard({
       <Card variant="default" className="border-border-primary shadow-premium active:border-border-secondary p-5">
         <View className="flex-row justify-between items-start mb-3">
           <View className="flex-1 mr-2">
-            <Text className="text-text-primary text-base font-extrabold mb-1" numberOfLines={1}>
+            <Text className="text-text-primary text-base font-extrabold mb-1">
               {serviceName}
             </Text>
             <View className="flex-row items-center mt-1">
               <Ionicons name="time-outline" size={13} color="rgb(var(--text-muted))" />
-              <Text className="text-text-secondary text-xs ml-1 font-semibold">
+              <Text className="text-text-secondary text-xs ml-1 font-semibold shrink">
                 {formattedDate}
               </Text>
             </View>
@@ -76,14 +76,14 @@ export function JobCard({
 
         <View className="flex-row items-center mb-3">
           <Ionicons name="location-outline" size={14} color="rgb(var(--text-muted))" />
-          <Text className="text-text-secondary text-xs ml-1 flex-1 font-medium" numberOfLines={1}>
+          <Text className="text-text-secondary text-xs ml-1 flex-1 font-medium">
             {address}
           </Text>
         </View>
 
         {job.notes ? (
           <View className="bg-background-secondary p-3 rounded-2xl border border-border-primary mb-3">
-            <Text className="text-text-secondary text-xs italic font-medium" numberOfLines={2}>
+            <Text className="text-text-secondary text-xs italic font-medium">
               "{job.notes}"
             </Text>
           </View>
@@ -94,9 +94,9 @@ export function JobCard({
         <View className="flex-row justify-between items-center mt-1">
           <View className="flex-row items-center">
             <Ionicons name="cash-outline" size={16} color="rgb(var(--primary))" />
-            <Text className="text-text-secondary text-xs ml-1.5 font-bold">Earnings</Text>
+            <Text className="text-text-secondary text-xs ml-1.5 font-bold shrink">Earnings</Text>
           </View>
-          <Text className="text-text-primary text-base font-extrabold">
+          <Text className="text-text-primary text-base font-extrabold shrink">
             ₹{pay}
           </Text>
         </View>

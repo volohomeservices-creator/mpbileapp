@@ -105,7 +105,7 @@ export default function CustomerRewardsScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Rewards & Coins</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Rewards & Coins</Text>
       </View>
 
       {isLoading ? (
@@ -121,11 +121,11 @@ export default function CustomerRewardsScreen() {
             <View className="flex-row justify-between items-center mb-3">
               <View className="flex-row items-center gap-2">
                 <Ionicons name="gift" size={18} color="#FBBF24" />
-                <Text className="text-amber-300 text-xs font-black uppercase tracking-wider">Volo Coins</Text>
+                <Text className="text-amber-300 text-xs font-black uppercase tracking-wider shrink">Volo Coins</Text>
               </View>
               <View className="px-3 py-1 rounded-full bg-white/10 border border-white/20 flex-row items-center gap-1.5">
                 <Ionicons name={tier.icon as any} size={12} color={tier.color} />
-                <Text className="text-white text-[10px] font-black tracking-wider uppercase">{tier.name} Tier</Text>
+                <Text className="text-white text-[10px] font-black tracking-wider uppercase shrink">{tier.name} Tier</Text>
               </View>
             </View>
 
@@ -137,7 +137,7 @@ export default function CustomerRewardsScreen() {
             </View>
 
             <View className="mt-4 pt-4 border-t border-white/10 flex-row justify-between items-center">
-              <Text className="text-white/70 text-xs font-medium">Earn 5% coins on every completed booking</Text>
+              <Text className="text-white/70 text-xs font-medium shrink">Earn 5% coins on every completed booking</Text>
               <Ionicons name="chevron-forward" size={14} color="#ffffff" />
             </View>
           </View>
@@ -146,7 +146,7 @@ export default function CustomerRewardsScreen() {
           <Card className="p-5 mb-5 bg-white">
             <View className="flex-row items-center gap-2 mb-2">
               <Ionicons name="swap-horizontal" size={18} color="rgb(var(--primary))" />
-              <Text className="text-text-primary text-xs font-black uppercase tracking-wider">Convert to Wallet Balance</Text>
+              <Text className="text-text-primary text-xs font-black uppercase tracking-wider shrink">Convert to Wallet Balance</Text>
             </View>
             <Text className="text-text-secondary text-xs font-medium mb-4">
               Instantly transfer your coins directly into your Volo Wallet for service payments.

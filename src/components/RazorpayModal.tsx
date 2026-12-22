@@ -233,7 +233,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
             <View style={styles.shieldBadge}>
               <Ionicons name="shield-checkmark" size={16} color="#10B981" />
             </View>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.headerTitle}>VOLO Secure Payment</Text>
               <Text style={styles.headerSubtitle}>₹{formattedAmount} • Razorpay Gateway</Text>
             </View>
@@ -354,6 +354,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#231F33',
   },
   headerTitleContainer: {
+    flex: 1, marginRight: 8,
     flexDirection: 'row',
     alignItems: 'center',
   },

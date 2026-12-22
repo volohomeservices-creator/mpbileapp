@@ -1,9 +1,11 @@
 // @ts-ignore
 import '../global.css';
+import { webAlert } from '@/utils/webAlert';
 import React, { Component, useEffect, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { View, Text, TouchableOpacity, Alert, Platform } from 'react-native';
+import { focusManager } from '@tanstack/react-query';
+import { AppState, View, Text, TouchableOpacity, Alert, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,6 +20,10 @@ import { queryClient } from '@/lib/queryClient';
 import { monitor } from '@/lib/monitor';
 import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
 import { PartnerJobAlertModal } from '@/features/notifications/PartnerJobAlertModal';
+import { registerBackgroundNotificationHandler } from '@/features/notifications/notificationHandler';
+
+// Register FCM background/quit-state alarm handler at module top-level (required by RNFirebase)
+registerBackgroundNotificationHandler();
 
 // Prevent the native splash screen from hiding automatically
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -26,17 +32,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 // Global Alert.alert polyfill/patch for React Native Web compatibility
 if (Platform.OS === 'web') {
-  Alert.alert = (title?: string, message?: string, buttons?: any[]) => {
-    const formattedTitle = title ? `[${title}] ` : '';
-    const formattedMessage = message || '';
-    alert(`${formattedTitle}${formattedMessage}`);
-    if (buttons && buttons.length > 0) {
-      const primaryButton = buttons[buttons.length - 1];
-      if (primaryButton && typeof primaryButton.onPress === 'function') {
-        primaryButton.onPress();
-      }
-    }
-  };
+  Alert.alert = webAlert;
 
   if (typeof window !== 'undefined' && typeof Node !== 'undefined') {
     const originalRemoveChild = Node.prototype.removeChild;
@@ -199,7 +195,16 @@ function AppShell() {
   const segments = useSegments();
   const { isAuthenticated, isLoading, user, loadFromStorage, clearAuth } = useAuthStore();
 
-  // Intro plays on every app startup and page refresh
+  // Web already uses visibilitychange. Native apps need an explicit focus signal.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = AppState.addEventListener('change', state => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  // Allow initialization and dashboard requests to run behind the intro.
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
   // Clean up legacy persistent skip flag if present

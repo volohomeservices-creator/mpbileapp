@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform, Linking, BackHandler, KeyboardAvoidingView } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,7 @@ const showAlert = (title: string, message: string, callback?: () => void) => {
 };
 
 export default function PartnersJobDetailScreen() {
+  const layout = useResponsiveLayout();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -319,8 +321,12 @@ export default function PartnersJobDetailScreen() {
     try {
       const res = await completeJob(id);
       if (res.success) {
+        queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
+        queryClient.invalidateQueries({ queryKey: ['Partners-jobs-list'] });
+        queryClient.invalidateQueries({ queryKey: ['Partners-earnings'] });
+        queryClient.invalidateQueries({ queryKey: ['Partners-settlements'] });
         showAlert('Shift Completed!', t('jobs.congratsMsg'), () => {
-          queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
           router.replace('/(worker)/home');
         });
       }
@@ -449,7 +455,7 @@ export default function PartnersJobDetailScreen() {
   const renderWorkflowButton = () => {
     if (actionLoading) {
       return (
-        <View className="h-14 justify-center items-center bg-white rounded-2xl border border-slate-200 mb-8 shadow-sm">
+        <View className="min-h-[56px] py-2 justify-center items-center bg-white rounded-2xl border border-slate-200 mb-8 shadow-sm">
           <ActivityIndicator color="#3C01A7" />
         </View>
       );
@@ -492,7 +498,7 @@ export default function PartnersJobDetailScreen() {
                 onPress={() => rejectMutation.mutate()}
                 disabled={rejectMutation.isPending || acceptMutation.isPending}
                 activeOpacity={0.8}
-                className="flex-1 h-13 rounded-2xl border border-red-200 bg-red-50/80 justify-center items-center flex-row gap-1.5"
+                className="flex-1 min-h-[52px] py-2 rounded-2xl border border-red-200 bg-red-50/80 justify-center items-center flex-row gap-1.5"
               >
                 {rejectMutation.isPending ? (
                   <ActivityIndicator size="small" color="#DC2626" />
@@ -505,7 +511,7 @@ export default function PartnersJobDetailScreen() {
               </TouchableOpacity>
 
               {isOfferExpired ? (
-                <View className="flex-1 h-13 rounded-2xl bg-slate-100 border border-slate-200 justify-center items-center">
+                <View className="flex-1 min-h-[52px] py-2 rounded-2xl bg-slate-100 border border-slate-200 justify-center items-center">
                   <Text className="text-slate-400 font-extrabold text-xs">Offer Expired</Text>
                 </View>
               ) : (
@@ -513,7 +519,7 @@ export default function PartnersJobDetailScreen() {
                   onPress={() => acceptMutation.mutate()}
                   disabled={rejectMutation.isPending || acceptMutation.isPending}
                   activeOpacity={0.85}
-                  className="flex-1 h-13 rounded-2xl bg-[#3C01A7] shadow-md shadow-[#3C01A7]/30 justify-center items-center flex-row gap-2"
+                  className="flex-1 min-h-[52px] py-2 rounded-2xl bg-[#3C01A7] shadow-md shadow-[#3C01A7]/30 justify-center items-center flex-row gap-2"
                 >
                   {acceptMutation.isPending ? (
                     <ActivityIndicator size="small" color="white" />
@@ -559,10 +565,10 @@ export default function PartnersJobDetailScreen() {
             <TouchableOpacity
               onPress={handleStartJourney}
               activeOpacity={0.85}
-              className="w-full h-14 rounded-2xl bg-[#3C01A7] shadow-premium flex-row justify-center items-center gap-2 active:scale-[0.99]"
+              className="w-full min-h-[56px] py-2 rounded-2xl bg-[#3C01A7] shadow-premium flex-row justify-center items-center gap-2 active:scale-[0.99]"
             >
               <Ionicons name="navigate-outline" size={20} color="white" />
-              <Text className="text-white font-extrabold text-base">
+              <Text className="text-white font-extrabold text-base shrink text-center">
                 {isFuture ? 'Start Journey to Location' : (t('jobs.startJourneyBtn') || 'Start Journey to Location →')}
               </Text>
             </TouchableOpacity>
@@ -575,10 +581,10 @@ export default function PartnersJobDetailScreen() {
           <TouchableOpacity
             onPress={handleMarkArrived}
             activeOpacity={0.85}
-            className="w-full h-14 rounded-2xl bg-emerald-600 shadow-premium flex-row justify-center items-center gap-2 mb-8 active:scale-[0.99]"
+            className="w-full min-h-[56px] py-2 rounded-2xl bg-emerald-600 shadow-premium flex-row justify-center items-center gap-2 mb-8 active:scale-[0.99]"
           >
             <Ionicons name="location" size={20} color="white" />
-            <Text className="text-white font-extrabold text-base">
+            <Text className="text-white font-extrabold text-base shrink text-center">
               {t('jobs.arrivedAtLocation') || 'I Have Arrived at Location'}
             </Text>
           </TouchableOpacity>
@@ -592,10 +598,10 @@ export default function PartnersJobDetailScreen() {
           <TouchableOpacity
             onPress={handleCompleteJob}
             activeOpacity={0.85}
-            className="w-full h-14 rounded-2xl bg-emerald-600 shadow-premium flex-row justify-center items-center gap-2 mb-8 active:scale-[0.99]"
+            className="w-full min-h-[56px] py-2 rounded-2xl bg-emerald-600 shadow-premium flex-row justify-center items-center gap-2 mb-8 active:scale-[0.99]"
           >
             <Ionicons name="checkmark-done-circle" size={22} color="white" />
-            <Text className="text-white font-extrabold text-base">
+            <Text className="text-white font-extrabold text-base shrink text-center">
               {t('jobs.completeJobShift') || 'Complete Shift & Finish ✓'}
             </Text>
           </TouchableOpacity>
@@ -650,14 +656,14 @@ export default function PartnersJobDetailScreen() {
             {/* Visual Step Progress Tracker */}
             <View className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-premium mb-4">
               <View className="flex-row justify-between items-center mb-2">
-                <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider">
+                <Text className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider shrink">
                   Shift Progress
                 </Text>
-                <Text className="text-purple-700 text-[11px] font-bold">
+                <Text className="text-purple-700 text-[11px] font-bold shrink">
                   Step {Math.min(currentStep, 4) + 1} of 5
                 </Text>
               </View>
-              <View className="flex-row items-center justify-between">
+              <View className={layout.compact ? 'gap-2' : 'flex-row items-start justify-between'}>
                 {[
                   { title: 'Offer', icon: 'receipt-outline' },
                   { title: 'Accepted', icon: 'thumbs-up-outline' },
@@ -668,7 +674,7 @@ export default function PartnersJobDetailScreen() {
                   const isPassed = currentStep > idx;
                   const isCurrent = currentStep === idx;
                   return (
-                    <View key={idx} className="items-center flex-1">
+                    <View key={idx} className={layout.compact ? 'flex-row gap-3 items-center' : 'items-center flex-1'}>
                       <View
                         className={`w-8 h-8 rounded-full items-center justify-center border-2 ${isCurrent
                             ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
@@ -684,13 +690,12 @@ export default function PartnersJobDetailScreen() {
                         />
                       </View>
                       <Text
-                        className={`text-[9px] font-bold mt-1 text-center ${isCurrent
+                        className={`text-[11px] font-bold mt-1 text-center ${isCurrent
                             ? 'text-[#3C01A7] font-extrabold'
                             : isPassed
                               ? 'text-emerald-600'
                               : 'text-slate-400'
                           }`}
-                        numberOfLines={1}
                       >
                         {step.title}
                       </Text>
@@ -801,7 +806,7 @@ export default function PartnersJobDetailScreen() {
                 <TouchableOpacity
                   activeOpacity={1}
                   onPress={() => otpInputRef.current?.focus()}
-                  className="flex-row justify-center gap-3.5 mb-5"
+                  className="flex-row justify-center gap-2 mb-5"
                 >
                   {[0, 1, 2, 3].map((idx) => {
                     const digit = otp[idx] || '';
@@ -811,8 +816,8 @@ export default function PartnersJobDetailScreen() {
                       <View
                         key={idx}
                         style={{
-                          width: 58,
-                          height: 68,
+                          flex: 1, minWidth: 0, maxWidth: 58,
+                          minHeight: 64,
                           borderRadius: 18,
                           borderWidth: isCurrent ? 2.5 : isFilled ? 2 : 1.5,
                           borderColor: isCurrent ? '#3C01A7' : isFilled ? '#4C1D95' : '#E2E8F0',
@@ -951,15 +956,15 @@ export default function PartnersJobDetailScreen() {
                       </View>
                       <View className="flex-1">
                         <View className="flex-row items-center gap-1.5">
-                          <Text className="text-slate-900 text-sm font-extrabold" numberOfLines={1}>
+                          <Text className="text-slate-900 text-sm font-extrabold shrink">
                             {customerName}
                           </Text>
                           <Ionicons name="checkmark-circle" size={14} color="#10B981" />
                         </View>
                         <View className="flex-row items-center gap-1 mt-0.5">
                           <Ionicons name="star" size={12} color="#F59E0B" />
-                          <Text className="text-slate-600 text-xs font-semibold">4.9</Text>
-                          <Text className="text-slate-400 text-[10px]">• Verified Customer</Text>
+                          <Text className="text-slate-600 text-xs font-semibold shrink">4.9</Text>
+                          <Text className="text-slate-400 text-[10px] shrink">• Verified Customer</Text>
                         </View>
                       </View>
                     </View>
@@ -971,7 +976,7 @@ export default function PartnersJobDetailScreen() {
                       className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex-row items-center gap-1.5 active:bg-emerald-100"
                     >
                       <Ionicons name="call" size={16} color="#059669" />
-                      <Text className="text-emerald-700 text-xs font-bold">Call</Text>
+                      <Text className="text-emerald-700 text-xs font-bold shrink">Call</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -988,7 +993,7 @@ export default function PartnersJobDetailScreen() {
                   <View className="flex-row items-center justify-between mb-3">
                     <View className="flex-row items-center gap-1.5">
                       <Ionicons name="map-outline" size={16} color="#3C01A7" />
-                      <Text className="text-slate-900 text-xs font-extrabold">
+                      <Text className="text-slate-900 text-xs font-extrabold shrink">
                         {t('jobs.serviceShiftRoute') || 'Service Location & Route'}
                       </Text>
                     </View>
@@ -998,7 +1003,7 @@ export default function PartnersJobDetailScreen() {
                       className="flex-row items-center gap-1 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200"
                     >
                       <Ionicons name="navigate" size={12} color="#3C01A7" />
-                      <Text className="text-[#3C01A7] text-[10px] font-bold">Open Maps</Text>
+                      <Text className="text-[#3C01A7] text-[10px] font-bold shrink">Open Maps</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -1016,10 +1021,10 @@ export default function PartnersJobDetailScreen() {
                     <TouchableOpacity
                       onPress={() => handleOpenNavigation(job.lat, job.lng)}
                       activeOpacity={0.8}
-                      className="mt-3 w-full h-11 rounded-xl bg-slate-900 flex-row items-center justify-center gap-2 active:bg-slate-800"
+                      className="mt-3 w-full min-h-[44px] py-2 rounded-xl bg-slate-900 flex-row items-center justify-center gap-2 active:bg-slate-800"
                     >
                       <Ionicons name="navigate-circle" size={18} color="white" />
-                      <Text className="text-white text-xs font-bold">
+                      <Text className="text-white text-xs font-bold shrink text-center">
                         Start Turn-by-Turn Navigation (Google Maps)
                       </Text>
                     </TouchableOpacity>
@@ -1036,9 +1041,9 @@ export default function PartnersJobDetailScreen() {
               <View className="flex-row items-center justify-between py-2 border-b border-slate-100">
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="construct-outline" size={15} color="#64748B" />
-                  <Text className="text-slate-600 text-xs font-medium">{t('jobs.jobType') || 'Job Type'}</Text>
+                  <Text className="text-slate-600 text-xs font-medium shrink">{t('jobs.jobType') || 'Job Type'}</Text>
                 </View>
-                <Text className="text-slate-900 text-xs font-bold capitalize">
+                <Text className="text-slate-900 text-xs font-bold capitalize shrink">
                   {job.service?.name ?? 'Home Service'}
                 </Text>
               </View>
@@ -1046,7 +1051,7 @@ export default function PartnersJobDetailScreen() {
               <View className="flex-row items-center justify-between py-2.5 border-b border-slate-100">
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="cash-outline" size={15} color="#059669" />
-                  <Text className="text-slate-600 text-xs font-medium">{t('jobs.earningsShare') || 'Your Net Payout'}</Text>
+                  <Text className="text-slate-600 text-xs font-medium shrink">{t('jobs.earningsShare') || 'Your Net Payout'}</Text>
                 </View>
                 <View className="bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
                   <Text className="text-emerald-700 text-xs font-extrabold">₹{earningsAmount}</Text>
@@ -1056,9 +1061,9 @@ export default function PartnersJobDetailScreen() {
               <View className="flex-row items-center justify-between py-2 border-b border-slate-100">
                 <View className="flex-row items-center gap-2">
                   <Ionicons name="card-outline" size={15} color="#64748B" />
-                  <Text className="text-slate-600 text-xs font-medium">{t('bookings.paymentMode') || 'Payment Mode'}</Text>
+                  <Text className="text-slate-600 text-xs font-medium shrink">{t('bookings.paymentMode') || 'Payment Mode'}</Text>
                 </View>
-                <Text className="text-slate-800 text-xs font-bold uppercase">
+                <Text className="text-slate-800 text-xs font-bold uppercase shrink">
                   {job.payment_mode || 'ONLINE'}
                 </Text>
               </View>
@@ -1067,7 +1072,7 @@ export default function PartnersJobDetailScreen() {
               <View className="pt-3">
                 <View className="flex-row items-center gap-1.5 mb-1">
                   <Ionicons name="location-outline" size={14} color="#64748B" />
-                  <Text className="text-slate-500 text-[11px] font-semibold">
+                  <Text className="text-slate-500 text-[11px] font-semibold shrink">
                     {t('jobs.customerAddress') || 'Customer Address'}
                   </Text>
                 </View>

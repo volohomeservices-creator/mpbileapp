@@ -168,7 +168,7 @@ export default function CartScreen() {
                       {item.name}
                     </Text>
                     {item.description ? (
-                      <Text className="text-text-secondary text-[11px] leading-4 mb-2" numberOfLines={2}>
+                      <Text className="text-text-secondary text-[11px] leading-4 mb-2">
                         {item.description}
                       </Text>
                     ) : null}
@@ -177,12 +177,12 @@ export default function CartScreen() {
                       {item.estimated_mins && (
                         <View className="flex-row items-center bg-background-secondary px-2 py-0.5 rounded border border-border-primary">
                           <Ionicons name="time-outline" size={11} color="#584F75" />
-                          <Text className="text-text-secondary text-[10px] font-bold ml-1">
+                          <Text className="text-text-secondary text-[10px] font-bold ml-1 shrink">
                             {item.estimated_mins} mins
                           </Text>
                         </View>
                       )}
-                      <Text className="text-text-primary text-sm font-black">
+                      <Text className="text-text-primary text-sm font-black shrink">
                         ₹{item.base_price}
                       </Text>
                     </View>
@@ -206,7 +206,7 @@ export default function CartScreen() {
                       >
                         <Ionicons name="remove" size={14} color="#3C01A7" />
                       </TouchableOpacity>
-                      <Text className="text-[#3C01A7] text-sm font-black px-2.5">{item.quantity}</Text>
+                      <Text className="text-[#3C01A7] text-sm font-black px-2.5 shrink">{item.quantity}</Text>
                       <TouchableOpacity
                         onPress={() => addItem(item)}
                         activeOpacity={0.8}
@@ -227,7 +227,7 @@ export default function CartScreen() {
               className="py-3 px-4 rounded-2xl border border-dashed border-[#3C01A7]/40 bg-[#F0EBFB]/50 flex-row items-center justify-center mb-4"
             >
               <Ionicons name="add-circle-outline" size={18} color="#3C01A7" style={{ marginRight: 6 }} />
-              <Text className="text-[#3C01A7] text-xs font-black">{t('bookings.addMoreServices')}</Text>
+              <Text className="text-[#3C01A7] text-xs font-black shrink text-center">{t('bookings.addMoreServices')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -239,41 +239,41 @@ export default function CartScreen() {
               </Text>
 
               <View className="flex-row justify-between mb-2">
-                <Text className="text-text-secondary text-xs font-semibold">{t('bookings.itemTotal')}</Text>
-                <Text className="text-text-primary text-xs font-black">₹{itemTotal}</Text>
+                <Text className="text-text-secondary text-xs font-semibold shrink">{t('bookings.itemTotal')}</Text>
+                <Text className="text-text-primary text-xs font-black shrink">₹{itemTotal}</Text>
               </View>
 
               {comboDiscount > 0 && (
                 <View className="flex-row justify-between items-center mb-2 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                   <View className="flex-row items-center">
                     <Ionicons name="pricetag" size={13} color="#059669" style={{ marginRight: 5 }} />
-                    <Text className="text-emerald-800 text-xs font-bold">
+                    <Text className="text-emerald-800 text-xs font-bold shrink">
                       {comboDiscountLabel}
                     </Text>
                   </View>
-                  <Text className="text-emerald-700 text-xs font-black">-₹{comboDiscount}</Text>
+                  <Text className="text-emerald-700 text-xs font-black shrink">-₹{comboDiscount}</Text>
                 </View>
               )}
 
               {isPlatformFeeEnabled && platformFee > 0 && (
                 <View className="flex-row justify-between mb-2">
-                  <Text className="text-text-secondary text-xs font-semibold">{platformFeeLabel}</Text>
-                  <Text className="text-text-primary text-xs font-black">₹{platformFee}</Text>
+                  <Text className="text-text-secondary text-xs font-semibold shrink">{platformFeeLabel}</Text>
+                  <Text className="text-text-primary text-xs font-black shrink">₹{platformFee}</Text>
                 </View>
               )}
 
               {isTaxEnabled && taxes > 0 && (
                 <View className="flex-row justify-between mb-2">
-                  <Text className="text-text-secondary text-xs font-semibold">{taxLabel}</Text>
-                  <Text className="text-text-primary text-xs font-black">₹{taxes}</Text>
+                  <Text className="text-text-secondary text-xs font-semibold shrink">{taxLabel}</Text>
+                  <Text className="text-text-primary text-xs font-black shrink">₹{taxes}</Text>
                 </View>
               )}
 
               <View className="h-[1px] bg-border-primary my-2" />
 
               <View className="flex-row justify-between items-center">
-                <Text className="text-text-primary text-sm font-black">{t('bookings.grandTotal')}</Text>
-                <Text className="text-[#3C01A7] text-base font-black">₹{grandTotal}</Text>
+                <Text className="text-text-primary text-sm font-black shrink">{t('bookings.grandTotal')}</Text>
+                <Text className="text-[#3C01A7] text-base font-black shrink">₹{grandTotal}</Text>
               </View>
             </Card>
           </View>

@@ -1,3 +1,5 @@
+import { PopupFrame } from '@/components/ui/PopupFrame';
+import { alarmExpiry, startJobAlarm, stopJobAlarm } from './jobAlarm';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
@@ -15,6 +17,7 @@ export interface PartnerJobAlertPayload {
   title: string;
   body: string;
   bookingId?: string;
+  expiresAt?: number;
   onAcceptOrView?: () => void;
 }
 
@@ -34,44 +37,29 @@ export function dismissPartnerJobAlert() {
 export function PartnerJobAlertModal() {
   const [alertData, setAlertData] = useState<PartnerJobAlertPayload | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stopRinging = () => {
-    try {
-      Vibration.cancel();
-    } catch {}
-    try {
-      NativeModules.VoloAlarm?.stopAlarm?.();
-    } catch {}
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-  };
-
   useEffect(() => {
     const handler: JobAlertListener = (payload) => {
-      stopRinging();
+      if (!payload) {
+        stopJobAlarm();
+        setAlertData(null);
+        return;
+      }
+      if (!startJobAlarm(payload.bookingId, payload.expiresAt ?? alarmExpiry(), () => {
+        try { Vibration.cancel(); } catch {}
+        try { NativeModules.VoloAlarm?.stopAlarm?.(); } catch {}
+        setAlertData(null);
+      })) return;
       setAlertData(payload);
-
-      if (payload && Platform.OS !== 'web') {
-        try {
-          // Continuous ringing vibration + looping device alarm sound until dismissed/accepted
-          Vibration.vibrate([0, 800, 400], true);
-          NativeModules.VoloAlarm?.startAlarm?.();
-        } catch {}
-
-        // Safety auto-stop after 30 seconds so alarm/vibration never gets stuck
-        timeoutRef.current = setTimeout(() => {
-          stopRinging();
-        }, 30000);
+      if (Platform.OS !== 'web') {
+        try { Vibration.vibrate([0, 800, 400], true); } catch {}
+        try { NativeModules.VoloAlarm?.startAlarm?.(); } catch {}
       }
     };
 
     listeners.add(handler);
     return () => {
       listeners.delete(handler);
-      stopRinging();
+      stopJobAlarm();
     };
   }, []);
 
@@ -90,21 +78,21 @@ export function PartnerJobAlertModal() {
   if (!alertData) return null;
 
   const handleDismiss = () => {
-    stopRinging();
+    stopJobAlarm();
     setAlertData(null);
   };
 
   const handleViewJob = () => {
     const cb = alertData.onAcceptOrView;
-    stopRinging();
+    stopJobAlarm();
     setAlertData(null);
     cb?.();
   };
 
   return (
     <Modal visible={true} transparent animationType="fade" onRequestClose={handleDismiss}>
-      <View className="flex-1 bg-black/75 justify-center items-center px-6">
-        <View className="w-full max-w-sm bg-white rounded-3xl p-6 items-center shadow-2xl border-2 border-amber-400">
+      <PopupFrame>
+        <View className="w-full bg-white rounded-3xl p-6 items-center shadow-2xl border-2 border-amber-400">
           <Animated.View
             style={{ transform: [{ scale: pulseAnim }] }}
             className="w-20 h-20 rounded-full bg-amber-100 border-4 border-amber-300 items-center justify-center mb-4"
@@ -147,7 +135,7 @@ export function PartnerJobAlertModal() {
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </PopupFrame>
     </Modal>
   );
 }

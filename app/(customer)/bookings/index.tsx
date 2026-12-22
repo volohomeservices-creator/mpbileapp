@@ -1,3 +1,4 @@
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Modal, TextInput, Alert, Pressable, Platform, StyleSheet, BackHandler } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -109,15 +110,15 @@ export default function BookingsListScreen() {
   };
 
   const renderReviewContent = () => (
-    <View style={{ backgroundColor: 'rgba(15, 23, 42, 0.4)' }} className="flex-1 justify-center items-center p-6">
-      <Card variant="default" className="p-6 w-full max-w-[340px] border border-border-primary shadow-xl bg-white">
+    <PopupFrame>
+      <Card variant="default" className="p-5 w-full border border-border-primary shadow-xl bg-white">
         <Text className="text-text-primary text-base font-extrabold mb-1">{t('bookings.ratePartner')}</Text>
         <Text className="text-text-secondary text-xs mb-5 font-semibold leading-4">
           {t('bookings.shareExp')}
         </Text>
 
         {/* Stars selection row */}
-        <View className="flex-row justify-center gap-3 mb-6">
+        <View className="flex-row justify-center gap-1 mb-6">
           {[1, 2, 3, 4, 5].map((star) => (
             <Pressable
               key={star}
@@ -166,7 +167,7 @@ export default function BookingsListScreen() {
           />
         </View>
       </Card>
-    </View>
+    </PopupFrame>
   );
 
   return (

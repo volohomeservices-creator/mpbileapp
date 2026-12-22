@@ -34,13 +34,31 @@ apiClient.interceptors.request.use(
 
 // ─── Response Interceptor: 401 → Refresh → Retry ────────────
 
-let isRefreshing = false;
-let pendingRequests: Array<(token: string) => void> = [];
+let refreshInFlight: Promise<string> | undefined;
 
-const processQueue = (token: string) => {
-  pendingRequests.forEach((resolve) => resolve(token));
-  pendingRequests = [];
-};
+async function refreshSession(): Promise<string> {
+  try {
+    const refreshToken = await storage.getItem(SECURE_KEYS.REFRESH_TOKEN);
+    if (!refreshToken) throw new Error('No refresh token');
+
+    const res = await axios.post(`${API_BASE_URL}/api/auth/mobile-refresh`, { refreshToken }, { timeout: 6000 });
+    const { token, refreshToken: nextRefreshToken } = res.data;
+    if (!token || !nextRefreshToken) throw new Error('Invalid refresh response');
+    await storage.setItem(SECURE_KEYS.TOKEN, token);
+    await storage.setItem(SECURE_KEYS.REFRESH_TOKEN, nextRefreshToken);
+    return token;
+  } catch (error) {
+    // Keep stored credentials on temporary network or server failures.
+    if (axios.isAxiosError(error) && ![400, 401, 403].includes(error.response?.status ?? 0)) {
+      throw error;
+    }
+    await storage.deleteItem(SECURE_KEYS.TOKEN);
+    await storage.deleteItem(SECURE_KEYS.REFRESH_TOKEN);
+    await storage.deleteItem(SECURE_KEYS.USER);
+    authEventEmitter.emit('logout');
+    throw error;
+  }
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -55,45 +73,13 @@ apiClient.interceptors.response.use(
     );
 
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
-      if (isRefreshing) {
-        // Queue this request until refresh completes
-        return new Promise((resolve) => {
-          pendingRequests.push((newToken: string) => {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            resolve(apiClient(originalRequest));
-          });
-        });
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const refreshToken = await storage.getItem(SECURE_KEYS.REFRESH_TOKEN);
-        if (!refreshToken) throw new Error('No refresh token');
-
-        const res = await axios.post(`${API_BASE_URL}/api/auth/mobile-refresh`, { refreshToken });
-        const { token: newToken, refreshToken: newRefreshToken } = res.data;
-
-        await storage.setItem(SECURE_KEYS.TOKEN, newToken);
-        await storage.setItem(SECURE_KEYS.REFRESH_TOKEN, newRefreshToken);
-
-        apiClient.defaults.headers.common.Authorization = `Bearer ${newToken}`;
-        processQueue(newToken);
-
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        // Refresh failed — clear auth and signal logout
-        await storage.deleteItem(SECURE_KEYS.TOKEN);
-        await storage.deleteItem(SECURE_KEYS.REFRESH_TOKEN);
-        await storage.deleteItem(SECURE_KEYS.USER);
-        // Emit logout event consumed by auth store
-        authEventEmitter.emit('logout');
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      refreshInFlight ??= refreshSession().finally(() => {
+        refreshInFlight = undefined;
+      });
+      const token = await refreshInFlight;
+      originalRequest.headers.Authorization = `Bearer ${token}`;
+      return apiClient(originalRequest);
     }
 
     return Promise.reject(error);

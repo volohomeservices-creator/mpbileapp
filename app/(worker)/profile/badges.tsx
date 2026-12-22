@@ -85,7 +85,7 @@ export default function PartnersBadgesScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Badges & Achievements</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Badges & Achievements</Text>
       </View>
 
       <ScrollView className="flex-1 px-6 pt-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
@@ -94,7 +94,7 @@ export default function PartnersBadgesScreen() {
         <View className="bg-amber-500 rounded-3xl p-6 mb-5 shadow-premium text-white relative overflow-hidden" style={{ backgroundColor: '#D97706' }}>
           <View className="flex-row items-center gap-2 mb-2">
             <Ionicons name="medal" size={20} color="#FEF3C7" />
-            <Text className="text-amber-100 text-xs font-black uppercase tracking-wider">Partner Recognition</Text>
+            <Text className="text-amber-100 text-xs font-black uppercase tracking-wider shrink">Partner Recognition</Text>
           </View>
           <Text className="text-white text-xl font-black">Badges Highlight Your Skills</Text>
           <Text className="text-amber-100 text-xs font-medium mt-1 leading-relaxed">
@@ -139,7 +139,7 @@ export default function PartnersBadgesScreen() {
                   <Text className="text-text-primary text-xs font-black">{badge.name}</Text>
                   <Text className="text-text-secondary text-[11px] mt-0.5">{badge.target}</Text>
                 </View>
-                <Text className="text-slate-700 text-xs font-black font-mono">{badge.progress}%</Text>
+                <Text className="text-slate-700 text-xs font-black font-mono shrink">{badge.progress}%</Text>
               </View>
               {/* Progress Bar */}
               <View className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">

@@ -84,7 +84,7 @@ export default function CustomerNotificationsScreen() {
           >
             <Ionicons name="arrow-back" size={18} color="#1e293b" />
           </TouchableOpacity>
-          <Text className="text-slate-800 text-xl font-bold">{t('notifications.title')}</Text>
+          <Text className="text-slate-800 text-xl font-bold shrink">{t('notifications.title')}</Text>
           {unreadCount > 0 ? (
             <View className="bg-indigo-600 rounded-full h-5 min-w-[20px] px-1.5 justify-center items-center ml-2.5">
               <Text className="text-white text-[10px] font-extrabold">{unreadCount}</Text>
@@ -99,7 +99,7 @@ export default function CustomerNotificationsScreen() {
             className="flex-row items-center space-x-1 active:opacity-60"
           >
             <Ionicons name="checkmark-done" size={16} color="#6366f1" />
-            <Text className="text-indigo-600 text-xs font-bold">{t('notifications.markAllRead')}</Text>
+            <Text className="text-indigo-600 text-xs font-bold shrink">{t('notifications.markAllRead')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>

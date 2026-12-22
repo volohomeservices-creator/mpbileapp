@@ -450,8 +450,8 @@ export default function PartnersKycScreen() {
         className="flex-1"
       >
         {/* Header */}
-        <View className="bg-white border-b border-slate-200 px-5 py-3.5 flex-row items-center justify-between shadow-xs">
-          <View className="flex-row items-center gap-3">
+        <View className="bg-white border-b border-slate-200 px-4 py-3.5 flex-row flex-wrap gap-2 items-center justify-between shadow-xs">
+          <View className="flex-row items-center gap-3 shrink">
             <TouchableOpacity
               onPress={() => {
                 if (router.canGoBack()) {
@@ -465,7 +465,7 @@ export default function PartnersKycScreen() {
             >
               <Ionicons name="arrow-back" size={20} color="#1E1535" />
             </TouchableOpacity>
-            <View>
+            <View className="shrink">
               <Text className="text-[#1E1535] text-lg font-black tracking-tight">
                 KYC & Verification
               </Text>
@@ -622,14 +622,14 @@ export default function PartnersKycScreen() {
                     key={docConfig.type}
                     className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs"
                   >
-                    <View className="flex-row items-start justify-between">
-                      <View className="flex-row items-start gap-3 flex-1 pr-2">
+                    <View className="items-start gap-3">
+                      <View className="flex-row items-start gap-3 w-full pr-2">
                         <View className="w-10 h-10 rounded-xl bg-slate-100 items-center justify-center border border-slate-200 shrink-0">
                           <Ionicons name={docConfig.icon} size={20} color="#3C01A7" />
                         </View>
                         <View className="flex-1">
                           <View className="flex-row items-center gap-1.5 flex-wrap">
-                            <Text className="text-slate-900 font-extrabold text-sm">
+                            <Text className="text-slate-900 font-extrabold text-sm shrink">
                               {docConfig.title}
                             </Text>
                             <View className="bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
@@ -760,7 +760,7 @@ export default function PartnersKycScreen() {
                               className="flex-1 bg-slate-100 border border-slate-200 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5"
                             >
                               <Ionicons name="images" size={15} color="#334155" />
-                              <Text className="text-slate-700 text-xs font-bold uppercase tracking-wider">
+                              <Text className="text-slate-700 text-xs font-bold uppercase tracking-wider shrink text-center">
                                 Gallery
                               </Text>
                             </TouchableOpacity>
@@ -803,14 +803,14 @@ export default function PartnersKycScreen() {
                     key={certConfig.type}
                     className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs"
                   >
-                    <View className="flex-row items-start justify-between">
-                      <View className="flex-row items-start gap-3 flex-1 pr-2">
+                    <View className="items-start gap-3">
+                      <View className="flex-row items-start gap-3 w-full pr-2">
                         <View className="w-10 h-10 rounded-xl bg-purple-50 items-center justify-center border border-purple-200 shrink-0">
                           <Ionicons name={certConfig.icon} size={20} color="#7C3AED" />
                         </View>
                         <View className="flex-1">
                           <View className="flex-row items-center gap-1.5 flex-wrap">
-                            <Text className="text-slate-900 font-extrabold text-sm">
+                            <Text className="text-slate-900 font-extrabold text-sm shrink">
                               {certConfig.title}
                             </Text>
                             <View
@@ -930,7 +930,7 @@ export default function PartnersKycScreen() {
                             className="flex-1 bg-slate-100 border border-slate-200 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5"
                           >
                             <Ionicons name="images" size={15} color="#334155" />
-                            <Text className="text-slate-700 text-xs font-bold uppercase tracking-wider">
+                            <Text className="text-slate-700 text-xs font-bold uppercase tracking-wider shrink text-center">
                               Gallery
                             </Text>
                           </TouchableOpacity>
@@ -1079,7 +1079,7 @@ export default function PartnersKycScreen() {
           {/* ================= SECTION 5: SERVICE TRADES ================= */}
           <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-2xs">
             <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-slate-800 text-sm font-black uppercase tracking-wider">
+              <Text className="text-slate-800 text-sm font-black uppercase tracking-wider shrink">
                 5. Service Trade & Skills
               </Text>
               <View className="bg-[#3C01A7]/10 px-2.5 py-0.5 rounded-full border border-[#3C01A7]/20">
@@ -1135,7 +1135,7 @@ export default function PartnersKycScreen() {
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center gap-2">
                       <Ionicons name="build" size={16} color="#3C01A7" />
-                      <Text className="text-xs font-black text-slate-900">
+                      <Text className="text-xs font-black text-slate-900 shrink">
                         Specific Skills in {activeCategory.name}
                       </Text>
                     </View>

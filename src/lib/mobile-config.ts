@@ -1,8 +1,8 @@
 export const MOBILE_CONFIG = {
   // GPS & Tracking configurations
-  GPS_MOVING_INTERVAL_MS: 15000,        // GPS watch intervals when moving
-  GPS_IDLE_INTERVAL_MS: 60000,          // GPS watch throttled when stationary
-  GPS_NEAR_CUSTOMER_INTERVAL_MS: 7000,  // GPS high-frequency updates when <300m away
+  GPS_MOVING_INTERVAL_MS: 8000,         // GPS watch intervals when moving
+  GPS_IDLE_INTERVAL_MS: 30000,          // GPS heartbeat when stationary (stays well inside 5m dispatch window)
+  GPS_NEAR_CUSTOMER_INTERVAL_MS: 5000,  // GPS high-frequency updates when <300m away
   GPS_NEAR_CUSTOMER_THRESHOLD_M: 300,   // Distance boundary for customer proximity (meters)
   GPS_DISTANCE_MIN_THRESHOLD_M: 10,     // Displacement threshold to trigger moving updates (meters)
 

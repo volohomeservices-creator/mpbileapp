@@ -1,3 +1,4 @@
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import React from 'react';
 import {
   View,
@@ -43,7 +44,7 @@ export function InteractiveFeatureTour({
       animationType="fade"
       onRequestClose={onSkip}
     >
-      <View style={styles.overlay}>
+      <PopupFrame>
         <View style={styles.card}>
           {/* Header Row */}
           <View style={styles.headerRow}>
@@ -53,7 +54,7 @@ export function InteractiveFeatureTour({
               </Text>
             </View>
             {tourTitle && (
-              <Text style={styles.tourTitle} numberOfLines={1}>
+              <Text style={styles.tourTitle}>
                 {tourTitle}
               </Text>
             )}
@@ -124,7 +125,7 @@ export function InteractiveFeatureTour({
             </View>
           </View>
         </View>
-      </View>
+      </PopupFrame>
     </Modal>
   );
 }
@@ -215,6 +216,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   controlsRow: {
+    flexWrap: 'wrap',
+    rowGap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -229,6 +232,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   actionButtonsRow: {
+    flexWrap: 'wrap',
+    rowGap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

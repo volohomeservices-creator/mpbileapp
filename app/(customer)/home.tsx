@@ -1,9 +1,10 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Platform, Dimensions, StyleSheet, BackHandler, ToastAndroid } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Platform,  StyleSheet, BackHandler, ToastAndroid } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useIsFocused } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -23,7 +24,7 @@ import { PersistentGuidanceBanner } from '@/components/guidance/PersistentGuidan
 import { WelcomeOrientationModal } from '@/components/guidance/WelcomeOrientationModal';
 import { InteractiveFeatureTour } from '@/components/guidance/InteractiveFeatureTour';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
 
 // Helper to map category name to vector icon & pastel color dynamically
 const getCategoryStyle = (name: string) => {
@@ -56,6 +57,8 @@ const getCategoryStyle = (name: string) => {
 };
 
 export default function CustomerHomeScreen() {
+  const layout = useResponsiveLayout();
+  const screenFocused = useIsFocused();
   const router = useRouter();
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -122,7 +125,8 @@ export default function CustomerHomeScreen() {
     queryKey: ['customer-active-banners'],
     queryFn: getActiveBanners,
     initialData: getInitialCachedCustomerBanners,
-    staleTime: 5 * 60 * 1000,
+    initialDataUpdatedAt: 0,
+    staleTime: 60_000,
     gcTime: 10 * 60 * 1000,
   });
 
@@ -133,7 +137,7 @@ export default function CustomerHomeScreen() {
   } = useQuery({
     queryKey: ['customer-active-bookings'],
     queryFn: getActiveBookings,
-    refetchInterval: 8_000,
+    refetchInterval: screenFocused ? 8_000 : false,
   });
 
   // 4. Dynamic Verified Public Reviews & Platform Reputation
@@ -170,7 +174,7 @@ export default function CustomerHomeScreen() {
     await storage.setItem('volo_customer_service_city', city);
   };
 
-  useRefreshOnFocus(refetchBookings);
+  useRefreshOnFocus(refetchBookings, 5000);
   useRefreshOnFocus(refetchServices);
 
   const categories = servicesData?.categories ?? [];
@@ -242,11 +246,11 @@ export default function CustomerHomeScreen() {
   );
 
   return (
-    <SafeAreaView style={{ backgroundColor: '#FFFFFF' }} className="flex-1" edges={['top']}>
+    <SafeAreaView style={{ backgroundColor: '#FFFFFF' }} className="flex-1" edges={['top', 'left', 'right']}>
       {/* ========================================================================= */}
       {/* CRISP WHITE TOP NAVIGATION BAR */}
       {/* ========================================================================= */}
-      <View className="px-4 py-2 bg-white border-b border-slate-100 flex-row items-center justify-between z-30">
+      <View className="px-4 py-2 bg-white border-b border-slate-100 flex-row flex-wrap gap-y-2 items-center justify-between z-30">
         {/* Left: Brand Logo Image (assets/volo logo 2.png) */}
         <TouchableOpacity
           onPress={() => router.push('/(customer)/home')}
@@ -255,32 +259,20 @@ export default function CustomerHomeScreen() {
         >
           <Image
             source={require('../../assets/volo logo 2.png')}
-            style={{ width: 112, height: 36 }}
+            style={{ width: layout.narrow ? 72 : 88, height: 30 }}
             contentFit="contain"
             contentPosition="left center"
           />
         </TouchableOpacity>
 
-        {/* Center: Location Selector Pill */}
-        <TouchableOpacity
-          onPress={() => setLocationModalVisible(true)}
-          activeOpacity={0.7}
-          className="flex-row items-center bg-slate-100 border border-slate-200/80 px-3 py-1.5 rounded-full active:bg-slate-200"
-        >
-          <Ionicons name="location-sharp" size={13} color="#7C3AED" style={{ marginRight: 3 }} />
-          <Text className="text-slate-800 text-xs font-bold mr-1 max-w-[105px]" numberOfLines={1}>
-            {locationName}
-          </Text>
-          <Ionicons name="chevron-down" size={11} color="#64748B" />
-        </TouchableOpacity>
 
         {/* Right: Actions (Emergency SOS, Cart, Notification & Profile Avatar) */}
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-1.5">
           {/* Emergency SOS Button */}
           <TouchableOpacity
             onPress={() => setEmergencyModalVisible(true)}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-rose-50 border border-rose-200 items-center justify-center relative active:bg-rose-100"
+            className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 items-center justify-center relative active:bg-rose-100"
           >
             <MaterialCommunityIcons name="shield-alert" size={17} color="#E11D48" />
             <View className="w-2 h-2 rounded-full bg-[#EF4444] absolute top-1 right-1 border border-white" />
@@ -290,7 +282,7 @@ export default function CustomerHomeScreen() {
           <TouchableOpacity
             onPress={() => router.push('/(customer)/cart')}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
+            className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
           >
             <Ionicons name="cart-outline" size={18} color="#1E293B" />
             {totalCartCount > 0 && (
@@ -304,7 +296,7 @@ export default function CustomerHomeScreen() {
           <TouchableOpacity
             onPress={() => router.push('/(customer)/notifications')}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
+            className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 items-center justify-center relative active:bg-slate-200"
           >
             <Ionicons name="notifications-outline" size={18} color="#1E293B" />
             <View className="w-2.5 h-2.5 rounded-full bg-[#EF4444] absolute top-1.5 right-1.5 border-2 border-white" />
@@ -314,7 +306,7 @@ export default function CustomerHomeScreen() {
           <TouchableOpacity
             onPress={() => router.push('/(customer)/profile')}
             activeOpacity={0.8}
-            className="w-9 h-9 rounded-full overflow-hidden bg-purple-600 border border-purple-200 items-center justify-center active:opacity-90 shadow-sm"
+            className="w-10 h-10 rounded-full overflow-hidden bg-purple-600 border border-purple-200 items-center justify-center active:opacity-90 shadow-sm"
           >
             {userInitial ? (
               <Text className="text-white text-xs font-black">
@@ -325,6 +317,18 @@ export default function CustomerHomeScreen() {
             )}
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          onPress={() => setLocationModalVisible(true)}
+          activeOpacity={0.7}
+          style={{ width: layout.compact ? '100%' : undefined, maxWidth: layout.compact ? '100%' : '32%', justifyContent: 'center' }}
+          className="flex-row items-center bg-slate-100 border border-slate-200/80 px-3 py-1.5 rounded-full active:bg-slate-200"
+        >
+          <Ionicons name="location-sharp" size={13} color="#7C3AED" style={{ marginRight: 3 }} />
+          <Text className="text-slate-800 text-xs font-bold mr-1 shrink">
+            {locationName}
+          </Text>
+          <Ionicons name="chevron-down" size={11} color="#64748B" />
+        </TouchableOpacity>
       </View>
 
       {servicesLoading && !servicesData ? (
@@ -332,7 +336,7 @@ export default function CustomerHomeScreen() {
       ) : (
         <ScrollView
           className="flex-1 bg-[#F8F7FC]"
-          contentContainerStyle={{ paddingBottom: totalCartCount > 0 ? 175 : 120 }}
+          contentContainerStyle={{ paddingBottom: totalCartCount > 0 ? 100 : 24 }}
           showsVerticalScrollIndicator={false}
         >
           {/* In-App Profile Guidance Banner (Auto-dismisses when 100% complete) */}
@@ -359,7 +363,7 @@ export default function CustomerHomeScreen() {
                 {/* Pill Tag: Real Home Icon & Text */}
                 <View className="bg-white/10 border border-white/20 rounded-full px-3 py-1 flex-row items-center self-start mb-2.5">
                   <Ionicons name="home" size={11} color="#FFFFFF" style={{ marginRight: 5 }} />
-                  <Text className="text-white/95 text-[11px] font-bold">
+                  <Text className="text-white/95 text-[11px] font-bold shrink">
                     {heroBanner?.discount_label || 'Home Services, Simplified'}
                   </Text>
                 </View>
@@ -384,7 +388,7 @@ export default function CustomerHomeScreen() {
                   {/* 1. Verified Professionals */}
                   <View className="flex-row items-center gap-1">
                     <Ionicons name="shield-checkmark-outline" size={12} color="#FFFFFF" />
-                    <Text className="text-white/90 text-[10px] font-medium">
+                    <Text className="text-white/90 text-[10px] font-medium shrink">
                       Verified Professionals
                     </Text>
                   </View>
@@ -392,7 +396,7 @@ export default function CustomerHomeScreen() {
                   {/* 2. Transparent Pricing */}
                   <View className="flex-row items-center gap-1">
                     <Ionicons name="pricetag-outline" size={12} color="#FFFFFF" />
-                    <Text className="text-white/90 text-[10px] font-medium">
+                    <Text className="text-white/90 text-[10px] font-medium shrink">
                       Transparent Pricing
                     </Text>
                   </View>
@@ -400,7 +404,7 @@ export default function CustomerHomeScreen() {
                   {/* 3. On-time Service */}
                   <View className="flex-row items-center gap-1">
                     <Ionicons name="flash-outline" size={12} color="#FFFFFF" />
-                    <Text className="text-white/90 text-[10px] font-medium">
+                    <Text className="text-white/90 text-[10px] font-medium shrink">
                       On-time Service
                     </Text>
                   </View>
@@ -516,12 +520,12 @@ export default function CustomerHomeScreen() {
           <View className="bg-[#F8F7FC] rounded-t-[36px] -mt-6 pt-5 shadow-2xl relative z-30">
             {/* Search Bar Section */}
             <View className="px-5 mb-5">
-              <View className="flex-row items-center bg-white border border-[#E6E0F5] rounded-2xl px-4 h-13 shadow-sm">
+              <View className="flex-row items-center bg-white border border-[#E6E0F5] rounded-2xl px-4 min-h-[52px] py-2 shadow-sm">
                 <Ionicons name="search-outline" size={19} color="#8E84B0" style={{ marginRight: 10 }} />
                 <TextInput
                   value={searchText}
                   onChangeText={setSearchText}
-                  className="flex-1 text-[#1E1535] text-xs font-bold h-full"
+                  className="flex-1 text-[#1E1535] text-sm font-bold py-1"
                   placeholder="Search for a service..."
                   placeholderTextColor="#8E84B0"
                 />
@@ -544,14 +548,14 @@ export default function CustomerHomeScreen() {
                     <View className="flex-1">
                       <View className="flex-row items-center gap-1.5">
                         <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                        <Text className="text-purple-900 text-xs font-black uppercase tracking-wider">
+                        <Text className="text-purple-900 text-xs font-black uppercase tracking-wider shrink">
                           Live Service Status
                         </Text>
                       </View>
-                      <Text className="text-slate-900 text-xs font-extrabold mt-0.5" numberOfLines={1}>
+                      <Text className="text-slate-900 text-xs font-extrabold mt-0.5">
                         {primaryActiveBooking.service_items?.name || 'Service Booking'}
                       </Text>
-                      <Text className="text-slate-500 text-[10px] font-medium">
+                      <Text className="text-slate-500 text-[10px] font-medium shrink">
                         Status: {primaryActiveBooking.status?.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ')} • Tap to track live
                       </Text>
                     </View>
@@ -582,13 +586,13 @@ export default function CustomerHomeScreen() {
                       <View className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 items-center justify-center">
                         <MaterialCommunityIcons name="shield-alert" size={17} color="#FB7185" />
                       </View>
-                      <Text className="text-white text-xs font-black tracking-wide">
+                      <Text className="text-white text-xs font-black tracking-wide shrink">
                         Volo Emergency Help
                       </Text>
                     </View>
                     <View className="flex-row items-center gap-1.5 bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 rounded-full">
                       <View className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                      <Text className="text-rose-200 text-[9px] font-black tracking-wider uppercase">
+                      <Text className="text-rose-200 text-[9px] font-black tracking-wider uppercase shrink">
                         Live 24/7
                       </Text>
                     </View>
@@ -600,7 +604,7 @@ export default function CustomerHomeScreen() {
 
                   <View className="bg-rose-600 rounded-2xl py-2.5 px-4 flex-row items-center justify-center gap-2">
                     <Ionicons name="shield-checkmark" size={15} color="#FFF" />
-                    <Text className="text-white text-xs font-black uppercase tracking-wider">
+                    <Text className="text-white text-xs font-black uppercase tracking-wider shrink">
                       Open Emergency & Support Desk
                     </Text>
                   </View>
@@ -611,7 +615,7 @@ export default function CustomerHomeScreen() {
             {/* Service Categories Grid */}
             <View className="px-5 mb-6">
               <View className="flex-row justify-between items-center mb-3">
-                <Text className="text-[#1E1535] text-sm font-black tracking-wide">
+                <Text className="text-[#1E1535] text-sm font-black tracking-wide shrink">
                   Book a Service
                 </Text>
                 <TouchableOpacity onPress={() => handleCategoryPress()}>
@@ -639,7 +643,7 @@ export default function CustomerHomeScreen() {
                         key={cat.id}
                         onPress={() => handleCategoryPress(cat.id)}
                         activeOpacity={0.75}
-                        style={{ width: filteredCategories.length <= 3 ? '33.33%' : '25%' }}
+                        style={{ width: `${100 / Math.min(layout.categoryColumns, filteredCategories.length <= 3 ? 3 : 4)}%` }}
                         className="items-center px-1.5 py-1"
                       >
                         <View
@@ -660,7 +664,6 @@ export default function CustomerHomeScreen() {
                         </View>
                         <Text
                           className="text-[#1E1535] text-xs font-black text-center leading-4 capitalize"
-                          numberOfLines={2}
                         >
                           {cat.name}
                         </Text>
@@ -675,7 +678,7 @@ export default function CustomerHomeScreen() {
             {allItems.length > 0 && (
               <View className="px-5 mb-6">
                 <View className="flex-row justify-between items-center mb-3">
-                  <Text className="text-[#1E1535] text-sm font-black tracking-wide">Popular Services</Text>
+                  <Text className="text-[#1E1535] text-sm font-black tracking-wide shrink">Popular Services</Text>
                   <TouchableOpacity onPress={() => handleCategoryPress()}>
                     <Text className="text-[#3C01A7] text-xs font-extrabold">View All</Text>
                   </TouchableOpacity>
@@ -723,7 +726,7 @@ export default function CustomerHomeScreen() {
                             {service.estimated_mins && (
                               <View className="flex-row items-center mb-2">
                                 <Ionicons name="time-outline" size={11} color="#8E84B0" style={{ marginRight: 3 }} />
-                                <Text className="text-[#8E84B0] text-[10px] font-semibold">
+                                <Text className="text-[#8E84B0] text-[10px] font-semibold shrink">
                                   {service.estimated_mins} mins
                                 </Text>
                               </View>
@@ -731,7 +734,7 @@ export default function CustomerHomeScreen() {
                           </View>
 
                           <View className="flex-row items-center justify-between mt-3 pt-2.5 border-t border-[#F0EBFB]">
-                            <Text className="text-[#1E1535] text-base font-black tracking-tight">₹{service.base_price}+</Text>
+                            <Text className="text-[#1E1535] text-base font-black tracking-tight shrink">₹{service.base_price}+</Text>
 
                             <View className="flex-row items-center gap-1.5">
                               {/* Instant Book Now button */}
@@ -754,7 +757,7 @@ export default function CustomerHomeScreen() {
                                   >
                                     <Ionicons name="remove" size={10} color="#3C01A7" />
                                   </TouchableOpacity>
-                                  <Text className="text-[#3C01A7] text-[10px] font-black px-1.5">{qty}</Text>
+                                  <Text className="text-[#3C01A7] text-[10px] font-black px-1.5 shrink">{qty}</Text>
                                   <TouchableOpacity
                                     onPress={() => addItem({
                                       id: service.id,
@@ -784,7 +787,7 @@ export default function CustomerHomeScreen() {
                                   className="flex-row items-center bg-[#F0EBFB] border border-[#3C01A7] px-2 py-1.5 rounded-xl"
                                 >
                                   <Ionicons name="cart-outline" size={11} color="#3C01A7" style={{ marginRight: 2 }} />
-                                  <Text className="text-[#3C01A7] text-[9px] font-black">+ Cart</Text>
+                                  <Text className="text-[#3C01A7] text-[9px] font-black shrink">+ Cart</Text>
                                 </TouchableOpacity>
                               )}
                             </View>
@@ -859,7 +862,7 @@ export default function CustomerHomeScreen() {
                         ) : null}
                         {banner.button_text ? (
                           <View className="bg-white/20 border border-white/30 px-3 py-1 rounded-full self-start mt-2.5 flex-row items-center gap-1 shadow-xs">
-                            <Text className="text-white text-[10px] font-black">{banner.button_text}</Text>
+                            <Text className="text-white text-[10px] font-black shrink">{banner.button_text}</Text>
                             <Ionicons name="arrow-forward" size={10} color="#FFFFFF" />
                           </View>
                         ) : null}
@@ -916,13 +919,13 @@ export default function CustomerHomeScreen() {
               <View className="flex-row justify-between items-center mb-3">
                 <View className="flex-row items-center gap-1.5">
                   <Ionicons name="star" size={16} color="#F59E0B" />
-                  <Text className="text-[#1E1535] text-sm font-black tracking-wide">
+                  <Text className="text-[#1E1535] text-sm font-black tracking-wide shrink">
                     Customer Reviews
                   </Text>
                 </View>
                 <View className="flex-row items-center bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
                   <Ionicons name="shield-checkmark" size={11} color="#D97706" style={{ marginRight: 3 }} />
-                  <Text className="text-[#D97706] text-[10px] font-black">
+                  <Text className="text-[#D97706] text-[10px] font-black shrink">
                     {platformReputation?.average_rating ? `${platformReputation.average_rating.toFixed(1)} ★ Verified` : '★ Verified'}
                   </Text>
                 </View>
@@ -948,7 +951,7 @@ export default function CustomerHomeScreen() {
                               />
                             ))}
                           </View>
-                          <Text className="text-[#3C01A7] text-[9px] font-black uppercase bg-[#F0EBFB] px-2 py-0.5 rounded-md">
+                          <Text className="text-[#3C01A7] text-[9px] font-black uppercase bg-[#F0EBFB] px-2 py-0.5 rounded-md shrink">
                             {rev.service_name || 'Service'}
                           </Text>
                         </View>
@@ -980,7 +983,7 @@ export default function CustomerHomeScreen() {
 
       {/* Floating Mini Cart Bar */}
       {totalCartCount > 0 && (
-        <View style={{ position: 'absolute', bottom: Platform.OS === 'ios' ? 90 : 80, left: 16, right: 16, zIndex: 900 }}>
+        <View style={{ position: 'absolute', bottom: 12, left: 16, right: 16, zIndex: 900 }}>
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={() => router.push('/(customer)/cart')}
@@ -1002,7 +1005,7 @@ export default function CustomerHomeScreen() {
             </View>
 
             <View className="flex-row items-center bg-[#3C01A7] px-3.5 py-1.5 rounded-xl">
-              <Text className="text-white text-xs font-black mr-1">{t('bookings.viewCart')}</Text>
+              <Text className="text-white text-xs font-black mr-1 shrink">{t('bookings.viewCart')}</Text>
               <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
             </View>
           </TouchableOpacity>

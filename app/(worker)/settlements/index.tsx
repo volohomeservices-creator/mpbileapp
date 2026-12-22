@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, TextInput, BackHandler } from 'react-native';
+import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, TextInput, BackHandler, Alert, Platform } from 'react-native';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import { formatDate } from '@/utils/formatDate';
 import { useLanguage } from '@/hooks/useLanguage';
 
 export default function PartnersSettlementsScreen() {
+  const { user } = useAuth();
   const router = useRouter();
   const { t } = useLanguage();
 
@@ -33,17 +35,21 @@ export default function PartnersSettlementsScreen() {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
   }, []);
-  const { data, isLoading, refetch, isError } = useQuery({
-    queryKey: ['Partners-settlements'],
+  const { data, isLoading, isFetching, refetch, isError } = useQuery({
+    queryKey: ['Partners-settlements', user?.id],
+    enabled: !!user?.id,
+    staleTime: 5000,
     queryFn: getSettlements,
   });
 
   const { data: bankData, refetch: refetchBank } = useQuery({
-    queryKey: ['Partners-bank-account'],
+    queryKey: ['Partners-bank-account', user?.id],
+    enabled: !!user?.id,
+    staleTime: 5000,
     queryFn: getPartnersBankAccount,
   });
 
-  useRefreshOnFocus(refetch);
+  useRefreshOnFocus(refetch, 5000);
   useRefreshOnFocus(refetchBank);
 
   const [isEditingUpi, setIsEditingUpi] = useState(false);
@@ -52,10 +58,18 @@ export default function PartnersSettlementsScreen() {
 
   const account = bankData?.account || null;
 
+  const notify = (title: string, msg: string) => {
+    if (Platform.OS === 'web') {
+      alert(`${title}: ${msg}`);
+    } else {
+      Alert.alert(title, msg);
+    }
+  };
+
   async function handleSaveUpi() {
     const clean = upiInput.trim();
     if (!/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(clean)) {
-      alert('Invalid UPI ID format. Example: mobile@upi or name@okaxis');
+      notify('Invalid UPI ID', 'Example: mobile@upi or name@okaxis');
       return;
     }
     setSavingUpi(true);
@@ -64,19 +78,27 @@ export default function PartnersSettlementsScreen() {
       if (res?.success) {
         await refetchBank();
         setIsEditingUpi(false);
-        alert('Instant UPI ID linked successfully!');
+        notify('UPI Saved', 'Instant UPI ID linked successfully!');
       } else {
-        alert(res?.error || 'Failed to link UPI ID.');
+        notify('Error', res?.error || 'Failed to link UPI ID.');
       }
     } catch (e: any) {
-      alert(e.message || 'Network error.');
+      notify('Error', e.message || 'Network error.');
     } finally {
       setSavingUpi(false);
     }
   }
 
-  const settlements = data?.settlements ?? [];
-  const totalPayout = data?.total ?? 0;
+  const rawData: any = data || {};
+  const settlements: any[] = Array.isArray(rawData.history)
+    ? rawData.history
+    : Array.isArray(rawData.settlements)
+      ? rawData.settlements
+      : [];
+  const earningsSummary = rawData.earnings || null;
+  const totalPayout = Number(
+    earningsSummary?.paid_amount ?? earningsSummary?.net_earnings ?? rawData.total ?? 0
+  );
 
   const getStatusVariant = (status: string) => {
     switch (status) {
@@ -102,7 +124,7 @@ export default function PartnersSettlementsScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="rgb(var(--text-secondary))" />
         </TouchableOpacity>
-        <Text className="text-text-primary text-lg font-extrabold">{t('settlements.title')}</Text>
+        <Text className="text-text-primary text-lg font-extrabold shrink">{t('settlements.title')}</Text>
       </View>
 
       {isLoading ? (
@@ -117,6 +139,16 @@ export default function PartnersSettlementsScreen() {
           <Text className="text-text-secondary text-xs text-center mt-2 mb-6">
             {t('settlements.failedLoadMsg')}
           </Text>
+          <TouchableOpacity
+            onPress={() => {
+              refetch();
+              refetchBank();
+            }}
+            activeOpacity={0.85}
+            className="px-6 py-3 rounded-xl bg-brand-orange active:opacity-80"
+          >
+            <Text className="text-white font-bold text-sm">Retry</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <View className="flex-1">
@@ -135,13 +167,13 @@ export default function PartnersSettlementsScreen() {
 
             {/* Payout Destination Card (Bank & Instant UPI) */}
             <View className="mt-3 p-4 rounded-2xl bg-white border border-border-primary shadow-sm">
-              <View className="flex-row justify-between items-center pb-2 border-b border-slate-100">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-text-muted">
+              <View className="flex-row flex-wrap gap-y-1 justify-between items-center pb-2 border-b border-slate-100">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-text-muted shrink">
                   Payout Destination
                 </Text>
                 <View className="flex-row items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   <Ionicons name="flash" size={10} color="#047857" />
-                  <Text className="text-[9px] font-extrabold text-emerald-800 uppercase">
+                  <Text className="text-[9px] font-extrabold text-emerald-800 uppercase shrink">
                     {account?.upi_id ? 'Instant UPI Mode' : 'Bank Transfer (IMPS)'}
                   </Text>
                 </View>
@@ -149,7 +181,7 @@ export default function PartnersSettlementsScreen() {
 
               {account ? (
                 <View className="mt-2.5">
-                  <View className="flex-row justify-between items-center">
+                  <View className="flex-row flex-wrap gap-y-1 justify-between items-center">
                     <View>
                       <Text className="text-xs font-bold text-text-primary">
                         {account.bank_name || 'Bank Account'}
@@ -167,7 +199,7 @@ export default function PartnersSettlementsScreen() {
 
                   {/* UPI VPA Display / Inline Update */}
                   <View className="mt-2.5 pt-2 border-t border-slate-100">
-                    <View className="flex-row justify-between items-center">
+                    <View className="flex-row flex-wrap gap-y-1 justify-between items-center">
                       <View>
                         <Text className="text-[10px] font-extrabold uppercase text-slate-400">
                           Linked UPI ID (Zero Fee)
@@ -239,30 +271,54 @@ export default function PartnersSettlementsScreen() {
             maxToRenderPerBatch={10}
             contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
-            onRefresh={refetch}
-            refreshing={false}
-            renderItem={({ item }) => (
-              <Card variant="default" className="p-4 mb-3 border-border-primary">
-                <View className="flex-row justify-between items-center mb-2">
-                  <Text className="text-text-primary text-sm font-extrabold">
-                    {t('settlements.weekEnding')}: {formatDate(item.week_end_date)}
-                  </Text>
-                  <Badge
-                    label={item.status}
-                    variant={getStatusVariant(item.status)}
-                    size="sm"
-                  />
-                </View>
-                <View className="flex-row justify-between items-center mt-1">
-                  <Text className="text-text-muted text-[10px] font-medium">
-                    {t('settlements.payoutId')}: {item.razorpayx_payout_id || t('settlements.localTransfer')}
-                  </Text>
-                  <Text className="text-text-primary text-base font-extrabold">
-                    {formatCurrency(item.amount)}
-                  </Text>
-                </View>
-              </Card>
-            )}
+            onRefresh={() => {
+              refetch();
+              refetchBank();
+            }}
+            refreshing={isFetching && !isLoading}
+            renderItem={({ item }) => {
+              const displayDate = item.week_end_date || item.created_at;
+              const payoutRef =
+                item.razorpayx_payout_id ||
+                item.cashfree_reference_id ||
+                item.settlement_batches?.batch_reference ||
+                t('settlements.localTransfer');
+              const isLedgerRow = item.gross_amount !== undefined || item.commission_amount !== undefined;
+              const netAmt = Number(item.net_amount ?? item.amount ?? 0);
+              const isCodZeroNet = isLedgerRow && netAmt === 0 && Number(item.gross_amount ?? 0) > 0;
+
+              return (
+                <Card variant="default" className="p-4 mb-3 border-border-primary">
+                  <View className="flex-row flex-wrap gap-y-1 justify-between items-center mb-2">
+                    <Text className="text-text-primary text-sm font-extrabold shrink">
+                      {displayDate ? formatDate(displayDate) : t('settlements.weekEnding')}
+                    </Text>
+                    <Badge
+                      label={isCodZeroNet ? 'COD SETTLED' : item.status}
+                      variant={isCodZeroNet ? 'success' : getStatusVariant(item.status)}
+                      size="sm"
+                    />
+                  </View>
+                  {isLedgerRow && (
+                    <View className="flex-row flex-wrap gap-y-1 justify-between items-center mb-1.5">
+                      <Text className="text-text-muted text-[11px] font-semibold shrink">
+                        Gross: {formatCurrency(Number(item.gross_amount || 0))} • Comm: {formatCurrency(Number(item.commission_amount || 0))}
+                      </Text>
+                    </View>
+                  )}
+                  <View className="flex-row flex-wrap gap-y-1 justify-between items-center mt-1">
+                    <Text className="text-text-muted text-[10px] font-medium flex-1 mr-2">
+                      {isCodZeroNet
+                        ? 'Cash collected directly (commission deducted from wallet)'
+                        : `${t('settlements.payoutId')}: ${payoutRef}`}
+                    </Text>
+                    <Text className="text-text-primary text-base font-extrabold shrink">
+                      {formatCurrency(netAmt)}
+                    </Text>
+                  </View>
+                </Card>
+              );
+            }}
             ListEmptyComponent={
               <EmptyState
                 icon="card-outline"

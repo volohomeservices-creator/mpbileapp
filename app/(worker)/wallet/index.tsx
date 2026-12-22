@@ -1,7 +1,10 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity, Alert, Platform, Modal, TextInput, ActivityIndicator, BackHandler } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,14 +52,18 @@ function loadRazorpayScript(): Promise<void> {
 }
 
 export default function PartnersWalletScreen() {
+  const { user } = useAuth();
+  const layout = useResponsiveLayout();
   const router = useRouter();
   const { t } = useLanguage();
-  const { data, isLoading, refetch, isError } = useQuery({
-    queryKey: ['Partners-earnings'],
+  const { data, isLoading, isFetching, refetch, isError } = useQuery({
+    queryKey: ['Partners-earnings', user?.id],
+    enabled: !!user?.id,
+    staleTime: 5000,
     queryFn: getPartnersEarnings,
   });
 
-  useRefreshOnFocus(refetch);
+  useRefreshOnFocus(refetch, 5000);
 
   const earnings = data?.earnings ?? { balance: 0, minimum_balance: 500 };
   const transactions = data?.transactions ?? [];
@@ -247,7 +254,7 @@ export default function PartnersWalletScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background-secondary">
+    <SafeAreaView edges={['top','left','right']} className="flex-1 bg-background-secondary">
       {/* Header */}
       <View className="px-6 py-4 flex-row items-center border-b border-border-primary bg-white shadow-sm">
         <TouchableOpacity
@@ -257,7 +264,7 @@ export default function PartnersWalletScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="rgb(var(--text-secondary))" />
         </TouchableOpacity>
-        <Text className="text-text-primary text-lg font-extrabold">{t('wallet.PartnersWallet')}</Text>
+        <Text className="text-text-primary text-lg font-extrabold shrink">{t('wallet.PartnersWallet')}</Text>
       </View>
 
       {isLoading ? (
@@ -269,6 +276,13 @@ export default function PartnersWalletScreen() {
           <Text className="text-text-secondary text-xs text-center mt-2 mb-6">
             {t('wallet.failedLoadEarningsMsg')}
           </Text>
+          <TouchableOpacity
+            onPress={() => refetch()}
+            activeOpacity={0.85}
+            className="px-6 py-3 rounded-xl bg-brand-orange active:opacity-80"
+          >
+            <Text className="text-white font-bold text-sm">Retry</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <View className="flex-1">
@@ -298,7 +312,7 @@ export default function PartnersWalletScreen() {
                 <View className="flex-row items-center justify-between mb-3">
                   <View className="flex-row items-center gap-1.5 bg-white/10 border border-white/15 px-3 py-1 rounded-full">
                     <Ionicons name="wallet-outline" size={13} color="#C4B5FD" />
-                    <Text className="text-purple-200 text-[10px] font-black uppercase tracking-wider">
+                    <Text className="text-purple-200 text-[10px] font-black uppercase tracking-wider shrink">
                       {t('wallet.commissionBalance') || 'Commission Balance'}
                     </Text>
                   </View>
@@ -315,30 +329,30 @@ export default function PartnersWalletScreen() {
                 {/* Minimum Balance Pill */}
                 <View className="flex-row items-center mb-5 bg-white/10 px-3 py-1.5 rounded-xl self-start border border-white/10">
                   <Ionicons name="shield-checkmark-outline" size={12} color="rgba(255,255,255,0.8)" style={{ marginRight: 5 }} />
-                  <Text className="text-white/80 text-[11px] font-semibold">
+                  <Text className="text-white/80 text-[11px] font-semibold shrink">
                     {t('wallet.minimumBalance')}:{' '}
                     <Text className="text-white font-black">{formatCurrency(earnings.minimum_balance)}</Text>
                   </Text>
                 </View>
 
                 {/* Action Buttons Row */}
-                <View className="flex-row items-center gap-2.5">
+                <View className="flex-row flex-wrap items-center gap-2.5">
                   <TouchableOpacity
                     onPress={handleOpenTopUp}
                     activeOpacity={0.88}
-                    className="bg-[#FF6B00] h-11 px-5 rounded-xl flex-row items-center justify-center gap-2 shadow-lg active:bg-[#EA580C]"
+                    className="bg-[#FF6B00] min-h-[44px] py-2 px-5 rounded-xl flex-row items-center justify-center gap-2 shadow-lg active:bg-[#EA580C]"
                   >
                     <Ionicons name="add-circle" size={17} color="#FFFFFF" />
-                    <Text className="text-white font-black text-xs">{t('wallet.addFunds')}</Text>
+                    <Text className="text-white font-black text-xs shrink text-center">{t('wallet.addFunds')}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     onPress={() => router.push('/(worker)/settlements' as any)}
                     activeOpacity={0.88}
-                    className="bg-white/15 border border-white/25 h-11 px-4 rounded-xl flex-row items-center justify-center gap-1.5 active:bg-white/20"
+                    className="bg-white/15 border border-white/25 min-h-[44px] py-2 px-4 rounded-xl flex-row items-center justify-center gap-1.5 active:bg-white/20"
                   >
                     <Ionicons name="receipt-outline" size={15} color="#FFFFFF" />
-                    <Text className="text-white font-bold text-xs">Settlements</Text>
+                    <Text className="text-white font-bold text-xs shrink text-center">Settlements</Text>
                   </TouchableOpacity>
                 </View>
               </LinearGradient>
@@ -346,20 +360,20 @@ export default function PartnersWalletScreen() {
 
             {/* Quick Summary Metrics Bar (Total Earned / Jobs Completed) */}
             {data?.summary && (
-              <View className="flex-row gap-2 mt-3">
-                <View className="flex-1 bg-white p-3 rounded-2xl border border-border-primary shadow-xs">
+              <View className={layout.compact ? 'gap-2 mt-3' : 'flex-row gap-2 mt-3'}>
+                <View style={{ flex: layout.compact ? undefined : 1 }} className="bg-white p-3 rounded-2xl border border-border-primary shadow-xs" >
                   <Text className="text-text-muted text-[10px] font-bold uppercase">Total Net</Text>
                   <Text className="text-text-primary text-sm font-black mt-0.5">
                     {formatCurrency(data.summary.total)}
                   </Text>
                 </View>
-                <View className="flex-1 bg-white p-3 rounded-2xl border border-border-primary shadow-xs">
+                <View style={{ flex: layout.compact ? undefined : 1 }} className="bg-white p-3 rounded-2xl border border-border-primary shadow-xs" >
                   <Text className="text-text-muted text-[10px] font-bold uppercase">Jobs Done</Text>
                   <Text className="text-text-primary text-sm font-black mt-0.5">
                     {data.summary.jobsCount ?? 0}
                   </Text>
                 </View>
-                <View className="flex-1 bg-white p-3 rounded-2xl border border-border-primary shadow-xs">
+                <View style={{ flex: layout.compact ? undefined : 1 }} className="bg-white p-3 rounded-2xl border border-border-primary shadow-xs" >
                   <Text className="text-text-muted text-[10px] font-bold uppercase">Avg / Job</Text>
                   <Text className="text-text-primary text-sm font-black mt-0.5">
                     {formatCurrency(data.summary.average)}
@@ -377,31 +391,46 @@ export default function PartnersWalletScreen() {
             keyExtractor={(item) => item.id}
             initialNumToRender={5}
             maxToRenderPerBatch={10}
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 28 }}
             showsVerticalScrollIndicator={false}
             onRefresh={refetch}
-            refreshing={false}
-            renderItem={({ item }) => (
-              <Card variant="default" className="p-4 mb-3 border-border-primary">
-                <View className="flex-row justify-between items-center">
-                  <View className="flex-1 mr-4">
-                    <Text className="text-text-primary text-sm font-extrabold" numberOfLines={1}>
-                      {item.description || t('wallet.jobSettlement')}
-                    </Text>
-                    <Text className="text-text-muted text-[10px] mt-1 font-semibold">
-                      {formatDateTime(item.created_at)}
+            refreshing={isFetching && !isLoading}
+            renderItem={({ item }) => {
+              const rawAmt = Number(item.amount || 0);
+              const txnType = String(item.type || '').toUpperCase();
+              const isDebit =
+                rawAmt < 0 ||
+                txnType.includes('DEDUCTION') ||
+                txnType.includes('DEBIT') ||
+                txnType.includes('WITHDRAWAL') ||
+                txnType.includes('PENALTY');
+              const absAmt = Math.abs(rawAmt);
+              const hasBalances = item.balance_before != null && item.balance_after != null;
+
+              return (
+                <Card variant="default" className="p-4 mb-3 border-border-primary">
+                  <View className="flex-row justify-between items-center">
+                    <View className="flex-1 mr-4">
+                      <Text className="text-text-primary text-sm font-extrabold">
+                        {item.description || item.title || t('wallet.jobSettlement')}
+                      </Text>
+                      <Text className="text-text-muted text-[10px] mt-1 font-semibold">
+                        {formatDateTime(item.created_at)}
+                        {hasBalances
+                          ? ` • ${formatCurrency(Number(item.balance_before))} → ${formatCurrency(Number(item.balance_after))}`
+                          : ''}
+                      </Text>
+                    </View>
+                    <Text
+                      className={`text-sm font-extrabold ${isDebit ? 'text-danger' : 'text-success'}`}
+                    >
+                      {isDebit ? '-' : '+'}
+                      {formatCurrency(absAmt)}
                     </Text>
                   </View>
-                  <Text
-                    className={`text-sm font-extrabold ${item.amount >= 0 ? 'text-success' : 'text-danger'
-                      }`}
-                  >
-                    {item.amount >= 0 ? '+' : ''}
-                    {formatCurrency(item.amount)}
-                  </Text>
-                </View>
-              </Card>
-            )}
+                </Card>
+              );
+            }}
             ListEmptyComponent={
               <EmptyState
                 icon="receipt-outline"
@@ -422,11 +451,11 @@ export default function PartnersWalletScreen() {
           if (!isProcessing) setIsTopUpVisible(false);
         }}
       >
-        <View className="flex-1 justify-end bg-black/60">
-          <View className="bg-white rounded-t-[32px] p-6 max-h-[90%] shadow-2xl">
+        <PopupFrame sheet>
+          <View className="bg-white rounded-t-[32px] p-6 shadow-2xl">
             {/* Header */}
             <View className="flex-row justify-between items-center mb-5 pb-4 border-b border-border-primary">
-              <View>
+              <View className="flex-1 pr-2">
                 <Text className="text-text-primary text-lg font-black tracking-tight">Top Up Commission Wallet</Text>
                 <Text className="text-text-secondary text-xs mt-0.5">Maintain active status to receive customer bookings</Text>
               </View>
@@ -442,7 +471,7 @@ export default function PartnersWalletScreen() {
             <Text className="text-text-secondary text-xs font-bold uppercase tracking-wider mb-2.5">
               Select Amount
             </Text>
-            <View className="flex-row gap-2 mb-4">
+            <View className="flex-row flex-wrap justify-between gap-y-2 mb-4">
               {[500, 1000, 2000, 5000].map((amt) => {
                 const isSelected = !customAmount && selectedAmount === amt;
                 return (
@@ -450,7 +479,7 @@ export default function PartnersWalletScreen() {
                     key={amt}
                     onPress={() => handleSelectPreset(amt)}
                     activeOpacity={0.8}
-                    className={`flex-1 py-3 rounded-2xl items-center border transition-all ${isSelected
+                    style={{ width: layout.compact ? '48%' : '24%' }} className={`py-3 rounded-2xl items-center border transition-all ${isSelected
                         ? 'bg-[#3C01A7] border-[#3C01A7]'
                         : 'bg-background-secondary border-border-primary'
                       }`}
@@ -471,7 +500,7 @@ export default function PartnersWalletScreen() {
               Or Enter Custom Amount
             </Text>
             <View className="flex-row items-center bg-background-secondary border border-border-primary rounded-2xl px-4 py-3 mb-5 focus:border-[#3C01A7]">
-              <Text className="text-text-primary font-black text-lg mr-2">₹</Text>
+              <Text className="text-text-primary font-black text-lg mr-2 shrink">₹</Text>
               <TextInput
                 keyboardType="numeric"
                 value={customAmount}
@@ -522,7 +551,7 @@ export default function PartnersWalletScreen() {
               Funds are credited directly to your commission wallet upon successful payment.
             </Text>
           </View>
-        </View>
+        </PopupFrame>
       </Modal>
 
       {/* In-App Razorpay Checkout Modal (Pure In-App Experience) */}

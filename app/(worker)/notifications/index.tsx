@@ -88,7 +88,7 @@ export default function PartnersNotificationsScreen() {
           >
             <Ionicons name="arrow-back" size={18} color="rgb(var(--text-secondary))" />
           </TouchableOpacity>
-          <Text className="text-text-primary text-lg font-extrabold">{t('notifications.title')}</Text>
+          <Text className="text-text-primary text-lg font-extrabold shrink">{t('notifications.title')}</Text>
           {unreadCount > 0 ? (
             <View className="bg-brand-orange rounded-full h-5 min-w-[20px] px-1.5 justify-center items-center ml-2.5">
               <Text className="text-white text-[10px] font-extrabold">{unreadCount}</Text>
@@ -104,7 +104,7 @@ export default function PartnersNotificationsScreen() {
             className="flex-row items-center space-x-1 active:opacity-60"
           >
             <Ionicons name="checkmark-done" size={16} color="rgb(var(--brand-orange))" />
-            <Text className="text-brand-orange text-xs font-bold">{t('notifications.markAllRead')}</Text>
+            <Text className="text-brand-orange text-xs font-bold shrink">{t('notifications.markAllRead')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>

@@ -87,7 +87,7 @@ export default function CustomerInvoicesScreen() {
           >
             <Ionicons name="arrow-back" size={18} color="#1e293b" />
           </TouchableOpacity>
-          <Text className="text-slate-800 text-lg font-black">My Invoices</Text>
+          <Text className="text-slate-800 text-lg font-black shrink">My Invoices</Text>
         </View>
       </View>
 
@@ -120,7 +120,7 @@ export default function CustomerInvoicesScreen() {
                           <Text className="text-indigo-600 text-[10px] font-black tracking-wider uppercase font-mono">
                             {item.invoice_no}
                           </Text>
-                          <Text className="text-slate-800 text-sm font-extrabold mt-1.5" numberOfLines={2}>
+                          <Text className="text-slate-800 text-sm font-extrabold mt-1.5">
                             {item.bookings?.service_items?.name || 'Home Maintenance Service'}
                           </Text>
                           <Text className="text-slate-400 text-[10px] font-semibold mt-1 font-mono">
@@ -144,7 +144,7 @@ export default function CustomerInvoicesScreen() {
                       </View>
 
                       <View className="mt-3 pt-3 border-t border-slate-100 flex-row justify-between items-center">
-                        <Text className="text-primary text-xs font-bold">View Tax Breakdown</Text>
+                        <Text className="text-primary text-xs font-bold shrink">View Tax Breakdown</Text>
                         <Ionicons name="chevron-forward" size={14} color="rgb(var(--primary))" />
                       </View>
                     </Card>
@@ -165,9 +165,9 @@ export default function CustomerInvoicesScreen() {
           onRequestClose={() => setSelectedInvoice(null)}
         >
           <View className="flex-1 bg-black/60 justify-end sm:justify-center p-4">
-            <View className="bg-white rounded-3xl p-6 shadow-2xl max-h-[85%]">
+            <View className="bg-white rounded-3xl p-4 shadow-2xl max-h-[90%] w-full max-w-[520px] self-center">
               <View className="flex-row justify-between items-center mb-4 pb-3 border-b border-slate-100">
-                <View>
+                <View className="flex-1 pr-2">
                   <Text className="text-[10px] font-mono text-indigo-600 font-black uppercase">
                     {selectedInvoice.invoice_no}
                   </Text>
@@ -195,25 +195,25 @@ export default function CustomerInvoicesScreen() {
                 {/* Price Math */}
                 <View className="space-y-2.5 px-1 py-2">
                   <View className="flex-row justify-between text-xs">
-                    <Text className="text-slate-600 text-xs font-medium">Base Service Fee</Text>
-                    <Text className="text-slate-900 text-xs font-bold font-mono">
+                    <Text className="text-slate-600 text-xs font-medium shrink">Base Service Fee</Text>
+                    <Text className="text-slate-900 text-xs font-bold font-mono shrink">
                       {formatCurrency(Number((selectedInvoice.amount * 0.82).toFixed(2)))}
                     </Text>
                   </View>
                   <View className="flex-row justify-between text-xs">
-                    <Text className="text-slate-600 text-xs font-medium">Platform Fee</Text>
-                    <Text className="text-slate-900 text-xs font-bold font-mono">₹29.00</Text>
+                    <Text className="text-slate-600 text-xs font-medium shrink">Platform Fee</Text>
+                    <Text className="text-slate-900 text-xs font-bold font-mono shrink">₹29.00</Text>
                   </View>
                   <View className="flex-row justify-between text-xs">
-                    <Text className="text-slate-600 text-xs font-medium">GST & Taxes (18%)</Text>
-                    <Text className="text-slate-900 text-xs font-bold font-mono">
+                    <Text className="text-slate-600 text-xs font-medium shrink">GST & Taxes (18%)</Text>
+                    <Text className="text-slate-900 text-xs font-bold font-mono shrink">
                       {formatCurrency(Number((selectedInvoice.amount * 0.18).toFixed(2)))}
                     </Text>
                   </View>
                   <View className="h-px bg-slate-200 my-1" />
                   <View className="flex-row justify-between items-center text-sm pt-1">
-                    <Text className="text-slate-900 text-sm font-black">Total Paid</Text>
-                    <Text className="text-indigo-600 text-lg font-black font-mono">
+                    <Text className="text-slate-900 text-sm font-black shrink">Total Paid</Text>
+                    <Text className="text-indigo-600 text-lg font-black font-mono shrink">
                       {formatCurrency(Number(selectedInvoice.amount))}
                     </Text>
                   </View>
@@ -222,7 +222,7 @@ export default function CustomerInvoicesScreen() {
                 {/* Status and Method */}
                 <View className="bg-emerald-50 border border-emerald-100 p-3 rounded-2xl flex-row items-center gap-2">
                   <Ionicons name="checkmark-circle" size={16} color="#059669" />
-                  <Text className="text-emerald-800 text-xs font-bold">Payment Verified via Online / Volo Wallet</Text>
+                  <Text className="text-emerald-800 text-xs font-bold shrink">Payment Verified via Online / Volo Wallet</Text>
                 </View>
 
                 {/* Actions */}

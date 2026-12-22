@@ -1,17 +1,110 @@
-import { Platform } from 'react-native';
+import { alarmExpiry, startJobAlarm, stopJobAlarm } from './jobAlarm';
+import { NativeModules, Platform, Vibration } from 'react-native';
 import {
   onMessage,
   onNotificationOpenedApp,
   getInitialNotification,
+  setBackgroundMessageHandler,
   type RemoteMessage,
 } from '@react-native-firebase/messaging';
 import { router } from 'expo-router';
 import { queryClient } from '@/lib/queryClient';
 import { displayInAppNotification } from './InAppNotificationBanner';
-import { displayPartnerJobAlert } from './PartnerJobAlertModal';
+import {
+  displayPartnerJobAlert,
+  dismissPartnerJobAlert,
+} from './PartnerJobAlertModal';
 import { useAuthStore } from '@/features/auth/authStore';
 import { getNativeMessaging } from '@/lib/firebase-native-auth';
 import { monitor } from '@/lib/monitor';
+
+const URGENT_JOB_TYPE_KEYWORDS = [
+  'BOOKING_REQUEST',
+  'JOB_OFFER',
+  'MANUAL_ASSIGNMENT_CREATED',
+  'URGENT_JOB',
+];
+
+let backgroundHandlerRegistered = false;
+
+
+function parseNotificationData(raw?: Record<string, any>): Record<string, any> {
+  let parsed: Record<string, any> = { ...(raw || {}) };
+  if (typeof parsed.payload === 'string') {
+    try {
+      const inner = JSON.parse(parsed.payload);
+      parsed = { ...parsed, ...inner };
+    } catch { }
+  }
+  return parsed;
+}
+
+function isUrgentJobType(notifType: string): boolean {
+  const upper = notifType.toUpperCase();
+  return URGENT_JOB_TYPE_KEYWORDS.some((k) => upper.includes(k));
+}
+
+function stopBackgroundAlarm() {
+  try {
+    Vibration.cancel();
+  } catch { }
+  try {
+    NativeModules.VoloAlarm?.stopAlarm?.();
+  } catch { }
+}
+
+/**
+ * Registers the FCM background/quit-state handler at module top-level.
+ * Starts the repeating device alarm + vibration for urgent Partner job alerts
+ * even when the app is minimized or killed.
+ */
+export function registerBackgroundNotificationHandler(): void {
+  if (Platform.OS === 'web' || backgroundHandlerRegistered) return;
+
+  const nativeMessaging = getNativeMessaging();
+  if (!nativeMessaging) return;
+
+  try {
+    setBackgroundMessageHandler(nativeMessaging, async (remoteMessage: RemoteMessage) => {
+      try {
+        const parsedData = parseNotificationData(remoteMessage?.data);
+        const rawType = parsedData.type || parsedData.notification_type || '';
+        const notifType = typeof rawType === 'string' ? rawType : String(rawType || '');
+        const targetRole = parsedData.role;
+
+        // Only ring for Partner job requests
+        if (targetRole && targetRole !== 'worker') return;
+        const id = parsedData.bookingId || parsedData.booking_id;
+        if (notifType === 'MANUAL_ASSIGNMENT_REASSIGNED' && id) stopJobAlarm(id);
+        if (!isUrgentJobType(notifType)) return;
+
+        // If auth store happens to be hydrated in background, avoid ringing for wrong user/role
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser) {
+          const targetUserId = parsedData.userId || parsedData.user_id;
+          if (targetUserId && targetUserId !== currentUser.id) return;
+          if (currentUser.role !== 'worker') return;
+        }
+
+        const expiry = alarmExpiry(parsedData.expires_at, remoteMessage.sentTime || Date.now());
+        if (!startJobAlarm(id, expiry, stopBackgroundAlarm)) return;
+        try {
+          Vibration.vibrate([0, 800, 400], true);
+        } catch { }
+        try {
+          NativeModules.VoloAlarm?.startAlarm?.();
+        } catch { }
+
+
+      } catch (err) {
+        monitor.warn('[FCM] Background alarm handler failed safely', err);
+      }
+    });
+    backgroundHandlerRegistered = true;
+  } catch (err) {
+    monitor.warn('[FCM] Failed to register background message handler', err);
+  }
+}
 
 /**
  * Handles incoming push notifications for foreground, background, and quit states.
@@ -71,6 +164,16 @@ export function registerNotificationHandlers(): () => void {
           queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
           queryClient.invalidateQueries({ queryKey: ['Partners-kyc'] });
         }
+        if (currentUser?.role === 'worker') {
+          if (notifType.includes('KYC')) queryClient.invalidateQueries({ queryKey: ['Partners-profile'] });
+          if (/PAYOUT|WALLET|SETTLEMENT|JOB_COMPLETED/.test(notifType)) {
+            queryClient.invalidateQueries({ queryKey: ['Partners-earnings'] });
+            queryClient.invalidateQueries({ queryKey: ['Partners-settlements'] });
+          }
+          if (notifType.includes('MANUAL_ASSIGNMENT')) {
+            queryClient.invalidateQueries({ queryKey: ['Partners-manual-offers'] });
+          }
+        }
         const bookingId = parsedData.bookingId || parsedData.booking_id;
         if (bookingId) {
           if (currentUser?.role === 'worker') {
@@ -86,17 +189,18 @@ export function registerNotificationHandlers(): () => void {
         // Invalidation safe catch
       }
 
+      if (notifType === 'MANUAL_ASSIGNMENT_REASSIGNED' && parsedData.booking_id) {
+        stopJobAlarm(parsedData.booking_id);
+      }
       const isUrgentPartnerJob =
-        currentUser?.role === 'worker' &&
-        ['BOOKING_REQUEST', 'JOB_OFFER', 'MANUAL_ASSIGNMENT', 'URGENT_JOB'].some((k) =>
-          notifType.toUpperCase().includes(k)
-        );
+        currentUser?.role === 'worker' && isUrgentJobType(notifType);
 
       if (isUrgentPartnerJob) {
         displayPartnerJobAlert({
           title,
           body,
           bookingId: parsedData.bookingId || parsedData.booking_id,
+          expiresAt: alarmExpiry(parsedData.expires_at, remoteMessage.sentTime || Date.now()),
           onAcceptOrView: () => handleNotificationAction(parsedData),
         });
       } else {
@@ -114,6 +218,8 @@ export function registerNotificationHandlers(): () => void {
     // 2. Background click listener
     unsubscribeBackgroundClick = onNotificationOpenedApp(nativeMessaging, (remoteMessage: RemoteMessage) => {
       if (__DEV__) console.log('[FCM] App opened from background state:', remoteMessage);
+      stopBackgroundAlarm();
+      dismissPartnerJobAlert();
       handleNotificationAction(remoteMessage?.data);
     });
 
@@ -122,6 +228,8 @@ export function registerNotificationHandlers(): () => void {
       .then((remoteMessage: RemoteMessage | null) => {
         if (remoteMessage) {
           if (__DEV__) console.log('[FCM] App opened from quit state:', remoteMessage);
+          stopBackgroundAlarm();
+          dismissPartnerJobAlert();
           handleNotificationAction(remoteMessage?.data);
         }
       })

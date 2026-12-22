@@ -28,7 +28,7 @@ export function PersistentGuidanceBanner({
         if (completion.nextRoute.includes('addresses')) {
           router.push('/(customer)/profile/addresses' as any);
         } else {
-          router.push('/(customer)/profile/edit' as any);
+          router.push({ pathname: '/(customer)/profile', params: { edit: '1' } });
         }
       } else {
         if (completion.nextRoute.includes('kyc')) {
@@ -90,7 +90,7 @@ export function PersistentGuidanceBanner({
       {completion.nextStep && (
         <View style={styles.nextStepRow}>
           <Ionicons name="alert-circle-outline" size={16} color="#F59E0B" />
-          <Text style={styles.nextStepText} numberOfLines={1}>
+          <Text style={styles.nextStepText}>
             Next: {completion.nextStep}
           </Text>
         </View>

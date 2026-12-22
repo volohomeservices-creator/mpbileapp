@@ -733,20 +733,23 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10, paddingHorizontal: 6,
     backgroundColor: '#F1F5F9',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelBtnText: {
+    flexShrink: 1, textAlign: 'center',
     fontSize: 12,
     fontWeight: '800',
     color: '#475569',
   },
   confirmBtn: {
     flex: 2,
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10, paddingHorizontal: 6,
     backgroundColor: '#45016E',
     borderRadius: 14,
     flexDirection: 'row',
@@ -754,6 +757,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   confirmBtnText: {
+    flexShrink: 1, textAlign: 'center',
     fontSize: 12,
     fontWeight: '900',
     color: '#FFFFFF',

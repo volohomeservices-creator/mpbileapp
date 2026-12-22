@@ -20,7 +20,7 @@ export function Input({
       ) : null}
       <TextInput
         placeholderTextColor="rgb(var(--text-muted))"
-        className={`w-full h-12 px-4 rounded-xl border bg-background-secondary text-text-primary text-sm border-border-secondary focus:border-primary focus:bg-background-card ${
+        className={`w-full min-h-[48px] py-2 px-4 rounded-xl border bg-background-secondary text-text-primary text-sm border-border-secondary focus:border-primary focus:bg-background-card ${
           error ? 'border-danger focus:border-danger' : ''
         } ${className}`}
         {...props}

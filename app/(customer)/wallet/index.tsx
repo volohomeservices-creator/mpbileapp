@@ -1,3 +1,5 @@
+import { useResponsiveLayout } from '@/components/ui/responsive';
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, Alert, Platform, Modal, TextInput, BackHandler } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -45,6 +47,7 @@ function loadRazorpayScript(): Promise<void> {
 }
 
 export default function CustomerWalletScreen() {
+  const layout = useResponsiveLayout();
   const router = useRouter();
   const { t } = useLanguage();
 
@@ -255,7 +258,7 @@ export default function CustomerWalletScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="rgb(var(--text-secondary))" />
         </TouchableOpacity>
-        <Text className="text-text-primary text-lg font-extrabold">{t('wallet.title') || 'Volo Wallet'}</Text>
+        <Text className="text-text-primary text-lg font-extrabold shrink">{t('wallet.title') || 'Volo Wallet'}</Text>
       </View>
 
       {isLoading ? (
@@ -305,10 +308,10 @@ export default function CustomerWalletScreen() {
                 <TouchableOpacity
                   onPress={handleOpenTopUp}
                   activeOpacity={0.88}
-                  className="bg-white h-11 rounded-xl flex-row items-center justify-center space-x-2 active:bg-slate-100 self-start px-5 shadow-md"
+                  className="bg-white min-h-[44px] py-2 rounded-xl flex-row items-center justify-center space-x-2 active:bg-slate-100 self-start px-5 shadow-md"
                 >
                   <Ionicons name="add-circle" size={17} color="#45016e" />
-                  <Text className="text-[#45016e] font-black text-xs">{t('wallet.addFunds') || 'Top Up Balance'}</Text>
+                  <Text className="text-[#45016e] font-black text-xs shrink text-center">{t('wallet.addFunds') || 'Top Up Balance'}</Text>
                 </TouchableOpacity>
               </LinearGradient>
             </View>
@@ -330,7 +333,7 @@ export default function CustomerWalletScreen() {
               <Card variant="default" className="p-4 mb-3 border-border-primary">
                 <View className="flex-row justify-between items-center">
                   <View className="flex-1 mr-4">
-                    <Text className="text-text-primary text-sm font-extrabold" numberOfLines={1}>
+                    <Text className="text-text-primary text-sm font-extrabold">
                       {item.description || t('wallet.defaultDesc')}
                     </Text>
                     <Text className="text-text-muted text-[10px] mt-1 font-semibold">
@@ -366,12 +369,12 @@ export default function CustomerWalletScreen() {
         animationType="slide"
         onRequestClose={() => !isProcessing && setIsTopUpVisible(false)}
       >
-        <View className="flex-1 justify-end bg-black/60">
+        <PopupFrame sheet>
           <View className="bg-white rounded-t-[32px] px-6 pt-5 pb-8 shadow-2xl border-t border-border-primary">
             {/* Modal Handle & Header */}
             <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-4" />
             <View className="flex-row justify-between items-center mb-5">
-              <View>
+              <View className="flex-1 pr-2">
                 <Text className="text-text-primary text-lg font-black tracking-tight">Top Up Volo Wallet</Text>
                 <Text className="text-text-secondary text-xs mt-0.5">Add digital balance to pay instantly for bookings</Text>
               </View>
@@ -387,7 +390,7 @@ export default function CustomerWalletScreen() {
             <Text className="text-text-secondary text-xs font-bold uppercase tracking-wider mb-2.5">
               Select Amount
             </Text>
-            <View className="flex-row gap-2 mb-4">
+            <View className="flex-row flex-wrap justify-between gap-y-2 mb-4">
               {[500, 1000, 2000, 5000].map((amt) => {
                 const isSelected = !customAmount && selectedAmount === amt;
                 return (
@@ -395,7 +398,7 @@ export default function CustomerWalletScreen() {
                     key={amt}
                     onPress={() => handleSelectPreset(amt)}
                     activeOpacity={0.8}
-                    className={`flex-1 py-3 rounded-2xl items-center border transition-all ${
+                    style={{ width: layout.compact ? '48%' : '24%' }} className={`py-3 rounded-2xl items-center border transition-all ${
                       isSelected
                         ? 'bg-[#45016e] border-[#45016e]'
                         : 'bg-background-secondary border-border-primary'
@@ -418,7 +421,7 @@ export default function CustomerWalletScreen() {
               Or Enter Custom Amount
             </Text>
             <View className="flex-row items-center bg-background-secondary border border-border-primary rounded-2xl px-4 py-3 mb-5 focus:border-[#45016e]">
-              <Text className="text-text-primary font-black text-lg mr-2">₹</Text>
+              <Text className="text-text-primary font-black text-lg mr-2 shrink">₹</Text>
               <TextInput
                 keyboardType="numeric"
                 value={customAmount}
@@ -470,7 +473,7 @@ export default function CustomerWalletScreen() {
               Funds are credited directly to your Volo Wallet upon verified payment.
             </Text>
           </View>
-        </View>
+        </PopupFrame>
       </Modal>
 
       {/* In-App Razorpay Checkout Modal (Pure In-App Experience) */}

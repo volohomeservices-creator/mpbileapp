@@ -183,11 +183,11 @@ export function NotificationItem({ notification, onPress }: NotificationItemProp
             </View>
           </View>
 
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={styles.title}>
             {notification.title}
           </Text>
 
-          <Text style={styles.body} numberOfLines={3}>
+          <Text style={styles.body}>
             {notification.body}
           </Text>
         </View>
@@ -246,6 +246,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topRow: {
+    flexWrap: 'wrap',
+    rowGap: 4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

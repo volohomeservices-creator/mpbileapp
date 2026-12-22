@@ -1,3 +1,4 @@
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import React from 'react';
 import {
   Modal,
@@ -84,7 +85,7 @@ export function WelcomeOrientationModal({
       animationType="fade"
       onRequestClose={onExploreOnMyOwn}
     >
-      <View style={styles.backdrop}>
+      <PopupFrame>
         <View style={styles.card}>
           <LinearGradient
             colors={['#0F172A', '#1E293B']}
@@ -113,7 +114,7 @@ export function WelcomeOrientationModal({
             </Text>
 
             {/* Highlights List */}
-            <ScrollView style={styles.highlightsList} showsVerticalScrollIndicator={false}>
+            <View>
               {highlights.map((item, idx) => (
                 <View key={idx} style={styles.highlightItem}>
                   <View style={styles.itemIconBadge}>
@@ -125,7 +126,7 @@ export function WelcomeOrientationModal({
                   </View>
                 </View>
               ))}
-            </ScrollView>
+            </View>
 
             {/* Action Buttons */}
             <View style={styles.actionSection}>
@@ -148,7 +149,7 @@ export function WelcomeOrientationModal({
             </View>
           </LinearGradient>
         </View>
-      </View>
+      </PopupFrame>
     </Modal>
   );
 }

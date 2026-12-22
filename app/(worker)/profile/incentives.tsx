@@ -66,7 +66,7 @@ export default function PartnersIncentivesScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">Incentives & Challenges</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">Incentives & Challenges</Text>
       </View>
 
       {/* Tabs */}
@@ -98,7 +98,7 @@ export default function PartnersIncentivesScreen() {
             <View className="bg-gradient-to-r from-orange-500 to-amber-600 rounded-3xl p-5 mb-3 shadow-premium text-white" style={{ backgroundColor: '#EA580C' }}>
               <View className="flex-row items-center gap-2 mb-1.5">
                 <Ionicons name="flame" size={18} color="#FEF3C7" />
-                <Text className="text-amber-200 text-xs font-black uppercase tracking-wider">Weekly Booster</Text>
+                <Text className="text-amber-200 text-xs font-black uppercase tracking-wider shrink">Weekly Booster</Text>
               </View>
               <Text className="text-white text-lg font-black">Boost Your Weekly Take-Home</Text>
               <Text className="text-orange-100 text-xs font-medium mt-1 leading-relaxed">
@@ -121,10 +121,10 @@ export default function PartnersIncentivesScreen() {
                   </View>
 
                   <View className="flex-row justify-between items-center text-xs mt-3 mb-1.5">
-                    <Text className="text-slate-500 text-xs font-bold font-mono">
+                    <Text className="text-slate-500 text-xs font-bold font-mono shrink">
                       {ch.current} of {ch.target} completed
                     </Text>
-                    <Text className="text-slate-400 text-[10px] font-semibold">{ch.endsIn}</Text>
+                    <Text className="text-slate-400 text-[10px] font-semibold shrink">{ch.endsIn}</Text>
                   </View>
 
                   <View className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">

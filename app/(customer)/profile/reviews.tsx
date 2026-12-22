@@ -49,7 +49,7 @@ export default function CustomerReviewsScreen() {
         >
           <Ionicons name="arrow-back" size={18} color="#1e293b" />
         </TouchableOpacity>
-        <Text className="text-slate-800 text-lg font-black">My Reviews</Text>
+        <Text className="text-slate-800 text-lg font-black shrink">My Reviews</Text>
       </View>
 
       {isLoading ? (
@@ -85,7 +85,7 @@ export default function CustomerReviewsScreen() {
                     </View>
                     <View className="flex-row items-center bg-amber-50 px-2 py-1 rounded-xl border border-amber-200">
                       <Ionicons name="star" size={13} color="#F59E0B" />
-                      <Text className="text-amber-800 text-xs font-black ml-1">{rating.toFixed(1)}</Text>
+                      <Text className="text-amber-800 text-xs font-black ml-1 shrink">{rating.toFixed(1)}</Text>
                     </View>
                   </View>
 
@@ -97,11 +97,11 @@ export default function CustomerReviewsScreen() {
                   ) : null}
 
                   <View className="flex-row justify-between items-center mt-2 pt-2 border-t border-slate-100">
-                    <Text className="text-slate-400 text-[10px] font-medium font-mono">{dateStr}</Text>
+                    <Text className="text-slate-400 text-[10px] font-medium font-mono shrink">{dateStr}</Text>
                     {rev.would_recommend ? (
                       <View className="flex-row items-center gap-1">
                         <Ionicons name="thumbs-up" size={11} color="#059669" />
-                        <Text className="text-emerald-700 text-[10px] font-black">Recommended</Text>
+                        <Text className="text-emerald-700 text-[10px] font-black shrink">Recommended</Text>
                       </View>
                     ) : null}
                   </View>

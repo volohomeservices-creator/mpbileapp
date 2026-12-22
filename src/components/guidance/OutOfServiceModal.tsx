@@ -1,3 +1,4 @@
+import { PopupFrame } from '@/components/ui/PopupFrame';
 import React, { useState } from 'react';
 import {
   View,
@@ -38,7 +39,7 @@ export default function OutOfServiceModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <PopupFrame>
         <View style={styles.card}>
           {/* Header */}
           <View style={styles.header}>
@@ -112,7 +113,7 @@ export default function OutOfServiceModal({
             )}
           </View>
         </View>
-      </View>
+      </PopupFrame>
     </Modal>
   );
 }
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   },
   iconCircle: {
     width: 44,
-    height: 44,
+    minHeight: 44,
     borderRadius: 14,
     backgroundColor: '#F3E8FF',
     borderWidth: 1,
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
   actionBtn: {
-    height: 44,
+    minHeight: 44,
     backgroundColor: '#45016E',
     borderRadius: 14,
     flexDirection: 'row',
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   },
   notifyInput: {
     flex: 1,
-    height: 38,
+    minHeight: 44,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',

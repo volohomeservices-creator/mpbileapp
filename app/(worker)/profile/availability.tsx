@@ -262,7 +262,7 @@ export default function PartnersAvailabilityScreen() {
                   placeholder="YYYY-MM-DD"
                   placeholderTextColor="rgb(var(--text-muted))"
                   maxLength={10}
-                  className="flex-1 bg-background-secondary border border-border-secondary rounded-xl px-4 py-2.5 text-text-primary text-xs font-bold h-11 focus:bg-background-card focus:border-primary"
+                  className="flex-1 bg-background-secondary border border-border-secondary rounded-xl px-4 py-2.5 text-text-primary text-xs font-bold min-h-[44px] focus:bg-background-card focus:border-primary"
                 />
                 <TouchableOpacity
                   onPress={handleAddDate}
@@ -285,7 +285,7 @@ export default function PartnersAvailabilityScreen() {
                       key={date}
                       className="flex-row items-center bg-background-secondary border border-border-secondary rounded-xl px-3 py-1.5"
                     >
-                      <Text className="text-text-primary text-xs font-extrabold mr-1.5">{date}</Text>
+                      <Text className="text-text-primary text-xs font-extrabold mr-1.5 shrink">{date}</Text>
                       <TouchableOpacity onPress={() => handleRemoveDate(date)} activeOpacity={0.8} className="p-0.5">
                         <Ionicons name="close-circle" size={14} color="rgb(var(--text-muted))" />
                       </TouchableOpacity>
