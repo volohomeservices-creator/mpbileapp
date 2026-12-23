@@ -12,6 +12,7 @@ export interface CartItem {
   estimated_mins?: number;
   category_id?: string;
   category_name?: string;
+  image_url?: string | null;
   quantity: number;
 }
 

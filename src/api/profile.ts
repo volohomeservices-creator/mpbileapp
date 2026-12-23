@@ -55,6 +55,19 @@ export const deleteAddress = (id: string): Promise<{ success: boolean }> =>
 export const setDefaultAddress = (id: string): Promise<{ success: boolean }> =>
   apiPatch(`/api/customer/addresses/${id}`, { is_default: true });
 
+/** Update an existing saved address. */
+export const updateAddress = (
+  id: string,
+  data: {
+    label?: string;
+    address?: string;
+    latitude?: number;
+    longitude?: number;
+    formatted_address?: string;
+  }
+): Promise<{ success: boolean; address?: any }> =>
+  apiPatch(`/api/customer/addresses/${id}`, data);
+
 /** Fetch customer billing invoices. */
 export const getInvoices = (): Promise<{ invoices: any[] }> =>
   apiGet('/api/customer/invoices');

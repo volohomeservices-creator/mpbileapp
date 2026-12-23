@@ -157,11 +157,12 @@ export default function CreateBookingScreen() {
   const layout = useResponsiveLayout();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { categoryId, serviceId, checkout, from } = useLocalSearchParams<{
+  const { categoryId, serviceId, checkout, from, promoCode } = useLocalSearchParams<{
     categoryId?: string;
     serviceId?: string;
     checkout?: string;
     from?: string;
+    promoCode?: string;
   }>();
   const { t } = useLanguage();
   const {
@@ -607,6 +608,23 @@ export default function CreateBookingScreen() {
     setPromoCodeApplied(null);
     setPromoError('');
   };
+
+  // Auto-apply promo code passed from Cart screen
+  useEffect(() => {
+    const code = typeof promoCode === 'string' ? promoCode.trim().toUpperCase() : '';
+    const orderAmt = rawItemTotal + (isPlatformFeeEnabled ? platformFee : 0) + (isTaxEnabled ? tax : 0);
+    if (!code || promoCodeApplied || orderAmt <= 0) return;
+    let active = true;
+    apiPost<any>('/api/customer/promo-validate', { code, order_amount: orderAmt })
+      .then((res) => {
+        if (active && res && res.valid && res.discount_amount !== undefined) {
+          setPromoCodeApplied(res);
+          setPromoError('');
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [promoCode, rawItemTotal, platformFee, tax]);
 
   const handlePaymentSuccess = async (paymentResponse: RazorpaySuccessResponse, targetBookingId?: string) => {
     setRazorpayModalVisible(false);
