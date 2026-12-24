@@ -1,5 +1,6 @@
-import { alarmExpiry, startJobAlarm, stopJobAlarm } from './jobAlarm';
-import { NativeModules, Platform, Vibration } from 'react-native';
+import { alarmExpiry, stopJobAlarm } from './jobAlarm';
+import { Platform } from 'react-native';
+import { getJobAlert } from './jobAlertStore';
 import {
   onMessage,
   onNotificationOpenedApp,
@@ -44,15 +45,6 @@ function isUrgentJobType(notifType: string): boolean {
   return URGENT_JOB_TYPE_KEYWORDS.some((k) => upper.includes(k));
 }
 
-function stopBackgroundAlarm() {
-  try {
-    Vibration.cancel();
-  } catch { }
-  try {
-    NativeModules.VoloAlarm?.stopAlarm?.();
-  } catch { }
-}
-
 /**
  * Registers the FCM background/quit-state handler at module top-level.
  * Starts the repeating device alarm + vibration for urgent Partner job alerts
@@ -87,15 +79,13 @@ export function registerBackgroundNotificationHandler(): void {
         }
 
         const expiry = alarmExpiry(parsedData.expires_at, remoteMessage.sentTime || Date.now());
-        if (!startJobAlarm(id, expiry, stopBackgroundAlarm)) return;
-        try {
-          Vibration.vibrate([0, 800, 400], true);
-        } catch { }
-        try {
-          NativeModules.VoloAlarm?.startAlarm?.();
-        } catch { }
-
-
+        displayPartnerJobAlert({
+          bookingId: id,
+          expiresAt: expiry,
+          title: String(remoteMessage.notification?.title || parsedData.title || 'New Job Request!'),
+          body: String(remoteMessage.notification?.body || parsedData.body || 'A nearby job is available.'),
+          onAcceptOrView: () => handleNotificationAction(parsedData),
+        }, !!remoteMessage.notification);
       } catch (err) {
         monitor.warn('[FCM] Background alarm handler failed safely', err);
       }
@@ -215,12 +205,36 @@ export function registerNotificationHandlers(): () => void {
       }
     });
 
+    // Opening an urgent notification should reveal the yellow alert, even
+    // when the background handler already started its sound before mount.
+    const openNotification = (message: RemoteMessage) => {
+      const data = parseNotificationData(message.data);
+      const id = data.bookingId || data.booking_id;
+      const user = useAuthStore.getState().user;
+      const target = data.userId || data.user_id;
+      if (id && isUrgentJobType(String(data.type || data.notification_type || '')) &&
+          (!data.role || data.role === 'worker') &&
+          (!user || (user.role === 'worker' && (!target || target === user.id)))) {
+        const expiresAt = alarmExpiry(data.expires_at, message.sentTime || Date.now());
+        if (expiresAt > Date.now()) {
+          displayPartnerJobAlert({
+            bookingId: id,
+            expiresAt,
+            title: String(message.notification?.title || data.title || 'New Job Request!'),
+            body: String(message.notification?.body || data.body || 'A nearby job is available.'),
+            onAcceptOrView: () => handleNotificationAction(data),
+          });
+          if (getJobAlert()?.bookingId === id) return;
+        }
+      }
+      dismissPartnerJobAlert();
+      handleNotificationAction(data);
+    };
+
     // 2. Background click listener
     unsubscribeBackgroundClick = onNotificationOpenedApp(nativeMessaging, (remoteMessage: RemoteMessage) => {
       if (__DEV__) console.log('[FCM] App opened from background state:', remoteMessage);
-      stopBackgroundAlarm();
-      dismissPartnerJobAlert();
-      handleNotificationAction(remoteMessage?.data);
+      openNotification(remoteMessage);
     });
 
     // 3. Quit state click listener
@@ -228,9 +242,7 @@ export function registerNotificationHandlers(): () => void {
       .then((remoteMessage: RemoteMessage | null) => {
         if (remoteMessage) {
           if (__DEV__) console.log('[FCM] App opened from quit state:', remoteMessage);
-          stopBackgroundAlarm();
-          dismissPartnerJobAlert();
-          handleNotificationAction(remoteMessage?.data);
+          openNotification(remoteMessage);
         }
       })
       .catch((err: unknown) => {

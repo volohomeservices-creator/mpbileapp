@@ -6,7 +6,8 @@ const ALARM_MODULE_KT = `package com.volohome.app
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.RingtoneManager
+import android.os.Handler
+import android.os.Looper
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
@@ -18,50 +19,74 @@ class VoloAlarmModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
   companion object {
+    private val main = Handler(Looper.getMainLooper())
     private var mediaPlayer: MediaPlayer? = null
+    private var vibrator: android.os.Vibrator? = null
+    private val release = Runnable {
+      vibrator?.cancel()
+      vibrator = null
+      mediaPlayer?.release()
+      mediaPlayer = null
+    }
+    private lateinit var reactContextForAlarm: android.content.Context
+    private val play = Runnable {
+      val attrs = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+      try {
+        val motor = reactContextForAlarm.getSystemService(android.os.Vibrator::class.java)
+        vibrator = motor
+        val pattern = longArrayOf(0, 180, 85, 180, 85, 180, 250)
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+          motor?.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0), attrs)
+        } else {
+          motor?.vibrate(pattern, 0, attrs)
+        }
+      } catch (error: Exception) {
+        android.util.Log.w("VoloAlarm", "Unable to vibrate", error)
+      }
+      val player = MediaPlayer()
+      try {
+        player.setAudioAttributes(attrs)
+        requireNotNull(reactContextForAlarm.resources.openRawResourceFd(R.raw.volo_job_alert)).use { fd ->
+          player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+        }
+        player.isLooping = true
+        player.prepare()
+        player.start()
+        mediaPlayer = player
+      } catch (error: Exception) {
+        player.release()
+        android.util.Log.w("VoloAlarm", "Unable to play job bell", error)
+      }
+    }
+    private fun clear() {
+      main.removeCallbacks(play)
+      main.removeCallbacks(release)
+      release.run()
+    }
   }
 
   override fun getName(): String = "VoloAlarm"
 
   @ReactMethod
-  fun startAlarm() {
-    stopAlarm()
-    try {
-      val alarmUri =
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-          ?: return
-
-      val player = MediaPlayer().apply {
-        setDataSource(reactApplicationContext, alarmUri)
-        setAudioAttributes(
-          AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        )
-        isLooping = true
-        prepare()
-        start()
+  fun startJobBell(expiresAt: Double, channelPlaying: Boolean) {
+    main.post {
+      clear()
+      reactContextForAlarm = reactApplicationContext.applicationContext
+      val remaining = expiresAt.toLong() - System.currentTimeMillis()
+      // Android already plays the first bell for a background notification.
+      val delay = if (channelPlaying) 960L else 0L
+      if (remaining > delay) {
+        main.postDelayed(play, delay)
+        main.postDelayed(release, remaining)
       }
-      mediaPlayer = player
-    } catch (_: Exception) {
-      // Fallback safely if audio focus or device alarm URI is unavailable
     }
   }
 
   @ReactMethod
   fun stopAlarm() {
-    try {
-      mediaPlayer?.let {
-        if (it.isPlaying) it.stop()
-        it.release()
-      }
-    } catch (_: Exception) {
-    } finally {
-      mediaPlayer = null
-    }
+    main.post { clear() }
   }
 }
 
@@ -77,31 +102,27 @@ class VoloAlarmPackage : ReactPackage {
 const CHANNEL_IMPORTS = `import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build`;
 
 const CHANNEL_SETUP = `    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val notificationManager = getSystemService(NotificationManager::class.java)
       if (notificationManager != null) {
-        // 1. Urgent Partner Job Alarm Channel (Alarm Sound + High Priority + Vibration)
-        val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        // 1. Urgent Partner Job Alarm Channel
+        val alarmUri = android.net.Uri.parse("android.resource://" + packageName + "/raw/volo_job_alert")
         val alarmAttrs = AudioAttributes.Builder()
           .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
           .setUsage(AudioAttributes.USAGE_ALARM)
           .build()
 
         val urgentChannel = NotificationChannel(
-          "volo_urgent_alarm_v2",
+          "volo_urgent_alarm_v3",
           "Incoming Job Alarms",
           NotificationManager.IMPORTANCE_HIGH
         ).apply {
           description = "Loud alarm alerts for new Partner service requests"
           enableVibration(true)
-          vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
+          vibrationPattern = longArrayOf(0, 180, 85, 180, 85, 180, 250)
           setSound(alarmUri, alarmAttrs)
-          setBypassDnd(true)
           lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         notificationManager.createNotificationChannel(urgentChannel)
@@ -139,6 +160,9 @@ module.exports = function withUrgentNotificationChannel(config) {
         modConfig.modRequest.platformProjectRoot,
         'app/src/main/java/com/volohome/app'
       );
+      const raw = path.join(modConfig.modRequest.platformProjectRoot, 'app/src/main/res/raw');
+      fs.mkdirSync(raw, { recursive: true });
+      fs.copyFileSync(path.join(__dirname, '../assets/sounds/volo_job_alert.wav'), path.join(raw, 'volo_job_alert.wav'));
       fs.mkdirSync(targetDir, { recursive: true });
       fs.writeFileSync(path.join(targetDir, 'VoloAlarmModule.kt'), ALARM_MODULE_KT, 'utf8');
       return modConfig;
@@ -148,6 +172,7 @@ module.exports = function withUrgentNotificationChannel(config) {
   return withMainApplication(config, (modConfig) => {
     let contents = modConfig.modResults.contents;
 
+    contents = contents.replace('import android.media.RingtoneManager\n', '');
     if (!contents.includes('NotificationChannel')) {
       contents = contents.replace(
         'import android.app.Application',
@@ -162,7 +187,14 @@ module.exports = function withUrgentNotificationChannel(config) {
       );
     }
 
-    if (!contents.includes('volo_urgent_alarm_v2')) {
+    // Replace the previously generated channels when prebuilding an existing Android tree.
+    if (contents.includes('volo_urgent_alarm_v2')) {
+      contents = contents.replace(
+        /    if \(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O\) \{(?:(?!    if \(Build.VERSION.SDK_INT)[\s\S])*?volo_urgent_alarm_v2[\s\S]*?createNotificationChannel\(generalChannel\)\s*\}\s*\}/,
+        CHANNEL_SETUP
+      );
+    }
+    if (!contents.includes('volo_urgent_alarm_v3')) {
       contents = contents.replace(
         'ApplicationLifecycleDispatcher.onApplicationCreate(this)',
         `ApplicationLifecycleDispatcher.onApplicationCreate(this)\n${CHANNEL_SETUP}`

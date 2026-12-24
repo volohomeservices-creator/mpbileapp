@@ -42,15 +42,21 @@ export const markArrived = (id: string): Promise<{ success: boolean }> =>
   apiPatch(`/api/worker/jobs/${id}/status`, { status: 'ARRIVED' });
 
 /** Mark job as started (Partners arrived + OTP verified). */
-export const startJob = (id: string, otp: string): Promise<{ success: boolean }> =>
-  apiPost(`/api/worker/jobs/${id}/verify-otp`, { otp });
+/** Start a job by verifying OTP and attaching 1-10 before-work photo URLs. */
+export const startJob = (
+  id: string,
+  otp: string,
+  beforeImageUrls: string[]
+): Promise<{ success: boolean }> =>
+  apiPost(`/api/worker/jobs/${id}/verify-otp`, { otp, beforeImageUrls });
 
 /** Mark job as completed. */
-/** Compress and upload a single work-completion proof photo to booking-images storage. */
+/** Compress and upload a single before/after work-proof photo to booking-images storage. */
 export const uploadWorkProofPhoto = async (
   bookingId: string,
   fileUri: string,
-  index: number
+  index: number,
+  stage: 'before' | 'after' = 'after'
 ): Promise<string> => {
   let uploadUri = fileUri;
   let ext = 'webp';
@@ -79,7 +85,7 @@ export const uploadWorkProofPhoto = async (
     }
   }
 
-  const fileName = `proof_${Date.now()}_${index}.${ext}`;
+  const fileName = `${stage}_${Date.now()}_${index}.${ext}`;
   const path = `booking_${bookingId}/${fileName}`;
   const formData = new FormData();
   formData.append('bucket', 'booking-images');
@@ -91,7 +97,7 @@ export const uploadWorkProofPhoto = async (
     formData.append('file', blob, fileName);
   } else {
     formData.append('file', {
-      uri: Platform.OS === 'ios' ? uploadUri.replace('file://', '') : uploadUri,
+      uri: uploadUri,
       name: fileName,
       type: mimeType,
     } as any);
@@ -101,13 +107,14 @@ export const uploadWorkProofPhoto = async (
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
-  return res.data?.publicUrl || res.data?.path || path;
+  if (!res.data?.publicUrl) throw new Error('Photo upload failed. Please try again.');
+  return res.data.publicUrl;
 };
 
-/** Mark a job as completed with 1-5 compressed proof photo URLs. */
+/** Mark a job as completed with 1-10 compressed proof photo URLs. */
 export const completeJob = (
   id: string,
-  imageUrls: string[] = []
+  imageUrls: string[]
 ): Promise<{ success: boolean }> =>
   apiPatch(`/api/worker/jobs/${id}/status`, {
     status: 'COMPLETED',

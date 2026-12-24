@@ -1,6 +1,6 @@
 import { PopupFrame } from '@/components/ui/PopupFrame';
-import { alarmExpiry, startJobAlarm, stopJobAlarm } from './jobAlarm';
-import React, { useEffect, useRef, useState } from 'react';
+import { stopJobAlarm } from './jobAlarm';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   Modal,
   View,
@@ -13,62 +13,39 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-export interface PartnerJobAlertPayload {
-  title: string;
-  body: string;
-  bookingId?: string;
-  expiresAt?: number;
-  onAcceptOrView?: () => void;
+import { getJobAlert, subscribeJobAlert, showJobAlert, type PartnerJobAlertPayload } from './jobAlertStore';
+export type { PartnerJobAlertPayload } from './jobAlertStore';
+
+export function displayPartnerJobAlert(payload: PartnerJobAlertPayload, channelPlaying = false) {
+  showJobAlert(payload, end => {
+    if (Platform.OS === 'web') return;
+    const alarm = NativeModules.VoloAlarm;
+    if (alarm?.startJobBell) {
+      alarm.startJobBell(end, channelPlaying);
+    } else {
+      Vibration.vibrate(Platform.OS === 'ios' ? [0, 150, 150, 400] : [0, 180, 85, 180, 85, 180, 250], true);
+      alarm?.startAlarm?.();
+    }
+  }, () => {
+    try { Vibration.cancel(); } catch {}
+    try { NativeModules.VoloAlarm?.stopAlarm?.(); } catch {}
+  });
 }
 
-type JobAlertListener = (payload: PartnerJobAlertPayload | null) => void;
-const listeners = new Set<JobAlertListener>();
-
-/** Trigger an incoming ringing job alert modal for Partners. */
-export function displayPartnerJobAlert(payload: PartnerJobAlertPayload) {
-  listeners.forEach((listener) => listener(payload));
-}
-
-/** Dismiss the active incoming job alert and stop ringing/vibration. */
 export function dismissPartnerJobAlert() {
-  listeners.forEach((listener) => listener(null));
+  stopJobAlarm();
 }
 
 export function PartnerJobAlertModal() {
-  const [alertData, setAlertData] = useState<PartnerJobAlertPayload | null>(null);
+  const alertData = useSyncExternalStore(subscribeJobAlert, getJobAlert, () => null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const handler: JobAlertListener = (payload) => {
-      if (!payload) {
-        stopJobAlarm();
-        setAlertData(null);
-        return;
-      }
-      if (!startJobAlarm(payload.bookingId, payload.expiresAt ?? alarmExpiry(), () => {
-        try { Vibration.cancel(); } catch {}
-        try { NativeModules.VoloAlarm?.stopAlarm?.(); } catch {}
-        setAlertData(null);
-      })) return;
-      setAlertData(payload);
-      if (Platform.OS !== 'web') {
-        try { Vibration.vibrate([0, 800, 400], true); } catch {}
-        try { NativeModules.VoloAlarm?.startAlarm?.(); } catch {}
-      }
-    };
-
-    listeners.add(handler);
-    return () => {
-      listeners.delete(handler);
-      stopJobAlarm();
-    };
-  }, []);
 
   useEffect(() => {
     if (!alertData) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.12, duration: 500, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1.12, duration: 240, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 240, useNativeDriver: true }),
       ])
     );
     loop.start();
@@ -79,28 +56,26 @@ export function PartnerJobAlertModal() {
 
   const handleDismiss = () => {
     stopJobAlarm();
-    setAlertData(null);
   };
 
   const handleViewJob = () => {
     const cb = alertData.onAcceptOrView;
     stopJobAlarm();
-    setAlertData(null);
     cb?.();
   };
 
   return (
     <Modal visible={true} transparent animationType="fade" onRequestClose={handleDismiss}>
       <PopupFrame>
-        <View className="w-full bg-white rounded-3xl p-6 items-center shadow-2xl border-2 border-amber-400">
+        <View className="w-full bg-amber-50 rounded-3xl p-6 items-center shadow-2xl border-4 border-amber-400">
           <Animated.View
             style={{ transform: [{ scale: pulseAnim }] }}
-            className="w-20 h-20 rounded-full bg-amber-100 border-4 border-amber-300 items-center justify-center mb-4"
+            className="w-20 h-20 rounded-full bg-amber-400 border-4 border-amber-200 items-center justify-center mb-4"
           >
-            <Ionicons name="notifications" size={38} color="#D97706" />
+            <Ionicons name="notifications" size={44} color="#422006" />
           </Animated.View>
 
-          <View className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 mb-3">
+          <View className="px-3 py-1 rounded-full bg-amber-300 border border-amber-400 mb-3">
             <Text className="text-[11px] font-black uppercase tracking-widest text-amber-800">
               Incoming Job Request
             </Text>

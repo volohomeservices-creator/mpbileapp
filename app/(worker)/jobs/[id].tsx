@@ -59,8 +59,19 @@ export default function PartnersJobDetailScreen() {
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [beforePhotos, setBeforePhotos] = useState<string[]>([]);
   const [proofPhotos, setProofPhotos] = useState<string[]>([]);
   const [uploadProgressText, setUploadProgressText] = useState('');
+  const [beforeUrls, setBeforeUrls] = useState<string[]>([]);
+  const uploaded = useRef(new Map<string, string>());
+  useEffect(() => {
+    uploaded.current.clear();
+    setBeforeUrls([]);
+    setBeforePhotos([]);
+    setProofPhotos([]);
+    setOtp('');
+    setOtpError('');
+  }, [id]);
   const otpInputRef = useRef<TextInput>(null);
   const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [showFullMap, setShowFullMap] = useState(true);
@@ -288,9 +299,7 @@ export default function PartnersJobDetailScreen() {
       const res = await markArrived(id);
       if (res.success) {
         await refetch();
-        showAlert(t('jobs.arrivedAlert'), t('jobs.arrivedAlertMsg'), () => {
-          setTimeout(() => otpInputRef.current?.focus(), 200);
-        });
+        showAlert(t('jobs.arrivedAlert'), 'Upload before-work photos, then ask the customer for the PIN.');
       }
     } catch (err: any) {
       showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
@@ -299,35 +308,13 @@ export default function PartnersJobDetailScreen() {
     }
   };
 
-  const handleStartJob = async (codeToVerify?: string) => {
-    const finalOtp = codeToVerify ?? otp;
-    if (finalOtp.length !== 4) {
-      setOtpError(t('auth.incorrectPin') || 'Please enter the complete 4-digit PIN');
-      return;
-    }
-    setOtpError('');
-    setActionLoading(true);
-    try {
-      const res = await startJob(id, finalOtp);
-      if (res.success) {
-        showAlert('Service Started! ✓', 'Work has begun. Mark complete when you finish the task.');
-        queryClient.invalidateQueries({ queryKey: ['Partners-job-detail', id] });
-        refetch();
-      } else {
-        setOtpError(t('jobs.invalidCode') || 'Incorrect OTP code entered');
-      }
-    } catch (err: any) {
-      setOtpError(err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  const MAX_PROOF_PHOTOS = 10;
 
-  const MAX_PROOF_PHOTOS = 5;
-
-  const handlePickProofCamera = async () => {
-    if (proofPhotos.length >= MAX_PROOF_PHOTOS) {
-      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} work completion photos.`);
+  const handlePickStageCamera = async (stage: 'before' | 'after') => {
+    const current = stage === 'before' ? beforePhotos : proofPhotos;
+    const setter = stage === 'before' ? setBeforePhotos : setProofPhotos;
+    if (current.length >= MAX_PROOF_PHOTOS) {
+      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} ${stage}-work photos.`);
       return;
     }
     try {
@@ -342,17 +329,20 @@ export default function PartnersJobDetailScreen() {
         allowsEditing: false,
       });
       if (!result.canceled && result.assets?.[0]?.uri) {
-        setProofPhotos((prev) => [...prev, result.assets[0].uri].slice(0, MAX_PROOF_PHOTOS));
+        setter((prev) => [...prev, result.assets[0].uri].slice(0, MAX_PROOF_PHOTOS));
+        if (stage === 'before' && otpError) setOtpError('');
       }
     } catch (err: any) {
       showAlert('Camera Error', err?.message || 'Could not open camera.');
     }
   };
 
-  const handlePickProofGallery = async () => {
-    const remaining = MAX_PROOF_PHOTOS - proofPhotos.length;
+  const handlePickStageGallery = async (stage: 'before' | 'after') => {
+    const current = stage === 'before' ? beforePhotos : proofPhotos;
+    const setter = stage === 'before' ? setBeforePhotos : setProofPhotos;
+    const remaining = MAX_PROOF_PHOTOS - current.length;
     if (remaining <= 0) {
-      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} work completion photos.`);
+      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} ${stage}-work photos.`);
       return;
     }
     try {
@@ -369,12 +359,69 @@ export default function PartnersJobDetailScreen() {
       });
       if (!result.canceled && result.assets?.length) {
         const uris = result.assets.map((a) => a.uri).filter(Boolean);
-        setProofPhotos((prev) => [...prev, ...uris].slice(0, MAX_PROOF_PHOTOS));
+        setter((prev) => [...prev, ...uris].slice(0, MAX_PROOF_PHOTOS));
+        if (stage === 'before' && otpError) setOtpError('');
       }
     } catch (err: any) {
       showAlert('Gallery Error', err?.message || 'Could not pick photos.');
     }
   };
+
+  const uploadPhotos = async (stage: 'before' | 'after', photos: string[]) => {
+    const urls: string[] = [];
+    for (const [index, uri] of photos.entries()) {
+      setUploadProgressText(`Uploading ${stage} photo ${index + 1}/${photos.length}…`);
+      const key = `${id}:${stage}:${uri}`;
+      const url = uploaded.current.get(key) || await uploadWorkProofPhoto(id, uri, index + 1, stage);
+      uploaded.current.set(key, url);
+      if (!urls.includes(url)) urls.push(url);
+    }
+    return urls;
+  };
+
+  const uploadBefore = async () => {
+    if (!beforePhotos.length || actionLoading) return;
+    setActionLoading(true);
+    setOtpError('');
+    try {
+      setBeforeUrls(await uploadPhotos('before', beforePhotos));
+    } catch (err: any) {
+      setOtpError(err?.response?.data?.error ?? err.message ?? 'Upload failed. Please retry.');
+    } finally {
+      setUploadProgressText('');
+      setActionLoading(false);
+    }
+  };
+
+  const handleStartJob = async (codeToVerify?: string) => {
+    const finalOtp = codeToVerify ?? otp;
+    if (!beforeUrls.length || actionLoading) return;
+    if (finalOtp.length !== 4) {
+      setOtpError(t('auth.incorrectPin') || 'Please enter the complete 4-digit PIN');
+      return;
+    }
+    setOtpError('');
+    setActionLoading(true);
+    try {
+      const res = await startJob(id, finalOtp, beforeUrls);
+      if (res.success) {
+        setBeforePhotos([]);
+        showAlert('Service Started! ✓', 'Before photos saved and work has begun. Upload After photos when finished.');
+        queryClient.invalidateQueries({ queryKey: ['Partners-job-detail', id] });
+        refetch();
+      } else {
+        setOtpError(t('jobs.invalidCode') || 'Incorrect OTP code entered');
+      }
+    } catch (err: any) {
+      setOtpError(err?.response?.data?.error ?? err?.message ?? t('bookings.submitReviewFailed'));
+    } finally {
+      setUploadProgressText('');
+      setActionLoading(false);
+    }
+  };
+
+  const handlePickProofCamera = () => handlePickStageCamera('after');
+  const handlePickProofGallery = () => handlePickStageGallery('after');
 
   const handleRemoveProofPhoto = (index: number) => {
     setProofPhotos((prev) => prev.filter((_, i) => i !== index));
@@ -384,19 +431,14 @@ export default function PartnersJobDetailScreen() {
     if (proofPhotos.length === 0) {
       showAlert(
         'Work Proof Photo Required',
-        'Please capture or upload at least 1 photo of the completed work (max 5 photos) before finishing.'
+        'Please capture or upload at least 1 photo of the completed work (max 10 photos) before finishing.'
       );
       return;
     }
 
     setActionLoading(true);
     try {
-      const uploadedUrls: string[] = [];
-      for (let i = 0; i < proofPhotos.length; i++) {
-        setUploadProgressText(`Compressing & uploading ${i + 1}/${proofPhotos.length}...`);
-        const url = await uploadWorkProofPhoto(id, proofPhotos[i], i + 1);
-        uploadedUrls.push(url);
-      }
+      const uploadedUrls = await uploadPhotos('after', proofPhotos);
       setUploadProgressText('Completing job...');
       const res = await completeJob(id, uploadedUrls);
       if (res.success) {
@@ -679,18 +721,40 @@ export default function PartnersJobDetailScreen() {
       case BookingStatus.IN_PROGRESS:
         return (
           <View className="mb-8 gap-3">
-            {/* Work Completion Proof Photos Card (1-5 required, auto-compressed) */}
+            {/* Uploaded Before-Work Photos (read-only proof preview) */}
+            {Array.isArray(job?.before_images) && job.before_images.length > 0 && (
+              <View className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-slate-800 text-xs font-black uppercase tracking-wider">
+                    Before Work Photos ({job.before_images.length})
+                  </Text>
+                  <Badge label="Saved ✓" variant="success" size="sm" />
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {job.before_images.map((url: string, idx: number) => (
+                    <Image
+                      key={`${url}-${idx}`}
+                      source={{ uri: url }}
+                      className="w-16 h-16 rounded-xl bg-slate-200 border border-slate-200"
+                      resizeMode="cover"
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* After-Work Completion Proof Photos Card (1-10 required, auto-compressed) */}
             <View className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
               <View className="flex-row items-center justify-between mb-1.5">
-                <Text className="text-slate-900 text-sm font-black">Work Proof Photos *</Text>
-                <View className="px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200">
-                  <Text className="text-[#3C01A7] text-[10px] font-black">
+                <Text className="text-slate-900 text-sm font-black">After Work Photos *</Text>
+                <View className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+                  <Text className="text-emerald-700 text-[10px] font-black">
                     {proofPhotos.length} / {MAX_PROOF_PHOTOS}
                   </Text>
                 </View>
               </View>
               <Text className="text-slate-500 text-[11px] leading-4 mb-3">
-                Upload 1 to 5 clear photos of the completed work. Images are automatically compressed for fast upload.
+                Upload 1 to 10 clear photos AFTER completing the work as proof. Deleted after 15 days.
               </Text>
 
               {proofPhotos.length > 0 && (
@@ -744,7 +808,7 @@ export default function PartnersJobDetailScreen() {
 
             <TouchableOpacity
               onPress={handleCompleteJob}
-              disabled={actionLoading}
+              disabled={actionLoading || !proofPhotos.length}
               activeOpacity={0.85}
               className={`w-full min-h-[56px] py-2 rounded-2xl shadow-premium flex-row justify-center items-center gap-2 ${
                 proofPhotos.length === 0 ? 'bg-slate-400' : 'bg-emerald-600'
@@ -937,10 +1001,88 @@ export default function PartnersJobDetailScreen() {
                   <Badge label="Required to Start" variant="brand" size="sm" />
                 </View>
 
-                <Text className="text-slate-500 text-xs mt-1 mb-5 leading-relaxed font-medium">
-                  {t('jobs.enterCodeMsg') || 'Ask the customer for the 4-digit start PIN displayed on their booking screen.'}
+                <Text className="text-slate-500 text-xs mt-1 mb-4 leading-relaxed font-medium">
+                  Upload before-work photos first, then verify the customer’s four-digit PIN.
                 </Text>
 
+                {!beforeUrls.length && <>
+                {/* Before-Work Photos (1-10 required before starting work) */}
+                <View className="bg-purple-50/60 border border-purple-200/80 rounded-2xl p-3.5 mb-5">
+                  <View className="flex-row items-center justify-between mb-1.5">
+                    <Text className="text-slate-900 text-xs font-black">Before Work Photos *</Text>
+                    <View className="px-2 py-0.5 rounded-full bg-white border border-purple-200">
+                      <Text className="text-[#3C01A7] text-[10px] font-black">
+                        {beforePhotos.length} / {MAX_PROOF_PHOTOS}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="text-slate-500 text-[10px] mb-2.5">
+                    Take 1–10 clear photos before starting the work. Deleted after 15 days.
+                  </Text>
+
+                  {beforePhotos.length > 0 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 8, paddingBottom: 10 }}
+                    >
+                      {beforePhotos.map((uri, idx) => (
+                        <View key={`${uri}-${idx}`} className="relative">
+                          <Image
+                            source={{ uri }}
+                            className="w-16 h-16 rounded-xl bg-white border border-purple-200"
+                            resizeMode="cover"
+                          />
+                          <TouchableOpacity
+                            onPress={() => setBeforePhotos((prev) => prev.filter((_, i) => i !== idx))}
+                            disabled={actionLoading}
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 border-2 border-white items-center justify-center"
+                          >
+                            <Ionicons name="close" size={10} color="#FFFFFF" />
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    </ScrollView>
+                  )}
+
+                  {beforePhotos.length < MAX_PROOF_PHOTOS && (
+                    <View className="flex-row gap-2">
+                      <TouchableOpacity
+                        onPress={() => handlePickStageCamera('before')}
+                        disabled={actionLoading}
+                        activeOpacity={0.85}
+                        className="flex-1 py-2 rounded-xl bg-[#3C01A7] flex-row items-center justify-center gap-1.5"
+                      >
+                        <Ionicons name="camera" size={14} color="#FFFFFF" />
+                        <Text className="text-white text-[11px] font-extrabold">Take Photo</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handlePickStageGallery('before')}
+                        disabled={actionLoading}
+                        activeOpacity={0.85}
+                        className="flex-1 py-2 rounded-xl bg-white border border-purple-200 flex-row items-center justify-center gap-1.5"
+                      >
+                        <Ionicons name="images" size={14} color="#3C01A7" />
+                        <Text className="text-[#3C01A7] text-[11px] font-extrabold">Gallery</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+
+                <TouchableOpacity disabled={!beforePhotos.length || actionLoading} onPress={uploadBefore}
+                  className="rounded-2xl bg-[#3C01A7] p-4 disabled:opacity-50">
+                  <Text className="text-center font-bold text-white">{uploadProgressText || 'Upload photos and continue to PIN'}</Text>
+                </TouchableOpacity>
+                {otpError ? <Text className="mt-2 text-red-700">{otpError}</Text> : null}
+                </>}
+                {beforeUrls.length > 0 && <>
+                <TouchableOpacity disabled={actionLoading} onPress={() => {
+                  setBeforeUrls([]);
+                  setOtp('');
+                  setOtpError('');
+                }}>
+                  <Text className="mb-4 font-bold text-[#3C01A7]">{beforeUrls.length} uploaded · Edit photos</Text>
+                </TouchableOpacity>
                 {/* Interactive 4-Digit Box Display with Full-Size Overlay TextInput (Fixes Android Keyboard Stuck Bug) */}
                 <View className="relative mb-5">
                   <TouchableOpacity
@@ -1012,7 +1154,7 @@ export default function PartnersJobDetailScreen() {
                       const cleaned = text.replace(/[^0-9]/g, '').slice(0, 4);
                       setOtp(cleaned);
                       if (otpError) setOtpError('');
-                      if (cleaned.length === 4) {
+                      if (cleaned.length === 4 && beforePhotos.length > 0) {
                         handleStartJob(cleaned);
                       }
                     }}
@@ -1105,6 +1247,7 @@ export default function PartnersJobDetailScreen() {
                     </>
                   )}
                 </TouchableOpacity>
+                </>}
               </View>
             )}
 

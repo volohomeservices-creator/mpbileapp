@@ -335,6 +335,25 @@ export default function PartnersHomeScreen() {
     } catch (e) { }
   };
 
+  const lastOfferIds = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!manualOffersData || !isOnline || Platform.OS === 'web') return;
+    const previous = lastOfferIds.current;
+    const current = new Map(manualOffers.map(offer => [offer.id, offer.bookingId]));
+    lastOfferIds.current = current;
+    for (const [offerId, bookingId] of previous) {
+      if (!current.has(offerId)) stopJobAlarm(bookingId);
+    }
+    const offer = manualOffers.find(item => !previous.has(item.id));
+    if (offer) displayPartnerJobAlert({
+      bookingId: offer.bookingId,
+      expiresAt: alarmExpiry(offer.expiresAt),
+      title: offer.serviceName || 'Direct Job Request',
+      body: offer.addressLine || 'A job was offered directly to you.',
+      onAcceptOrView: () => router.push(`/(worker)/jobs/${offer.bookingId}`),
+    });
+  }, [manualOffers, manualOffersData, isOnline]);
+
   const lastJobIdsRef = useRef<string[]>([]);
   useEffect(() => {
     if (!availableData || !isOnline) return;
