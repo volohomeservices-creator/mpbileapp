@@ -1,12 +1,13 @@
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform, Linking, BackHandler, KeyboardAvoidingView } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform, Linking, BackHandler, KeyboardAvoidingView, Image } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { getJobById, acceptJob, rejectJob, startJob, completeJob, startJourney, markArrived } from '@/api/jobs';
+import * as ImagePicker from 'expo-image-picker';
+import { getJobById, acceptJob, rejectJob, startJob, completeJob, startJourney, markArrived, uploadWorkProofPhoto } from '@/api/jobs';
 import { pushPartnersLocation } from '@/api/tracking';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -58,6 +59,8 @@ export default function PartnersJobDetailScreen() {
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [proofPhotos, setProofPhotos] = useState<string[]>([]);
+  const [uploadProgressText, setUploadProgressText] = useState('');
   const otpInputRef = useRef<TextInput>(null);
   const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [showFullMap, setShowFullMap] = useState(true);
@@ -316,11 +319,84 @@ export default function PartnersJobDetailScreen() {
     }
   };
 
+  const MAX_PROOF_PHOTOS = 5;
+
+  const handlePickProofCamera = async () => {
+    if (proofPhotos.length >= MAX_PROOF_PHOTOS) {
+      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} work completion photos.`);
+      return;
+    }
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (perm.status !== ImagePicker.PermissionStatus.GRANTED) {
+        showAlert('Camera Permission', 'Please allow camera access to capture work proof photos.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.8,
+        allowsEditing: false,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setProofPhotos((prev) => [...prev, result.assets[0].uri].slice(0, MAX_PROOF_PHOTOS));
+      }
+    } catch (err: any) {
+      showAlert('Camera Error', err?.message || 'Could not open camera.');
+    }
+  };
+
+  const handlePickProofGallery = async () => {
+    const remaining = MAX_PROOF_PHOTOS - proofPhotos.length;
+    if (remaining <= 0) {
+      showAlert('Maximum Limit', `You can upload up to ${MAX_PROOF_PHOTOS} work completion photos.`);
+      return;
+    }
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (perm.status !== ImagePicker.PermissionStatus.GRANTED) {
+        showAlert('Photos Permission', 'Please allow photo library access to select work proof photos.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.length) {
+        const uris = result.assets.map((a) => a.uri).filter(Boolean);
+        setProofPhotos((prev) => [...prev, ...uris].slice(0, MAX_PROOF_PHOTOS));
+      }
+    } catch (err: any) {
+      showAlert('Gallery Error', err?.message || 'Could not pick photos.');
+    }
+  };
+
+  const handleRemoveProofPhoto = (index: number) => {
+    setProofPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleCompleteJob = async () => {
+    if (proofPhotos.length === 0) {
+      showAlert(
+        'Work Proof Photo Required',
+        'Please capture or upload at least 1 photo of the completed work (max 5 photos) before finishing.'
+      );
+      return;
+    }
+
     setActionLoading(true);
     try {
-      const res = await completeJob(id);
+      const uploadedUrls: string[] = [];
+      for (let i = 0; i < proofPhotos.length; i++) {
+        setUploadProgressText(`Compressing & uploading ${i + 1}/${proofPhotos.length}...`);
+        const url = await uploadWorkProofPhoto(id, proofPhotos[i], i + 1);
+        uploadedUrls.push(url);
+      }
+      setUploadProgressText('Completing job...');
+      const res = await completeJob(id, uploadedUrls);
       if (res.success) {
+        setProofPhotos([]);
         queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
         queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
         queryClient.invalidateQueries({ queryKey: ['Partners-jobs-list'] });
@@ -331,8 +407,9 @@ export default function PartnersJobDetailScreen() {
         });
       }
     } catch (err: any) {
-      showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
+      showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? err?.message ?? t('bookings.submitReviewFailed'));
     } finally {
+      setUploadProgressText('');
       setActionLoading(false);
     }
   };
@@ -595,16 +672,95 @@ export default function PartnersJobDetailScreen() {
 
       case BookingStatus.IN_PROGRESS:
         return (
-          <TouchableOpacity
-            onPress={handleCompleteJob}
-            activeOpacity={0.85}
-            className="w-full min-h-[56px] py-2 rounded-2xl bg-emerald-600 shadow-premium flex-row justify-center items-center gap-2 mb-8 active:scale-[0.99]"
-          >
-            <Ionicons name="checkmark-done-circle" size={22} color="white" />
-            <Text className="text-white font-extrabold text-base shrink text-center">
-              {t('jobs.completeJobShift') || 'Complete Shift & Finish ✓'}
-            </Text>
-          </TouchableOpacity>
+          <View className="mb-8 gap-3">
+            {/* Work Completion Proof Photos Card (1-5 required, auto-compressed) */}
+            <View className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+              <View className="flex-row items-center justify-between mb-1.5">
+                <Text className="text-slate-900 text-sm font-black">Work Proof Photos *</Text>
+                <View className="px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200">
+                  <Text className="text-[#3C01A7] text-[10px] font-black">
+                    {proofPhotos.length} / {MAX_PROOF_PHOTOS}
+                  </Text>
+                </View>
+              </View>
+              <Text className="text-slate-500 text-[11px] leading-4 mb-3">
+                Upload 1 to 5 clear photos of the completed work. Images are automatically compressed for fast upload.
+              </Text>
+
+              {proofPhotos.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+                >
+                  {proofPhotos.map((uri, idx) => (
+                    <View key={`${uri}-${idx}`} className="relative">
+                      <Image
+                        source={{ uri }}
+                        className="w-20 h-20 rounded-xl bg-slate-100 border border-slate-200"
+                        resizeMode="cover"
+                      />
+                      <TouchableOpacity
+                        onPress={() => handleRemoveProofPhoto(idx)}
+                        disabled={actionLoading}
+                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-600 border-2 border-white items-center justify-center"
+                      >
+                        <Ionicons name="close" size={12} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+
+              {proofPhotos.length < MAX_PROOF_PHOTOS && (
+                <View className="flex-row gap-2.5">
+                  <TouchableOpacity
+                    onPress={handlePickProofCamera}
+                    disabled={actionLoading}
+                    activeOpacity={0.85}
+                    className="flex-1 py-2.5 rounded-xl bg-[#F0EBFB] border border-[#C4B5FD] flex-row items-center justify-center gap-1.5"
+                  >
+                    <Ionicons name="camera" size={16} color="#3C01A7" />
+                    <Text className="text-[#3C01A7] text-xs font-extrabold">Take Photo</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handlePickProofGallery}
+                    disabled={actionLoading}
+                    activeOpacity={0.85}
+                    className="flex-1 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex-row items-center justify-center gap-1.5"
+                  >
+                    <Ionicons name="images" size={16} color="#475569" />
+                    <Text className="text-slate-700 text-xs font-extrabold">Gallery</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+
+            <TouchableOpacity
+              onPress={handleCompleteJob}
+              disabled={actionLoading}
+              activeOpacity={0.85}
+              className={`w-full min-h-[56px] py-2 rounded-2xl shadow-premium flex-row justify-center items-center gap-2 ${
+                proofPhotos.length === 0 ? 'bg-slate-400' : 'bg-emerald-600'
+              }`}
+            >
+              {actionLoading ? (
+                <>
+                  <ActivityIndicator size="small" color="white" />
+                  <Text className="text-white font-extrabold text-sm">
+                    {uploadProgressText || 'Submitting...'}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="checkmark-done-circle" size={22} color="white" />
+                  <Text className="text-white font-extrabold text-base shrink text-center">
+                    {t('jobs.completeJobShift') || 'Complete Shift & Finish ✓'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
         );
 
       default:

@@ -1,5 +1,7 @@
 import { stopJobAlarm } from '../features/notifications/jobAlarm';
-import { apiGet, apiPost, apiPatch } from '@/api/client';
+import { Platform } from 'react-native';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { apiClient, apiGet, apiPost, apiPatch } from '@/api/client';
 import { Booking, JobListResponse } from '@volo/shared-types';
 
 /** Get available / pending / upcoming / history jobs for the Partners. */
@@ -44,8 +46,74 @@ export const startJob = (id: string, otp: string): Promise<{ success: boolean }>
   apiPost(`/api/worker/jobs/${id}/verify-otp`, { otp });
 
 /** Mark job as completed. */
-export const completeJob = (id: string): Promise<{ success: boolean }> =>
-  apiPatch(`/api/worker/jobs/${id}/status`, { status: 'COMPLETED' });
+/** Compress and upload a single work-completion proof photo to booking-images storage. */
+export const uploadWorkProofPhoto = async (
+  bookingId: string,
+  fileUri: string,
+  index: number
+): Promise<string> => {
+  let uploadUri = fileUri;
+  let ext = 'webp';
+  let mimeType = 'image/webp';
+
+  try {
+    const result = await ImageManipulator.manipulateAsync(
+      fileUri,
+      [{ resize: { width: 1280 } }],
+      { compress: 0.65, format: ImageManipulator.SaveFormat.WEBP }
+    );
+    uploadUri = result.uri;
+  } catch {
+    try {
+      const fallback = await ImageManipulator.manipulateAsync(
+        fileUri,
+        [{ resize: { width: 1280 } }],
+        { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      uploadUri = fallback.uri;
+      ext = 'jpg';
+      mimeType = 'image/jpeg';
+    } catch {
+      ext = 'jpg';
+      mimeType = 'image/jpeg';
+    }
+  }
+
+  const fileName = `proof_${Date.now()}_${index}.${ext}`;
+  const path = `booking_${bookingId}/${fileName}`;
+  const formData = new FormData();
+  formData.append('bucket', 'booking-images');
+  formData.append('path', path);
+
+  if (Platform.OS === 'web') {
+    const blobRes = await fetch(uploadUri);
+    const blob = await blobRes.blob();
+    formData.append('file', blob, fileName);
+  } else {
+    formData.append('file', {
+      uri: Platform.OS === 'ios' ? uploadUri.replace('file://', '') : uploadUri,
+      name: fileName,
+      type: mimeType,
+    } as any);
+  }
+
+  const res = await apiClient.post('/api/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+
+  return res.data?.publicUrl || res.data?.path || path;
+};
+
+/** Mark a job as completed with 1-5 compressed proof photo URLs. */
+export const completeJob = (
+  id: string,
+  imageUrls: string[] = []
+): Promise<{ success: boolean }> =>
+  apiPatch(`/api/worker/jobs/${id}/status`, {
+    status: 'COMPLETED',
+    imageUrls,
+    ...(imageUrls[0] ? { imageUrl: imageUrls[0] } : {}),
+  });
 
 /** Get Partners dashboard data. */
 export const getPartnersDashboard = (): Promise<any> =>

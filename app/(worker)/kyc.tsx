@@ -124,12 +124,15 @@ export default function PartnersKycScreen() {
   const [confirmAccountNumber, setConfirmAccountNumber] = useState('');
   const [bankIfsc, setBankIfsc] = useState('');
 
-  const loadKyc = async () => {
+  const loadKyc = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await getKycDetails();
       setDocuments(data.documents || []);
       setKycState(data.kycState);
+
+      // When refreshing after a single document upload, preserve unsaved form fields & scroll state
+      if (silent) return;
 
       // Deduplicate categories and strictly preserve active catalog with admin skills
       const rawCategories = data.categories || [];
@@ -262,7 +265,7 @@ export default function PartnersKycScreen() {
       const res = await uploadKycDocument(user.id, type, uri);
       if (res.success) {
         Alert.alert('Upload Successful', `${type.replace(/_/g, ' ')} has been uploaded.`);
-        await loadKyc();
+        await loadKyc(true);
       } else {
         Alert.alert('Upload Failed', res.message || 'Could not register document.');
       }
