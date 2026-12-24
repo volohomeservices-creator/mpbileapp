@@ -63,6 +63,7 @@ export default ({ config }: ConfigContext): any => ({
     permissions: [
       'ACCESS_FINE_LOCATION',
       'ACCESS_COARSE_LOCATION',
+      'ACCESS_BACKGROUND_LOCATION',
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_LOCATION',
       'CAMERA',
@@ -95,7 +96,9 @@ export default ({ config }: ConfigContext): any => ({
       {
         locationWhenInUsePermission:
           'VOLO uses your location to show available home services near you and navigate Partners to service locations.',
-        isAndroidBackgroundLocationEnabled: false,
+        locationAlwaysAndWhenInUsePermission:
+          'VOLO uses your location in the background while you are Online so you receive nearby job requests even when the screen is off or the app is minimized.',
+        isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,
       },
     ],

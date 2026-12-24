@@ -21,6 +21,8 @@ import { monitor } from '@/lib/monitor';
 import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
 import { PartnerJobAlertModal } from '@/features/notifications/PartnerJobAlertModal';
 import { registerBackgroundNotificationHandler } from '@/features/notifications/notificationHandler';
+// Ensure background location task is registered at module top-level for headless Android wakes
+import '@/features/tracking/useWorkerTracking';
 
 // Register FCM background/quit-state alarm handler at module top-level (required by RNFirebase)
 registerBackgroundNotificationHandler();

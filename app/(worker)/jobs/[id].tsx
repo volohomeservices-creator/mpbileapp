@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
-import { getJobById, acceptJob, rejectJob, startJob, completeJob, startJourney, markArrived, uploadWorkProofPhoto } from '@/api/jobs';
+import { getJobById, acceptJob, rejectJob, acceptManualOffer, rejectManualOffer, startJob, completeJob, startJourney, markArrived, uploadWorkProofPhoto } from '@/api/jobs';
 import { pushPartnersLocation } from '@/api/tracking';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -78,7 +78,7 @@ export default function PartnersJobDetailScreen() {
   const [offerSecondsLeft, setOfferSecondsLeft] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!job || ![BookingStatus.Partners_ASSIGNED, BookingStatus.PENDING_ASSIGNMENT].includes(job.status)) {
+    if (!job || ![BookingStatus.Partners_ASSIGNED, BookingStatus.PENDING_ASSIGNMENT, 'MANUAL_ASSIGNMENT_REQUIRED'].includes(job.status)) {
       setOfferSecondsLeft(null);
       return;
     }
@@ -209,7 +209,7 @@ export default function PartnersJobDetailScreen() {
 
   // Mutations
   const acceptMutation = useMutation({
-    mutationFn: () => acceptJob(id),
+    mutationFn: () => (job?.manual_offer_id ? acceptManualOffer(job.manual_offer_id) : acceptJob(id)),
     onSuccess: () => {
       const isSched = !!(job?.scheduled_at && new Date(job.scheduled_at) > new Date());
       if (isSched) {
@@ -227,6 +227,7 @@ export default function PartnersJobDetailScreen() {
       queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['Partners-active-job'] });
       queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-manual-offers'] });
     },
     onError: (err: any) => {
       showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
@@ -234,10 +235,11 @@ export default function PartnersJobDetailScreen() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: () => rejectJob(id, 'Decline offer'),
+    mutationFn: () => (job?.manual_offer_id ? rejectManualOffer(job.manual_offer_id, 'Decline offer') : rejectJob(id, 'Decline offer')),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['Partners-available-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['Partners-manual-offers'] });
       handleBack();
     },
   });
@@ -285,8 +287,10 @@ export default function PartnersJobDetailScreen() {
     try {
       const res = await markArrived(id);
       if (res.success) {
-        showAlert(t('jobs.arrivedAlert'), t('jobs.arrivedAlertMsg'));
-        refetch();
+        await refetch();
+        showAlert(t('jobs.arrivedAlert'), t('jobs.arrivedAlertMsg'), () => {
+          setTimeout(() => otpInputRef.current?.focus(), 200);
+        });
       }
     } catch (err: any) {
       showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
@@ -476,6 +480,7 @@ export default function PartnersJobDetailScreen() {
     switch (status) {
       case BookingStatus.Partners_ASSIGNED:
       case BookingStatus.PENDING_ASSIGNMENT:
+      case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED:
         return 0;
       case BookingStatus.Partners_ACCEPTED:
         return 1;
@@ -540,7 +545,8 @@ export default function PartnersJobDetailScreen() {
 
     switch (job.status) {
       case BookingStatus.Partners_ASSIGNED:
-      case BookingStatus.PENDING_ASSIGNMENT: {
+      case BookingStatus.PENDING_ASSIGNMENT:
+      case BookingStatus.MANUAL_ASSIGNMENT_REQUIRED: {
         const isOfferExpired = offerSecondsLeft !== null && offerSecondsLeft <= 0;
         const mins = Math.floor((offerSecondsLeft || 0) / 60);
         const secs = (offerSecondsLeft || 0) % 60;
@@ -935,85 +941,93 @@ export default function PartnersJobDetailScreen() {
                   {t('jobs.enterCodeMsg') || 'Ask the customer for the 4-digit start PIN displayed on their booking screen.'}
                 </Text>
 
-                {/* Invisible Active Input Controller (Keeps keyboard open & syncs seamlessly) */}
-                <TextInput
-                  ref={otpInputRef}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  value={otp}
-                  onChangeText={(text) => {
-                    const cleaned = text.replace(/[^0-9]/g, '').slice(0, 4);
-                    setOtp(cleaned);
-                    if (otpError) setOtpError('');
-                    if (cleaned.length === 4) {
-                      handleStartJob(cleaned);
-                    }
-                  }}
-                  style={{
-                    position: 'absolute',
-                    width: 1,
-                    height: 1,
-                    opacity: 0,
-                  }}
-                  autoFocus={true}
-                />
-
-                {/* Interactive 4-Digit Box Display */}
-                <TouchableOpacity
-                  activeOpacity={1}
-                  onPress={() => otpInputRef.current?.focus()}
-                  className="flex-row justify-center gap-2 mb-5"
-                >
-                  {[0, 1, 2, 3].map((idx) => {
-                    const digit = otp[idx] || '';
-                    const isCurrent = otp.length === idx;
-                    const isFilled = Boolean(digit);
-                    return (
-                      <View
-                        key={idx}
-                        style={{
-                          flex: 1, minWidth: 0, maxWidth: 58,
-                          minHeight: 64,
-                          borderRadius: 18,
-                          borderWidth: isCurrent ? 2.5 : isFilled ? 2 : 1.5,
-                          borderColor: isCurrent ? '#3C01A7' : isFilled ? '#4C1D95' : '#E2E8F0',
-                          backgroundColor: isCurrent ? '#FAF5FF' : isFilled ? '#FFFFFF' : '#F8FAFC',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          shadowColor: isCurrent ? '#3C01A7' : '#000000',
-                          shadowOffset: { width: 0, height: isCurrent ? 3 : 1 },
-                          shadowOpacity: isCurrent ? 0.2 : 0.04,
-                          shadowRadius: isCurrent ? 6 : 2,
-                          elevation: isCurrent ? 3 : 1,
-                        }}
-                      >
-                        <Text
+                {/* Interactive 4-Digit Box Display with Full-Size Overlay TextInput (Fixes Android Keyboard Stuck Bug) */}
+                <View className="relative mb-5">
+                  <TouchableOpacity
+                    activeOpacity={1}
+                    onPress={() => otpInputRef.current?.focus()}
+                    className="flex-row justify-center gap-2"
+                  >
+                    {[0, 1, 2, 3].map((idx) => {
+                      const digit = otp[idx] || '';
+                      const isCurrent = otp.length === idx;
+                      const isFilled = Boolean(digit);
+                      return (
+                        <View
+                          key={idx}
                           style={{
-                            fontSize: 28,
-                            fontWeight: '900',
-                            color: '#0F172A',
-                            fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                            flex: 1, minWidth: 0, maxWidth: 58,
+                            minHeight: 64,
+                            borderRadius: 18,
+                            borderWidth: isCurrent ? 2.5 : isFilled ? 2 : 1.5,
+                            borderColor: isCurrent ? '#3C01A7' : isFilled ? '#4C1D95' : '#E2E8F0',
+                            backgroundColor: isCurrent ? '#FAF5FF' : isFilled ? '#FFFFFF' : '#F8FAFC',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            shadowColor: isCurrent ? '#3C01A7' : '#000000',
+                            shadowOffset: { width: 0, height: isCurrent ? 3 : 1 },
+                            shadowOpacity: isCurrent ? 0.2 : 0.04,
+                            shadowRadius: isCurrent ? 6 : 2,
+                            elevation: isCurrent ? 3 : 1,
                           }}
                         >
-                          {digit}
-                        </Text>
-                        {/* Active Cursor Indicator */}
-                        {isCurrent && !digit && (
-                          <View
+                          <Text
                             style={{
-                              position: 'absolute',
-                              bottom: 14,
-                              width: 18,
-                              height: 3,
-                              borderRadius: 2,
-                              backgroundColor: '#3C01A7',
+                              fontSize: 28,
+                              fontWeight: '900',
+                              color: '#0F172A',
+                              fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
                             }}
-                          />
-                        )}
-                      </View>
-                    );
-                  })}
-                </TouchableOpacity>
+                          >
+                            {digit}
+                          </Text>
+                          {/* Active Cursor Indicator */}
+                          {isCurrent && !digit && (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                bottom: 14,
+                                width: 18,
+                                height: 3,
+                                borderRadius: 2,
+                                backgroundColor: '#3C01A7',
+                              }}
+                            />
+                          )}
+                        </View>
+                      );
+                    })}
+                  </TouchableOpacity>
+
+                  {/* Full-size transparent TextInput directly over the boxes so Android always focuses reliably */}
+                  <TextInput
+                    ref={otpInputRef}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                    value={otp}
+                    editable={!actionLoading}
+                    caretHidden={true}
+                    autoFocus={false}
+                    onChangeText={(text) => {
+                      const cleaned = text.replace(/[^0-9]/g, '').slice(0, 4);
+                      setOtp(cleaned);
+                      if (otpError) setOtpError('');
+                      if (cleaned.length === 4) {
+                        handleStartJob(cleaned);
+                      }
+                    }}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      opacity: 0.02,
+                      color: 'transparent',
+                      fontSize: 24,
+                    }}
+                  />
+                </View>
 
                 {/* Clear Link when digits entered */}
                 {otp.length > 0 && !actionLoading && (

@@ -9,6 +9,60 @@ import { offlineSyncManager, QueuePriority } from '@/lib/offline-sync';
 
 const BACKGROUND_TASK_NAME = 'VOLO_BACKGROUND_LOCATION_TASK';
 
+/**
+ * Starts the Android foreground-service background location task so GPS keeps updating
+ * even when the Partner minimizes the app or turns the screen off.
+ */
+export async function startBackgroundLocationTracking(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const fgPerm = await Location.getForegroundPermissionsAsync();
+    if (fgPerm.status !== 'granted') return false;
+
+    let bgPerm = await Location.getBackgroundPermissionsAsync();
+    if (bgPerm.status !== 'granted') {
+      bgPerm = await Location.requestBackgroundPermissionsAsync();
+    }
+    if (bgPerm.status !== 'granted') return false;
+
+    const hasTask = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
+    if (!hasTask) {
+      await Location.startLocationUpdatesAsync(BACKGROUND_TASK_NAME, {
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: MOBILE_CONFIG.GPS_IDLE_INTERVAL_MS,
+        distanceInterval: 0,
+        pausesUpdatesAutomatically: false,
+        foregroundService: {
+          notificationTitle: 'VOLO Duty Mode Active',
+          notificationBody: 'Sharing live location so nearby jobs reach you immediately.',
+          notificationColor: '#3C01A7',
+        },
+      });
+      monitor.info('[Tracking] Started background location tracking task.');
+    }
+    return true;
+  } catch (bgErr) {
+    monitor.logGpsFailure('Background/foreground location service registration skipped', bgErr);
+    return false;
+  }
+}
+
+/**
+ * Stops the background location task when the Partner goes Offline.
+ */
+export async function stopBackgroundLocationTracking(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const hasTask = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
+    if (hasTask) {
+      await Location.stopLocationUpdatesAsync(BACKGROUND_TASK_NAME);
+      monitor.info('[Tracking] Stopped background location tracking task.');
+    }
+  } catch (e) {
+    monitor.logGpsFailure('Error stopping background updates', e);
+  }
+}
+
 // Define Background task globally (outside the hook)
 if (Platform.OS !== 'web') {
   try {
@@ -151,19 +205,23 @@ export function usePartnersTracking(
         // 2. Start background/foreground-service updates if native and permitted
         if (Platform.OS !== 'web') {
           try {
-            const bgPerm = await Location.getBackgroundPermissionsAsync();
+            let bgPerm = await Location.getBackgroundPermissionsAsync();
+            if (bgPerm.status !== 'granted') {
+              bgPerm = await Location.requestBackgroundPermissionsAsync();
+            }
             const hasBackgroundPermissions = bgPerm.status === 'granted';
             if (hasBackgroundPermissions) {
               const hasTask = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
               if (!hasTask) {
                 await Location.startLocationUpdatesAsync(BACKGROUND_TASK_NAME, {
                   accuracy: Location.Accuracy.Balanced,
-                  timeInterval: MOBILE_CONFIG.GPS_MOVING_INTERVAL_MS,
+                  timeInterval: MOBILE_CONFIG.GPS_IDLE_INTERVAL_MS,
                   distanceInterval: 0,
+                  pausesUpdatesAutomatically: false,
                   foregroundService: {
                     notificationTitle: 'VOLO Duty Mode Active',
-                    notificationBody: 'Uploading position telemetry to keep dispatch maps in sync.',
-                    notificationColor: '#ff7a00',
+                    notificationBody: 'Sharing live location so nearby jobs reach you immediately.',
+                    notificationColor: '#3C01A7',
                   },
                 });
                 monitor.info('[Tracking] Registered background location tracking task.');

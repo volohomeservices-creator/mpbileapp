@@ -37,6 +37,7 @@ import {
   getInitialCachedPartnersBanners,
 } from '@/api/jobs';
 import { updatePartnersStatus, pushPartnersLocation } from '@/api/tracking';
+import { startBackgroundLocationTracking, stopBackgroundLocationTracking } from '@/features/tracking/useWorkerTracking';
 import { useAuth } from '@/hooks/useAuth';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -402,6 +403,7 @@ export default function PartnersHomeScreen() {
         if (status !== 'granted' || isCancelled) return;
         permissionGranted = true;
         refreshPosition();
+        void startBackgroundLocationTracking();
         const sub = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.High, distanceInterval: 0, timeInterval: 30000 },
           loc => upload(loc)
@@ -419,6 +421,7 @@ export default function PartnersHomeScreen() {
     if (isOnline) {
       startTracking();
     } else {
+      void stopBackgroundLocationTracking();
       setCurrentCoords(null);
       setLastGpsAck(0);
     }
