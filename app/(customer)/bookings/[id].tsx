@@ -59,6 +59,7 @@ export default function BookingDetailScreen() {
   });
 
   const booking = data?.booking;
+  const paymentBlocked = booking?.status?.startsWith('PAYMENT_');
 
   // 2-Minute cancellation countdown timer for customer
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
@@ -99,6 +100,7 @@ export default function BookingDetailScreen() {
   // Poll booking status and Partners location dynamically
   const getPollingInterval = () => {
     if (!booking) return null;
+    if (String(booking.status) === 'PAYMENT_PENDING') return 12000;
     switch (booking.status) {
       case BookingStatus.ON_THE_WAY:
         return 8000; // Poll every 8s when Partners is en route
@@ -269,7 +271,7 @@ export default function BookingDetailScreen() {
     BookingStatus.COMPLETED,
     BookingStatus.CANCELLED
   ].includes(booking.status as any);
-  const canCancel = !isPartnersApproved;
+  const canCancel = !isPartnersApproved && String(booking.status) !== 'PAYMENT_REVIEW';
 
   // Extract Partners details
   const PartnersFullName = booking.workers?.users?.full_name;
@@ -394,6 +396,13 @@ export default function BookingDetailScreen() {
             </View>
           )}
 
+          {paymentBlocked && (
+            <View className="rounded-2xl bg-amber-50 p-4 mb-4">
+              <Text className="font-bold text-amber-950">{getStatusLabel(booking.status)}</Text>
+              <Text className="mt-2 text-amber-900">Payment is not confirmed. If money was debited, contact support before paying again.</Text>
+              <TouchableOpacity onPress={() => refetch()}><Text className="mt-3 font-bold text-purple-800">Refresh status</Text></TouchableOpacity>
+            </View>
+          )}
           {/* DYNAMIC RADAR SEARCHING CARD (When PENDING_ASSIGNMENT) */}
           {booking.status === BookingStatus.PENDING_ASSIGNMENT && (
             <View className="bg-white rounded-3xl p-6 border border-purple-200/80 shadow-premium mb-4 items-center">

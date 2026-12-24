@@ -62,16 +62,6 @@ export default function PartnersJobDetailScreen() {
   const [beforePhotos, setBeforePhotos] = useState<string[]>([]);
   const [proofPhotos, setProofPhotos] = useState<string[]>([]);
   const [uploadProgressText, setUploadProgressText] = useState('');
-  const [beforeUrls, setBeforeUrls] = useState<string[]>([]);
-  const uploaded = useRef(new Map<string, string>());
-  useEffect(() => {
-    uploaded.current.clear();
-    setBeforeUrls([]);
-    setBeforePhotos([]);
-    setProofPhotos([]);
-    setOtp('');
-    setOtpError('');
-  }, [id]);
   const otpInputRef = useRef<TextInput>(null);
   const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [showFullMap, setShowFullMap] = useState(true);
@@ -186,7 +176,7 @@ export default function PartnersJobDetailScreen() {
               accuracy: loc.coords.accuracy ?? undefined,
               speed: loc.coords.speed ?? undefined,
               heading: (loc.coords.heading ?? -1) < 0 ? undefined : loc.coords.heading!,
-                capturedAt: loc.timestamp,
+              capturedAt: loc.timestamp,
               deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
             }).catch(console.error);
           }
@@ -299,7 +289,9 @@ export default function PartnersJobDetailScreen() {
       const res = await markArrived(id);
       if (res.success) {
         await refetch();
-        showAlert(t('jobs.arrivedAlert'), 'Upload before-work photos, then ask the customer for the PIN.');
+        showAlert(t('jobs.arrivedAlert'), t('jobs.arrivedAlertMsg'), () => {
+          setTimeout(() => otpInputRef.current?.focus(), 200);
+        });
       }
     } catch (err: any) {
       showAlert(t('bookings.reviewError'), err?.response?.data?.error ?? t('bookings.submitReviewFailed'));
@@ -308,7 +300,7 @@ export default function PartnersJobDetailScreen() {
     }
   };
 
-  const MAX_PROOF_PHOTOS = 10;
+  const MAX_PROOF_PHOTOS = 5;
 
   const handlePickStageCamera = async (stage: 'before' | 'after') => {
     const current = stage === 'before' ? beforePhotos : proofPhotos;
@@ -367,35 +359,12 @@ export default function PartnersJobDetailScreen() {
     }
   };
 
-  const uploadPhotos = async (stage: 'before' | 'after', photos: string[]) => {
-    const urls: string[] = [];
-    for (const [index, uri] of photos.entries()) {
-      setUploadProgressText(`Uploading ${stage} photo ${index + 1}/${photos.length}…`);
-      const key = `${id}:${stage}:${uri}`;
-      const url = uploaded.current.get(key) || await uploadWorkProofPhoto(id, uri, index + 1, stage);
-      uploaded.current.set(key, url);
-      if (!urls.includes(url)) urls.push(url);
-    }
-    return urls;
-  };
-
-  const uploadBefore = async () => {
-    if (!beforePhotos.length || actionLoading) return;
-    setActionLoading(true);
-    setOtpError('');
-    try {
-      setBeforeUrls(await uploadPhotos('before', beforePhotos));
-    } catch (err: any) {
-      setOtpError(err?.response?.data?.error ?? err.message ?? 'Upload failed. Please retry.');
-    } finally {
-      setUploadProgressText('');
-      setActionLoading(false);
-    }
-  };
-
   const handleStartJob = async (codeToVerify?: string) => {
     const finalOtp = codeToVerify ?? otp;
-    if (!beforeUrls.length || actionLoading) return;
+    if (beforePhotos.length === 0) {
+      setOtpError('Please capture or upload at least 1 Before-Work photo before starting.');
+      return;
+    }
     if (finalOtp.length !== 4) {
       setOtpError(t('auth.incorrectPin') || 'Please enter the complete 4-digit PIN');
       return;
@@ -403,7 +372,14 @@ export default function PartnersJobDetailScreen() {
     setOtpError('');
     setActionLoading(true);
     try {
-      const res = await startJob(id, finalOtp, beforeUrls);
+      const uploadedBeforeUrls: string[] = [];
+      for (let i = 0; i < beforePhotos.length; i++) {
+        setUploadProgressText(`Uploading before photo ${i + 1}/${beforePhotos.length}...`);
+        const url = await uploadWorkProofPhoto(id, beforePhotos[i], i + 1, 'before');
+        uploadedBeforeUrls.push(url);
+      }
+      setUploadProgressText('Verifying PIN...');
+      const res = await startJob(id, finalOtp, uploadedBeforeUrls);
       if (res.success) {
         setBeforePhotos([]);
         showAlert('Service Started! ✓', 'Before photos saved and work has begun. Upload After photos when finished.');
@@ -431,14 +407,19 @@ export default function PartnersJobDetailScreen() {
     if (proofPhotos.length === 0) {
       showAlert(
         'Work Proof Photo Required',
-        'Please capture or upload at least 1 photo of the completed work (max 10 photos) before finishing.'
+        'Please capture or upload at least 1 photo of the completed work (max 5 photos) before finishing.'
       );
       return;
     }
 
     setActionLoading(true);
     try {
-      const uploadedUrls = await uploadPhotos('after', proofPhotos);
+      const uploadedUrls: string[] = [];
+      for (let i = 0; i < proofPhotos.length; i++) {
+        setUploadProgressText(`Compressing & uploading after photo ${i + 1}/${proofPhotos.length}...`);
+        const url = await uploadWorkProofPhoto(id, proofPhotos[i], i + 1, 'after');
+        uploadedUrls.push(url);
+      }
       setUploadProgressText('Completing job...');
       const res = await completeJob(id, uploadedUrls);
       if (res.success) {
@@ -743,7 +724,7 @@ export default function PartnersJobDetailScreen() {
               </View>
             )}
 
-            {/* After-Work Completion Proof Photos Card (1-10 required, auto-compressed) */}
+            {/* After-Work Completion Proof Photos Card (1-5 required, auto-compressed) */}
             <View className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
               <View className="flex-row items-center justify-between mb-1.5">
                 <Text className="text-slate-900 text-sm font-black">After Work Photos *</Text>
@@ -754,7 +735,7 @@ export default function PartnersJobDetailScreen() {
                 </View>
               </View>
               <Text className="text-slate-500 text-[11px] leading-4 mb-3">
-                Upload 1 to 10 clear photos AFTER completing the work as proof. Deleted after 15 days.
+                Upload 1 to 5 clear photos AFTER completing the work as proof. Images are auto-compressed.
               </Text>
 
               {proofPhotos.length > 0 && (
@@ -808,11 +789,10 @@ export default function PartnersJobDetailScreen() {
 
             <TouchableOpacity
               onPress={handleCompleteJob}
-              disabled={actionLoading || !proofPhotos.length}
+              disabled={actionLoading}
               activeOpacity={0.85}
-              className={`w-full min-h-[56px] py-2 rounded-2xl shadow-premium flex-row justify-center items-center gap-2 ${
-                proofPhotos.length === 0 ? 'bg-slate-400' : 'bg-emerald-600'
-              }`}
+              className={`w-full min-h-[56px] py-2 rounded-2xl shadow-premium flex-row justify-center items-center gap-2 ${proofPhotos.length === 0 ? 'bg-slate-400' : 'bg-emerald-600'
+                }`}
             >
               {actionLoading ? (
                 <>
@@ -903,10 +883,10 @@ export default function PartnersJobDetailScreen() {
                     <View key={idx} className={layout.compact ? 'flex-row gap-3 items-center' : 'items-center flex-1'}>
                       <View
                         className={`w-8 h-8 rounded-full items-center justify-center border-2 ${isCurrent
-                            ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
-                            : isPassed
-                              ? 'bg-emerald-500 border-emerald-500'
-                              : 'bg-slate-100 border-slate-200'
+                          ? 'bg-[#3C01A7] border-[#3C01A7] shadow-sm'
+                          : isPassed
+                            ? 'bg-emerald-500 border-emerald-500'
+                            : 'bg-slate-100 border-slate-200'
                           }`}
                       >
                         <Ionicons
@@ -917,10 +897,10 @@ export default function PartnersJobDetailScreen() {
                       </View>
                       <Text
                         className={`text-[11px] font-bold mt-1 text-center ${isCurrent
-                            ? 'text-[#3C01A7] font-extrabold'
-                            : isPassed
-                              ? 'text-emerald-600'
-                              : 'text-slate-400'
+                          ? 'text-[#3C01A7] font-extrabold'
+                          : isPassed
+                            ? 'text-emerald-600'
+                            : 'text-slate-400'
                           }`}
                       >
                         {step.title}
@@ -1002,11 +982,10 @@ export default function PartnersJobDetailScreen() {
                 </View>
 
                 <Text className="text-slate-500 text-xs mt-1 mb-4 leading-relaxed font-medium">
-                  Upload before-work photos first, then verify the customer’s four-digit PIN.
+                  {t('jobs.enterCodeMsg') || 'First capture Before-Work photos, then ask the customer for the 4-digit start PIN.'}
                 </Text>
 
-                {!beforeUrls.length && <>
-                {/* Before-Work Photos (1-10 required before starting work) */}
+                {/* Before-Work Photos (1-5 required before starting work) */}
                 <View className="bg-purple-50/60 border border-purple-200/80 rounded-2xl p-3.5 mb-5">
                   <View className="flex-row items-center justify-between mb-1.5">
                     <Text className="text-slate-900 text-xs font-black">Before Work Photos *</Text>
@@ -1017,7 +996,7 @@ export default function PartnersJobDetailScreen() {
                     </View>
                   </View>
                   <Text className="text-slate-500 text-[10px] mb-2.5">
-                    Take 1–10 clear photos before starting the work. Deleted after 15 days.
+                    Take 1–5 clear photos before starting the work. Auto-compressed for fast upload.
                   </Text>
 
                   {beforePhotos.length > 0 && (
@@ -1069,20 +1048,6 @@ export default function PartnersJobDetailScreen() {
                   )}
                 </View>
 
-                <TouchableOpacity disabled={!beforePhotos.length || actionLoading} onPress={uploadBefore}
-                  className="rounded-2xl bg-[#3C01A7] p-4 disabled:opacity-50">
-                  <Text className="text-center font-bold text-white">{uploadProgressText || 'Upload photos and continue to PIN'}</Text>
-                </TouchableOpacity>
-                {otpError ? <Text className="mt-2 text-red-700">{otpError}</Text> : null}
-                </>}
-                {beforeUrls.length > 0 && <>
-                <TouchableOpacity disabled={actionLoading} onPress={() => {
-                  setBeforeUrls([]);
-                  setOtp('');
-                  setOtpError('');
-                }}>
-                  <Text className="mb-4 font-bold text-[#3C01A7]">{beforeUrls.length} uploaded · Edit photos</Text>
-                </TouchableOpacity>
                 {/* Interactive 4-Digit Box Display with Full-Size Overlay TextInput (Fixes Android Keyboard Stuck Bug) */}
                 <View className="relative mb-5">
                   <TouchableOpacity
@@ -1247,7 +1212,6 @@ export default function PartnersJobDetailScreen() {
                     </>
                   )}
                 </TouchableOpacity>
-                </>}
               </View>
             )}
 

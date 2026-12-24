@@ -1,8 +1,6 @@
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image, TextInput, Platform, BackHandler, Modal } from 'react-native';
-import * as Linking from 'expo-linking';
-import * as WebBrowser from 'expo-web-browser';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +12,6 @@ import { CreateBookingSchema } from '@volo/shared-types';
 import { getAddresses } from '@/api/profile';
 import { getCustomerWallet } from '@/api/wallet';
 import { apiPost, apiGet } from '@/api/client';
-import { API_BASE_URL } from '@/config';
 import { useLanguage } from '@/hooks/useLanguage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Card } from '@/components/ui/Card';
@@ -22,7 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/features/cart/cartStore';
 import { getPublicMediaUrl } from '@/utils/media';
-import { RazorpayModal, RazorpayPaymentData, RazorpaySuccessResponse } from '@/components/RazorpayModal';
+import type { RazorpayPaymentData } from '@/components/RazorpayModal';
 import { getFastCurrentLocation } from '@/utils/fastLocation';
 import MapPinModal from '@/components/maps/MapPinModal';
 import OutOfServiceModal from '@/components/guidance/OutOfServiceModal';
@@ -115,42 +112,17 @@ async function openRazorpayCheckout(checkout: {
     }));
   }
 
-  // On Native Android / iOS, open inside an in-app browser sheet (never leaves the app)
-  const returnUrl = Linking.createURL('payment-callback');
-  const hostedUrl = `${API_BASE_URL}/api/customer/payments/checkout?order_id=${encodeURIComponent(checkout.orderId)}&key_id=${encodeURIComponent(checkout.keyId)}&amount=${encodeURIComponent(checkout.amount)}&currency=${encodeURIComponent(checkout.currency || 'INR')}&booking_id=${encodeURIComponent(checkout.bookingId || '')}&return_url=${encodeURIComponent(returnUrl)}`;
-
-  const result = await WebBrowser.openAuthSessionAsync(hostedUrl, returnUrl, {
-    showInRecents: false,
-    preferEphemeralSession: true,
+  // Use the native SDK for UPI app discovery, handoff and return to checkout.
+  const Razorpay = require('react-native-razorpay').default;
+  return Razorpay.open({
+    key: checkout.keyId,
+    order_id: checkout.orderId,
+    amount: checkout.amount,
+    currency: checkout.currency,
+    name: checkout.name,
+    description: checkout.description,
+    theme: { color: '#3C01A7' },
   });
-
-  if (result.type === 'success' && result.url) {
-    try {
-      const parsedUrl = new URL(result.url);
-      const razorpay_payment_id = parsedUrl.searchParams.get('razorpay_payment_id');
-      const razorpay_order_id = parsedUrl.searchParams.get('razorpay_order_id') || checkout.orderId;
-      const razorpay_signature = parsedUrl.searchParams.get('razorpay_signature') || '';
-
-      if (razorpay_payment_id) {
-        return {
-          razorpay_order_id,
-          razorpay_payment_id,
-          razorpay_signature,
-        };
-      }
-    } catch {
-      const match = result.url.match(/razorpay_payment_id=([^&]+)/);
-      if (match && match[1]) {
-        return {
-          razorpay_order_id: checkout.orderId,
-          razorpay_payment_id: decodeURIComponent(match[1]),
-          razorpay_signature: '',
-        };
-      }
-    }
-  }
-
-  throw new Error('Payment was cancelled or closed.');
 }
 
 export default function CreateBookingScreen() {
@@ -206,17 +178,13 @@ export default function CreateBookingScreen() {
 
   // Payment processing state
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [razorpayModalVisible, setRazorpayModalVisible] = useState(false);
-  const [activeRazorpayData, setActiveRazorpayData] = useState<RazorpayPaymentData | null>(null);
-  const [pendingBookingId, setPendingBookingId] = useState<string | null>(null);
 
   // Map Pinning & Warangal Geofence guidance state
   const [mapPinModalVisible, setMapPinModalVisible] = useState(false);
   const [outOfServiceVisible, setOutOfServiceVisible] = useState(false);
 
   const handleBack = () => {
-    if (razorpayModalVisible) {
-      setRazorpayModalVisible(false);
+    if (isProcessingPayment) {
       return;
     }
     if (isEditingAddress) {
@@ -259,7 +227,7 @@ export default function CreateBookingScreen() {
     };
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  }, [step, razorpayModalVisible, isEditingAddress]);
+  }, [step, isProcessingPayment, isEditingAddress]);
 
   // Fetch Services catalog with 5-minute cache
   const { data, isLoading } = useQuery({
@@ -626,80 +594,33 @@ export default function CreateBookingScreen() {
     return () => { active = false; };
   }, [promoCode, rawItemTotal, platformFee, tax]);
 
-  const handlePaymentSuccess = async (paymentResponse: RazorpaySuccessResponse, targetBookingId?: string) => {
-    setRazorpayModalVisible(false);
+  const payForBooking = async (checkout: RazorpayPaymentData, bookingId: string) => {
     setIsProcessingPayment(true);
-    const bookingId = targetBookingId || pendingBookingId;
+    const view = () => router.replace(`/(customer)/bookings/${bookingId}`);
+    let submitted = false;
     try {
-      const verifyRes = await apiPost<{ success: boolean; bookingId: string }>(
-        '/api/customer/payments/verify',
-        paymentResponse
+      const response = await openRazorpayCheckout({
+        ...checkout, amount: Number(checkout.amount), currency: checkout.currency || 'INR',
+        name: 'VOLO Home Services', description: selectedItemData?.name || 'Service booking',
+      });
+      submitted = true;
+      if (response.razorpay_order_id !== checkout.orderId) throw new Error('Order mismatch');
+      const verified = await apiPost<{ success: boolean; bookingId: string }>(
+        '/api/customer/payments/verify', response
       );
-
-      if (verifyRes && verifyRes.success) {
-        clearCart();
-        showAlert('Payment Successful!', 'Your booking has been placed and payment confirmed. Matching nearest partner!', [
-          {
-            text: 'Track Booking',
-            onPress: () => {
-              queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
-              queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
-              router.replace(`/(customer)/bookings/${verifyRes.bookingId || bookingId}`);
-            },
-          },
-        ]);
-      } else {
-        showAlert('Payment Pending Verification', 'Your payment was submitted and is being recorded.', [
-          {
-            text: 'Track Booking',
-            onPress: () => {
-              queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
-              queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
-              router.replace(`/(customer)/bookings/${bookingId}`);
-            },
-          },
-        ]);
-      }
-    } catch (payErr: any) {
-      showAlert('Payment Submitted', payErr?.message || 'Payment was recorded and is being verified.');
-      if (bookingId) {
-        router.replace(`/(customer)/bookings/${bookingId}`);
-      }
+      if (!verified.success || verified.bookingId !== bookingId) throw new Error('Not confirmed');
+      clearCart();
+      showAlert('Payment received', 'Your payment is confirmed.', [{ text: 'Track Booking', onPress: view }]);
+    } catch (error: any) {
+      const timeout = /timed.out|timeout/i.test(String(error?.description || error?.message || ''));
+      showAlert(submitted ? 'Payment not confirmed' : timeout ? 'Payment timed out' : 'Payment incomplete',
+        'A partner can start only after payment is confirmed. If money was debited, check the booking before paying again.',
+        [{ text: 'Check booking', onPress: view }, { text: 'Close', style: 'cancel' }]);
     } finally {
       setIsProcessingPayment(false);
+      queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
     }
-  };
-
-  const handlePaymentDismiss = (targetBookingId?: string) => {
-    setRazorpayModalVisible(false);
-    setIsProcessingPayment(false);
-    const bookingId = targetBookingId || pendingBookingId;
-    if (bookingId) {
-      showAlert(
-        'Payment Incomplete',
-        'Payment was not completed. partner dispatch will occur after payment confirmation.',
-        [
-          {
-            text: 'View Booking',
-            onPress: () => {
-              queryClient.invalidateQueries({ queryKey: ['active-bookings'] });
-              queryClient.invalidateQueries({ queryKey: ['customer-active-bookings'] });
-              router.replace(`/(customer)/bookings/${bookingId}`);
-            },
-          },
-          {
-            text: 'Close',
-            style: 'cancel',
-          },
-        ]
-      );
-    }
-  };
-
-  const handlePaymentError = (errMsg: string) => {
-    setRazorpayModalVisible(false);
-    setIsProcessingPayment(false);
-    showAlert('Payment Failed', errMsg || 'Payment was not completed.');
   };
 
   // Mutation to place booking
@@ -707,35 +628,7 @@ export default function CreateBookingScreen() {
     mutationFn: createBooking,
     onSuccess: async (res) => {
       if (res.success && res.razorpay) {
-        if (Platform.OS === 'web') {
-          setIsProcessingPayment(true);
-          try {
-            const paymentResponse = await openRazorpayCheckout({
-              keyId: res.razorpay.keyId,
-              orderId: res.razorpay.orderId,
-              amount: res.razorpay.amount,
-              currency: res.razorpay.currency || 'INR',
-              name: 'VOLO Home Services',
-              description: selectedItemData?.name ? `Booking - ${selectedItemData.name}` : 'Service Booking Payment',
-              bookingId: res.bookingId,
-            });
-            await handlePaymentSuccess(paymentResponse, res.bookingId);
-          } catch (payErr: any) {
-            handlePaymentDismiss(res.bookingId);
-          }
-        } else {
-          // Native Mobile: Open in-app Razorpay modal (stays 100% inside mobile app)
-          setPendingBookingId(res.bookingId);
-          setActiveRazorpayData({
-            keyId: res.razorpay.keyId,
-            orderId: res.razorpay.orderId,
-            amount: res.razorpay.amount,
-            currency: res.razorpay.currency || 'INR',
-            name: 'VOLO Home Services',
-            description: selectedItemData?.name ? `Booking - ${selectedItemData.name}` : 'Service Booking Payment',
-          });
-          setRazorpayModalVisible(true);
-        }
+        await payForBooking(res.razorpay, res.bookingId);
         return;
       }
       if (res.success) {
@@ -2223,15 +2116,6 @@ export default function CreateBookingScreen() {
           className="w-full mb-8 shadow-premium"
         />
       </ScrollView>
-
-      {/* In-App Razorpay Checkout Modal (Pure In-App Experience) */}
-      <RazorpayModal
-        visible={razorpayModalVisible}
-        checkout={activeRazorpayData}
-        onSuccess={handlePaymentSuccess}
-        onDismiss={handlePaymentDismiss}
-        onError={handlePaymentError}
-      />
 
       {/* Map Pin Modal (Google Maps Pinning) */}
       <MapPinModal

@@ -42,11 +42,11 @@ export const markArrived = (id: string): Promise<{ success: boolean }> =>
   apiPatch(`/api/worker/jobs/${id}/status`, { status: 'ARRIVED' });
 
 /** Mark job as started (Partners arrived + OTP verified). */
-/** Start a job by verifying OTP and attaching 1-10 before-work photo URLs. */
+/** Start a job by verifying OTP and optionally attaching 1-5 before-work photo URLs. */
 export const startJob = (
   id: string,
   otp: string,
-  beforeImageUrls: string[]
+  beforeImageUrls: string[] = []
 ): Promise<{ success: boolean }> =>
   apiPost(`/api/worker/jobs/${id}/verify-otp`, { otp, beforeImageUrls });
 
@@ -97,7 +97,7 @@ export const uploadWorkProofPhoto = async (
     formData.append('file', blob, fileName);
   } else {
     formData.append('file', {
-      uri: uploadUri,
+      uri: Platform.OS === 'ios' ? uploadUri.replace('file://', '') : uploadUri,
       name: fileName,
       type: mimeType,
     } as any);
@@ -107,14 +107,13 @@ export const uploadWorkProofPhoto = async (
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
-  if (!res.data?.publicUrl) throw new Error('Photo upload failed. Please try again.');
-  return res.data.publicUrl;
+  return res.data?.publicUrl || res.data?.path || path;
 };
 
-/** Mark a job as completed with 1-10 compressed proof photo URLs. */
+/** Mark a job as completed with 1-5 compressed proof photo URLs. */
 export const completeJob = (
   id: string,
-  imageUrls: string[]
+  imageUrls: string[] = []
 ): Promise<{ success: boolean }> =>
   apiPatch(`/api/worker/jobs/${id}/status`, {
     status: 'COMPLETED',
