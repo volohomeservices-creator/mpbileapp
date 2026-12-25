@@ -46,6 +46,7 @@ import { BookingStatus } from '@volo/shared-types';
 import { getPublicMediaUrl } from '@/utils/media';
 import { Skeleton, PartnersHomeSkeleton } from '@/components/ui/Skeleton';
 import { LocationPickerModal } from '@/components/LocationPickerModal';
+import { LocationDisclosureModal, BG_LOCATION_DISCLOSURE_KEY } from '@/components/LocationDisclosureModal';
 import { EmergencySupportModal } from '@/components/EmergencySupportModal';
 import { PartnersIdCardModal } from '@/components/PartnersIdCardModal';
 import { storage } from '@/utils/storage';
@@ -121,6 +122,8 @@ export default function PartnersHomeScreen() {
   const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [serviceCity, setServiceCity] = useState('Hyderabad');
   const [locationModalVisible, setLocationModalVisible] = useState(false);
+  const [locationDisclosureVisible, setLocationDisclosureVisible] = useState(false);
+  const [locationDisclosureAccepted, setLocationDisclosureAccepted] = useState<boolean | null>(null);
   const [emergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const [idCardVisible, setIdCardVisible] = useState(false);
 
@@ -418,6 +421,28 @@ export default function PartnersHomeScreen() {
 
     const startTracking = async () => {
       try {
+        // Google Play Prominent Disclosure gate: never trigger OS location prompts
+        // before the Partner has seen and accepted our in-app background location disclosure.
+        if (Platform.OS !== 'web') {
+          const [fgNow, bgNow] = await Promise.all([
+            Location.getForegroundPermissionsAsync(),
+            Location.getBackgroundPermissionsAsync(),
+          ]);
+          const bothGranted = fgNow.status === 'granted' && bgNow.status === 'granted';
+          if (!bothGranted) {
+            let accepted = locationDisclosureAccepted === true;
+            if (locationDisclosureAccepted === null) {
+              const savedConsent = await storage.getItem(BG_LOCATION_DISCLOSURE_KEY);
+              accepted = savedConsent === 'true';
+              if (!isCancelled) setLocationDisclosureAccepted(accepted);
+            }
+            if (!accepted) {
+              if (!isCancelled) setLocationDisclosureVisible(true);
+              return;
+            }
+          }
+        }
+
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted' || isCancelled) return;
         permissionGranted = true;
@@ -453,7 +478,7 @@ export default function PartnersHomeScreen() {
         watchSubscriptionRef.current = null;
       }
     };
-  }, [isOnline]);
+  }, [isOnline, locationDisclosureAccepted]);
 
   // Toggle Online Status Mutation (optimistic + non-blocking GPS)
   const toggleStatusMutation = useMutation({
@@ -1404,6 +1429,20 @@ export default function PartnersHomeScreen() {
           </View>
         </ScrollView>
       )}
+      {/* Google Play Prominent Background Location Disclosure Modal */}
+      <LocationDisclosureModal
+        visible={locationDisclosureVisible}
+        onAccept={async () => {
+          setLocationDisclosureVisible(false);
+          await storage.setItem(BG_LOCATION_DISCLOSURE_KEY, 'true');
+          setLocationDisclosureAccepted(true);
+        }}
+        onDecline={() => {
+          setLocationDisclosureVisible(false);
+          setLocationDisclosureAccepted(false);
+        }}
+      />
+
       {/* Location Picker Modal */}
       <LocationPickerModal
         visible={locationModalVisible}
