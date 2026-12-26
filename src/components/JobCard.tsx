@@ -101,6 +101,7 @@ export function JobCard({
           </Text>
         </View>
 
+        {showActions && onAccept && (<Text className="mb-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Get customer approval before using materials or spare parts. Enter the agreed cost before completing the job, or ₹0 if none. Collect material charges directly from the customer.</Text>)}
         {showActions && (job.status === BookingStatus.Partners_ASSIGNED || job.status === BookingStatus.PENDING_ASSIGNMENT) && (
           <View className="flex-row mt-4 space-x-3">
             {onReject && (

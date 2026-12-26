@@ -1158,7 +1158,8 @@ export default function PartnersHomeScreen() {
                       </Text>
                     </View>
 
-                    <View className="flex-row gap-2 mt-2">
+                    <Text className="mb-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Get customer approval before using materials or spare parts. Enter the agreed cost before completing the job, or ₹0 if none. Collect material charges directly from the customer.</Text>
+              <View className="flex-row gap-2 mt-2">
                       <TouchableOpacity
                         disabled={manualDecision.isPending}
                         onPress={() => manualDecision.mutate({ id: offer.id, accept: false })}

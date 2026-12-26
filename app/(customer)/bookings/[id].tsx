@@ -721,6 +721,13 @@ export default function BookingDetailScreen() {
               </View>
             </View>
 
+            {booking.material_cost != null && (
+              <View className="gap-1 rounded-xl bg-purple-50 p-3">
+                <Text className="text-xs text-slate-700">Materials (direct to partner) · ₹{Number(booking.material_cost).toFixed(2)}</Text>
+                <Text className="text-sm font-bold text-slate-900">Bill total · ₹{(Number(booking.total_amount) + Number(booking.material_cost)).toFixed(2)}</Text>
+              </View>
+            )}
+
             {/* Address */}
             <View className="pt-3">
               <View className="flex-row items-center gap-1.5 mb-1">

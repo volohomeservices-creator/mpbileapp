@@ -113,10 +113,12 @@ export const uploadWorkProofPhoto = async (
 /** Mark a job as completed with 1-5 compressed proof photo URLs. */
 export const completeJob = (
   id: string,
-  imageUrls: string[] = []
+  imageUrls: string[],
+  materialCost: number
 ): Promise<{ success: boolean }> =>
   apiPatch(`/api/worker/jobs/${id}/status`, {
     status: 'COMPLETED',
+    materialCost,
     imageUrls,
     ...(imageUrls[0] ? { imageUrl: imageUrls[0] } : {}),
   });

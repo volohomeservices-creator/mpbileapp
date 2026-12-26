@@ -1,6 +1,7 @@
 import { useResponsiveLayout } from '@/components/ui/responsive';
-import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image, TextInput, Platform, BackHandler, Modal } from 'react-native';
+import { catalogOrder } from '@/api/catalogOrder';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useWindowDimensions, View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image, TextInput, Platform, BackHandler, Modal } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -123,6 +124,80 @@ async function openRazorpayCheckout(checkout: {
     description: checkout.description,
     theme: { color: '#3C01A7' },
   });
+}
+
+function CatalogPager({ page, count, onChange }: {
+  page: number;
+  count: number;
+  onChange: (page: number) => void;
+}) {
+  const strip = useRef<ScrollView>(null);
+  const [viewport, setViewport] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const size = Math.max(46, Math.ceil(32 * fontScale));
+
+  useEffect(() => {
+    if (!viewport) return;
+    const center = (page - 0.5) * size - viewport / 2;
+    const x = Math.max(0, Math.min(center, count * size - viewport));
+    strip.current?.scrollTo({ x, animated: false });
+  }, [page, count, viewport, size]);
+
+  const arrow = (direction: -1 | 1) => {
+    const next = page + direction;
+    const disabled = next < 1 || next > count;
+    return (
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={direction < 0 ? 'Previous page' : 'Next page'}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => onChange(next)}
+        className="h-11 w-11 items-center justify-center rounded-full border border-[#DFD6F4] bg-white"
+        style={{ opacity: disabled ? 0.4 : 1 }}
+      >
+        <Ionicons name={direction < 0 ? 'arrow-back' : 'arrow-forward'} size={19} color="#3C01A7" />
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View className="w-full max-w-[480px] self-center flex-row items-center justify-center gap-1">
+      {arrow(-1)}
+      <ScrollView
+        ref={strip}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={{ flexGrow: 0, flexShrink: 1, maxWidth: count * size }}
+        onLayout={event => setViewport(event.nativeEvent.layout.width)}
+      >
+        {Array.from({ length: count }, (_, i) => {
+          const number = i + 1;
+          const active = page === number;
+          return (
+            <TouchableOpacity
+              key={number}
+              accessibilityRole="button"
+              accessibilityLabel={`Page ${number} of ${count}`}
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange(number)}
+              style={{ width: size, height: size }}
+              className="items-center justify-center"
+            >
+              <View
+                style={{ width: size - 6, height: size - 6 }}
+                className={`items-center justify-center rounded-full ${active ? 'bg-[#3C01A7]' : 'bg-transparent'}`}
+              >
+                <Text className={`text-sm font-bold ${active ? 'text-white' : 'text-slate-600'}`}>{number}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+      {arrow(1)}
+    </View>
+  );
 }
 
 export default function CreateBookingScreen() {
@@ -293,7 +368,10 @@ export default function CreateBookingScreen() {
   }, [paymentConfig, paymentMode]);
 
   // Categories & Items
-  const categories = data?.categories ?? [];
+  const categories = useMemo(() => (data?.categories ?? []).map(category => ({
+    ...category,
+    items: catalogOrder(category.name, category.items ?? []),
+  })), [data?.categories]);
   const allItems: any[] = categories.flatMap((c: any) => c.items ?? []);
 
   // Normalize categoryId parameter (handles UUID, slug, name, or banner action_urls)
@@ -307,7 +385,7 @@ export default function CreateBookingScreen() {
   // Urban Company-style filter & search state
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'popular' | 'price_low' | 'price_high' | 'duration'>('popular');
+  const [sortBy, setSortBy] = useState<'catalog' | 'price_low' | 'price_high' | 'duration'>('catalog');
   const [priceFilter, setPriceFilter] = useState<'all' | 'under_100' | '100_to_500' | 'above_500'>('all');
   const [durationFilter, setDurationFilter] = useState<'all' | 'quick' | 'standard'>('all');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -338,12 +416,12 @@ export default function CreateBookingScreen() {
 
   // Count active applied modifiers (excluding category)
   const activeFiltersCount =
-    (sortBy !== 'popular' ? 1 : 0) +
+    (sortBy !== 'catalog' ? 1 : 0) +
     (priceFilter !== 'all' ? 1 : 0) +
     (durationFilter !== 'all' ? 1 : 0);
 
   const resetAllFilters = () => {
-    setSortBy('popular');
+    setSortBy('catalog');
     setPriceFilter('all');
     setDurationFilter('all');
     setSearchQuery('');
@@ -384,8 +462,30 @@ export default function CreateBookingScreen() {
     if (sortBy === 'price_low') return Number(a.base_price) - Number(b.base_price);
     if (sortBy === 'price_high') return Number(b.base_price) - Number(a.base_price);
     if (sortBy === 'duration') return Number(a.estimated_mins || 45) - Number(b.estimated_mins || 45);
-    return 0; // Default popularity
+    return 0; // Preserve category and service sequence
   });
+
+  const catalogScroll = useRef<ScrollView>(null);
+  const resultsTop = useRef(0);
+  const [requestedPage, setRequestedPage] = useState(1);
+  const { width, fontScale } = useWindowDimensions();
+  const availableWidth = width / Math.max(1, fontScale);
+  const columns = layout.stack ? 1 : availableWidth >= 760 ? 4 : availableWidth >= 540 ? 3 : 2;
+  const pageSize = 10;
+  const pageCount = Math.ceil(services.length / pageSize);
+  const page = Math.max(1, Math.min(requestedPage, pageCount));
+  const offset = (page - 1) * pageSize;
+  const pageItems = services.slice(offset, offset + pageSize);
+
+  useEffect(() => {
+    setRequestedPage(1);
+  }, [selectedCategoryFilter, searchQuery, sortBy, priceFilter, durationFilter]);
+
+  function goToPage(next: number) {
+    if (next < 1 || next > pageCount || next === page) return;
+    setRequestedPage(next);
+    catalogScroll.current?.scrollTo({ y: resultsTop.current, animated: false });
+  }
 
   // React to incoming route parameters
   useEffect(() => {
@@ -737,9 +837,14 @@ export default function CreateBookingScreen() {
   // STEP 1: SERVICE CATALOG / SERVICE SELECTION PAGE
   // =========================================================================
   if (step === 'catalog') {
+    const pager = pageCount > 1 && (
+      <CatalogPager page={page} count={pageCount} onChange={goToPage} />
+    );
     return (
-      <View className="flex-1 bg-white">
+      <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
         <ScrollView
+          ref={catalogScroll}
+          keyboardShouldPersistTaps="handled"
           className="flex-1"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: getTotalCount() > 0 ? 104 : 24 }}
@@ -949,7 +1054,7 @@ export default function CreateBookingScreen() {
                   setIsFilterModalOpen(true);
                 }}
                 activeOpacity={0.8}
-                className={`mr-2 px-3 py-1.5 rounded-xl border flex-row items-center shadow-xs ${sortBy !== 'popular'
+                className={`mr-2 px-3 py-1.5 rounded-xl border flex-row items-center shadow-xs ${sortBy !== 'catalog'
                     ? 'bg-[#3C01A7] border-[#3C01A7]'
                     : 'bg-[#F8F7FC] border-border-secondary'
                   }`}
@@ -957,10 +1062,10 @@ export default function CreateBookingScreen() {
                 <Ionicons
                   name="swap-vertical"
                   size={12}
-                  color={sortBy !== 'popular' ? '#FFFFFF' : '#64748B'}
+                  color={sortBy !== 'catalog' ? '#FFFFFF' : '#64748B'}
                   style={{ marginRight: 4 }}
                 />
-                <Text className={`text-[11px] font-black ${sortBy !== 'popular' ? 'text-white' : 'text-text-primary'
+                <Text className={`text-[11px] font-black ${sortBy !== 'catalog' ? 'text-white' : 'text-text-primary'
                   }`}>
                   {sortBy === 'price_low'
                     ? 'Price: Low'
@@ -973,7 +1078,7 @@ export default function CreateBookingScreen() {
                 <Ionicons
                   name="chevron-down"
                   size={11}
-                  color={sortBy !== 'popular' ? '#FFFFFF' : '#94A3B8'}
+                  color={sortBy !== 'catalog' ? '#FFFFFF' : '#94A3B8'}
                   style={{ marginLeft: 3 }}
                 />
               </TouchableOpacity>
@@ -1043,27 +1148,31 @@ export default function CreateBookingScreen() {
             </ScrollView>
           </View>
 
-          {/* User Guide Tip */}
-          <View className="mx-5 my-2.5 p-2.5 bg-[#F4EFFE] rounded-2xl border border-[#3C01A7]/15 flex-row items-center">
-            <Ionicons name="information-circle" size={15} color="#3C01A7" style={{ marginRight: 8 }} />
-            <Text className="text-[#3C01A7] text-[11px] font-semibold flex-1 leading-4">
-              Tap <Text className="font-extrabold">"+ Add"</Text> to place items in cart, or tap card to book directly.
+          {/* Subtle Helper Strip */}
+          <View className="mx-4 mt-2.5 mb-1 px-3 py-2 bg-[#F4EFFE]/80 rounded-xl border border-[#3C01A7]/10 flex-row items-center">
+            <Ionicons name="sparkles-outline" size={14} color="#3C01A7" style={{ marginRight: 7 }} />
+            <Text className="text-[#3C01A7] text-[11px] font-semibold flex-1" numberOfLines={1}>
+              Tap <Text className="font-extrabold">Add</Text> for cart, or tap any service to book now.
             </Text>
           </View>
 
-          {/* Services 2-Column Grid (Urban Company Style) */}
-          <View className="px-4 pb-6 bg-[#F8F7FC] mb-24">
-            <View className="flex-row items-center justify-between mb-3 px-1">
-              <Text className="text-text-secondary text-xs font-black uppercase tracking-wider shrink">
-                {t('bookings.chooseOptions')} ({services.length})
+          {/* Service grid */}
+          <View onLayout={event => { resultsTop.current = event.nativeEvent.layout.y; }}
+            className="px-4 pt-3 pb-6 bg-[#F8F7FC]">
+            <View className="flex-row items-center justify-between mb-3 px-0.5">
+              <Text className="text-[#1E1535] text-xs font-extrabold uppercase tracking-wider shrink">
+                {t('bookings.chooseOptions')} · {pageCount > 1 ? `${offset + 1}–${offset + pageItems.length} of ${services.length}` : services.length}
               </Text>
-              <Text className="text-[#3C01A7] text-[11px] font-bold shrink">
-                Best Prices Guaranteed
-              </Text>
+              <View className="flex-row items-center bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                <Ionicons name="shield-checkmark" size={11} color="#059669" style={{ marginRight: 3 }} />
+                <Text className="text-emerald-700 text-[10px] font-bold shrink">
+                  Best Price
+                </Text>
+              </View>
             </View>
 
             {services.length === 0 ? (
-              <View className="bg-white rounded-3xl p-8 items-center border border-border-primary shadow-xs my-2">
+              <View className="bg-white rounded-3xl p-8 items-center border border-slate-200/80 shadow-xs my-2">
                 <View className="w-16 h-16 rounded-2xl bg-[#F0EBFB] items-center justify-center mb-3.5 border border-purple-100">
                   <Ionicons name="construct-outline" size={32} color="#3C01A7" />
                 </View>
@@ -1089,168 +1198,129 @@ export default function CreateBookingScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View className="flex-row flex-wrap justify-between">
-                {services.map((item: any) => {
-                  const cartQty = getItemQuantity(item.id);
-                  const serviceImg = getPublicMediaUrl(item.icon_url || item.image_url, 'service-images');
-                  const cleanDesc = (item.description || '').replace(/^[,\s.-]+/, '').trim();
-                  const itemCat = categories.find((c: any) => c.id === item.category_id);
-                  const itemCatName = item.category_name || itemCat?.name || (activeCategory?.id !== 'all' ? activeCategory?.name : null);
+              <View className="gap-3">
+                {pager}
+                <View className="flex-row flex-wrap -mx-1.5">
+                  {pageItems.map((item: any) => {
+                    const cartQty = getItemQuantity(item.id);
+                    const serviceImg = getPublicMediaUrl(item.icon_url || item.image_url, 'service-images');
+                    const cleanDesc = (item.description || '').replace(/^[,\s.-]+/, '').trim();
+                    const itemCat = categories.find((c: any) => c.id === item.category_id);
+                    const itemCatName = item.category_name || itemCat?.name || (activeCategory?.id !== 'all' ? activeCategory?.name : null);
+                    const showCatTag = selectedCategoryFilter === 'all' && Boolean(itemCatName);
+                    const openDirectBooking = () => {
+                      setSelectedService(item.id);
+                      if (cartQty === 0) {
+                        addItem({
+                          id: item.id,
+                          name: item.name,
+                          description: item.description,
+                          base_price: Number(item.base_price),
+                          estimated_mins: item.estimated_mins,
+                          category_id: item.category_id,
+                          category_name: itemCatName,
+                        });
+                      }
+                      setStep('checkout');
+                    };
 
-                  return (
-                    <View
-                      key={item.id}
-                      className="mb-3.5 bg-white rounded-2xl border border-border-primary/80 shadow-xs overflow-hidden flex-col justify-between"
-                      style={{
-                        shadowColor: '#18073E',
-                        width: layout.narrow ? '100%' : '48.5%',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.05,
-                        shadowRadius: 5,
-                        elevation: 2,
-                      }}
-                    >
-                      {/* Top: Service Cover Image with Duration Tag */}
-                      <TouchableOpacity
-                        activeOpacity={0.9}
-                        onPress={() => {
-                          setSelectedService(item.id);
-                          if (cartQty === 0) {
-                            addItem({
-                              id: item.id,
-                              name: item.name,
-                              description: item.description,
-                              base_price: Number(item.base_price),
-                              estimated_mins: item.estimated_mins,
-                              category_id: item.category_id,
-                              category_name: itemCatName,
-                            });
-                          }
-                          setStep('checkout');
-                        }}
-                        className="w-full h-28 bg-[#F0EBFB] relative overflow-hidden"
-                      >
-                        {serviceImg ? (
-                          <Image
-                            source={{ uri: serviceImg }}
-                            className="w-full h-full"
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View className="w-full h-full items-center justify-center bg-[#F0EBFB]">
-                            <Ionicons name="construct-outline" size={28} color="#3C01A7" />
+                    return (
+                      <View key={item.id} style={{ width: `${100 / columns}%` }} className="px-1.5 pb-3">
+                        <View className="flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                          <TouchableOpacity activeOpacity={0.85} onPress={openDirectBooking}
+                            accessibilityRole="button" accessibilityLabel={`Book ${item.name}, ₹${item.base_price} onwards`}
+                            className="flex-1">
+                            <View className="items-center justify-center bg-[#F4EFFE]" style={{ aspectRatio: 1.85, width: '100%' }}>
+                              {serviceImg ? (
+                                <Image source={{ uri: serviceImg }} className="w-full h-full" resizeMode="cover" />
+                              ) : (
+                                <Ionicons name="construct-outline" size={28} color="#3C01A7" />
+                              )}
+                              <View className="absolute bottom-1.5 left-1.5 flex-row items-center rounded-full bg-black/70 px-2 py-1">
+                                <Ionicons name="time-outline" size={12} color="white" />
+                                <Text className="ml-1 text-[10px] font-bold text-white">{item.estimated_mins || 45} min</Text>
+                              </View>
+                            </View>
+                            <View className="flex-1 px-2.5 pt-2">
+                              {showCatTag && <Text numberOfLines={1} className="mb-1 text-[10px] font-bold uppercase text-[#3C01A7]">{itemCatName}</Text>}
+                              <Text className="text-sm font-extrabold leading-[18px] text-[#1E1535]">{item.name}</Text>
+                              {!!cleanDesc && <Text numberOfLines={2} className="mt-1 text-xs leading-4 text-slate-500">{cleanDesc}</Text>}
+                            </View>
+                          </TouchableOpacity>
+                          <View className="flex-row flex-wrap items-center justify-between gap-1 p-2">
+                            <Text className="text-sm font-extrabold text-[#1E1535]">₹{item.base_price}+</Text>
+                            {cartQty > 0 ? (
+                              <View
+                                className="flex-row items-center bg-[#3C01A7] rounded-lg px-1 py-1 min-w-[90px] justify-between"
+                                style={{
+                                  shadowColor: '#3C01A7',
+                                  shadowOffset: { width: 0, height: 2 },
+                                  shadowOpacity: 0.25,
+                                  shadowRadius: 4,
+                                  elevation: 3,
+                                }}
+                              >
+                                <TouchableOpacity
+                                  onPress={() => removeItem(item.id)}
+                                  activeOpacity={0.75}
+                                  className="w-8 h-8 rounded-md bg-white/15 justify-center items-center"
+                                >
+                                  <Ionicons name="remove" size={13} color="#FFFFFF" />
+                                </TouchableOpacity>
+                                <Text className="text-white text-xs font-extrabold px-1.5 text-center">
+                                  {cartQty}
+                                </Text>
+                                <TouchableOpacity
+                                  onPress={() => addItem({
+                                    id: item.id,
+                                    name: item.name,
+                                    description: item.description,
+                                    base_price: Number(item.base_price),
+                                    estimated_mins: item.estimated_mins,
+                                    category_id: item.category_id,
+                                    category_name: itemCatName,
+                                  })}
+                                  activeOpacity={0.75}
+                                  className="w-8 h-8 rounded-md bg-white/15 justify-center items-center"
+                                >
+                                  <Ionicons name="add" size={13} color="#FFFFFF" />
+                                </TouchableOpacity>
+                              </View>
+                            ) : (
+                              <TouchableOpacity
+                                onPress={() => {
+                                  addItem({
+                                    id: item.id,
+                                    name: item.name,
+                                    description: item.description,
+                                    base_price: Number(item.base_price),
+                                    estimated_mins: item.estimated_mins,
+                                    category_id: item.category_id,
+                                    category_name: itemCatName,
+                                  });
+                                }}
+                                activeOpacity={0.85}
+                                className="bg-white border border-[#3C01A7]/40 rounded-lg px-2 min-h-[40px] min-w-[58px] items-center justify-center"
+                                style={{
+                                  shadowColor: '#0F172A',
+                                  shadowOffset: { width: 0, height: 2 },
+                                  shadowOpacity: 0.08,
+                                  shadowRadius: 4,
+                                  elevation: 3,
+                                }}
+                              >
+                                <Text className="text-[#3C01A7] text-xs font-extrabold tracking-wide">
+                                  + Add
+                                </Text>
+                              </TouchableOpacity>
+                            )}
                           </View>
-                        )}
-                        <LinearGradient
-                          colors={['transparent', 'rgba(0,0,0,0.45)']}
-                          style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 32 }}
-                        />
-                        <View className="absolute bottom-1.5 left-2 bg-black/60 px-1.5 py-0.5 rounded-md flex-row items-center">
-                          <Ionicons name="time-outline" size={10} color="#FFFFFF" />
-                          <Text className="text-white text-[9px] font-bold ml-1 shrink">
-                            {item.estimated_mins || 45}m
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
-
-                      {/* Middle: Category Tag, Title & Brief Description */}
-                      <View className="p-2.5 flex-1 justify-between">
-                        <TouchableOpacity
-                          activeOpacity={0.85}
-                          onPress={() => {
-                            setSelectedService(item.id);
-                            if (cartQty === 0) {
-                              addItem({
-                                id: item.id,
-                                name: item.name,
-                                description: item.description,
-                                base_price: Number(item.base_price),
-                                estimated_mins: item.estimated_mins,
-                                category_id: item.category_id,
-                                category_name: itemCatName,
-                              });
-                            }
-                            setStep('checkout');
-                          }}
-                        >
-                          {itemCatName ? (
-                            <View className="mb-1 self-start">
-                              <Text
-                                className="text-[9px] font-black uppercase tracking-wider text-[#3C01A7] bg-[#F0EBFB] px-1.5 py-0.5 rounded-md"
-                              >
-                                {itemCatName}
-                              </Text>
-                            </View>
-                          ) : null}
-                          <Text className="text-text-primary text-xs font-black leading-tight mb-1">
-                            {item.name}
-                          </Text>
-                          {cleanDesc ? (
-                            <Text className="text-text-muted text-[10px] leading-3 mb-2">
-                              {cleanDesc}
-                            </Text>
-                          ) : null}
-                        </TouchableOpacity>
-
-                        {/* Bottom Row: Price & Add / Stepper */}
-                        <View className="pt-2 border-t border-slate-100 flex-row items-center justify-between mt-auto">
-                          <Text className="text-[#1E1535] text-base font-black tracking-tight shrink">
-                            ₹{item.base_price}+
-                          </Text>
-
-                          {cartQty > 0 ? (
-                            <View className="flex-row items-center border border-[#3C01A7] bg-[#F0EBFB] rounded-lg px-1.5 py-1">
-                              <TouchableOpacity
-                                onPress={() => removeItem(item.id)}
-                                activeOpacity={0.7}
-                                className="w-5 h-5 rounded bg-white justify-center items-center shadow-xs"
-                              >
-                                <Ionicons name="remove" size={11} color="#3C01A7" />
-                              </TouchableOpacity>
-                              <Text className="text-[#3C01A7] text-[11px] font-black px-1.5 min-w-[16px] text-center shrink">
-                                {cartQty}
-                              </Text>
-                              <TouchableOpacity
-                                onPress={() => addItem({
-                                  id: item.id,
-                                  name: item.name,
-                                  description: item.description,
-                                  base_price: Number(item.base_price),
-                                  estimated_mins: item.estimated_mins,
-                                  category_id: item.category_id,
-                                  category_name: itemCatName,
-                                })}
-                                activeOpacity={0.7}
-                                className="w-5 h-5 rounded bg-[#3C01A7] justify-center items-center shadow-xs"
-                              >
-                                <Ionicons name="add" size={11} color="#FFFFFF" />
-                              </TouchableOpacity>
-                            </View>
-                          ) : (
-                            <TouchableOpacity
-                              onPress={() => {
-                                addItem({
-                                  id: item.id,
-                                  name: item.name,
-                                  description: item.description,
-                                  base_price: Number(item.base_price),
-                                  estimated_mins: item.estimated_mins,
-                                  category_id: item.category_id,
-                                  category_name: itemCatName,
-                                });
-                              }}
-                              activeOpacity={0.8}
-                              className="flex-row items-center border border-[#3C01A7] bg-[#F0EBFB] rounded-lg px-2.5 py-1 active:bg-[#3C01A7]/20 shadow-xs"
-                            >
-                              <Ionicons name="add" size={12} color="#3C01A7" style={{ marginRight: 2 }} />
-                              <Text className="text-[#3C01A7] text-[11px] font-black shrink">Add</Text>
-                            </TouchableOpacity>
-                          )}
                         </View>
                       </View>
-                    </View>
-                  );
-                })}
+                    );
+                  })}
+                </View>
+                {pager}
               </View>
             )}
           </View>
@@ -1360,7 +1430,7 @@ export default function CreateBookingScreen() {
                     <Text className={`text-xs ${activeFilterTab === 'sort' ? 'font-black text-[#3C01A7]' : 'font-bold text-text-secondary'}`}>
                       Sort By
                     </Text>
-                    {sortBy !== 'popular' && (
+                    {sortBy !== 'catalog' && (
                       <View className="w-2 h-2 rounded-full bg-[#3C01A7]" />
                     )}
                   </TouchableOpacity>
@@ -1401,7 +1471,7 @@ export default function CreateBookingScreen() {
                   {activeFilterTab === 'sort' && (
                     <View className="py-1">
                       {[
-                        { label: 'Recommended / Popular', value: 'popular', desc: 'Highest rated and most booked' },
+                        { label: 'Catalog order', value: 'catalog', desc: 'Original service sequence by category' },
                         { label: 'Price: Low to High', value: 'price_low', desc: 'Budget friendly first' },
                         { label: 'Price: High to Low', value: 'price_high', desc: 'Premium services first' },
                         { label: 'Fastest Duration', value: 'duration', desc: 'Quickest completion time' },
@@ -2101,7 +2171,7 @@ export default function CreateBookingScreen() {
           </Card>
         </View>
 
-        {/* Confirm Action Button */}
+        <Text className="mb-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Materials and spare parts cost extra. Agree on the price with your partner before use. Pay the partner directly for approved materials.</Text>
         <Button
           label={
             isProcessingPayment

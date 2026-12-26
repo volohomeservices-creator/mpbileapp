@@ -60,6 +60,8 @@ export default function PartnersJobDetailScreen() {
   const [otpError, setOtpError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [beforePhotos, setBeforePhotos] = useState<string[]>([]);
+  const [materialCost, setMaterialCost] = useState('');
+  const validCost = /^\d{1,8}(?:\.\d{1,2})?$/.test(materialCost);
   const [proofPhotos, setProofPhotos] = useState<string[]>([]);
   const [uploadProgressText, setUploadProgressText] = useState('');
   const otpInputRef = useRef<TextInput>(null);
@@ -404,6 +406,10 @@ export default function PartnersJobDetailScreen() {
   };
 
   const handleCompleteJob = async () => {
+    if (!validCost) {
+      showAlert('Material cost required', 'Enter the agreed amount in rupees with up to two decimal places, or 0 if none.');
+      return;
+    }
     if (proofPhotos.length === 0) {
       showAlert(
         'Work Proof Photo Required',
@@ -421,7 +427,7 @@ export default function PartnersJobDetailScreen() {
         uploadedUrls.push(url);
       }
       setUploadProgressText('Completing job...');
-      const res = await completeJob(id, uploadedUrls);
+      const res = await completeJob(id, uploadedUrls, Number(materialCost));
       if (res.success) {
         setProofPhotos([]);
         queryClient.invalidateQueries({ queryKey: ['Partners-dashboard'] });
@@ -599,7 +605,8 @@ export default function PartnersJobDetailScreen() {
               </View>
             </View>
 
-            <View className="flex-row gap-3">
+            <Text className="mb-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Get customer approval before using materials or spare parts. Enter the agreed cost before completing the job, or ₹0 if none. Collect material charges directly from the customer.</Text>
+              <View className="flex-row gap-3">
               <TouchableOpacity
                 onPress={() => rejectMutation.mutate()}
                 disabled={rejectMutation.isPending || acceptMutation.isPending}
@@ -738,6 +745,11 @@ export default function PartnersJobDetailScreen() {
                 Upload 1 to 5 clear photos AFTER completing the work as proof. Images are auto-compressed.
               </Text>
 
+              <Text className="text-sm font-bold text-slate-900">Material cost (₹) · Required</Text>
+              <Text className="text-xs text-slate-600">Enter the approved amount or 0 if no materials were used.</Text>
+              <TextInput accessibilityLabel="Material cost in rupees" keyboardType="decimal-pad"
+                value={materialCost} onChangeText={setMaterialCost} placeholder="Enter amount"
+                className="my-3 rounded-xl border border-slate-300 bg-white p-3 text-slate-900" />
               {proofPhotos.length > 0 && (
                 <ScrollView
                   horizontal

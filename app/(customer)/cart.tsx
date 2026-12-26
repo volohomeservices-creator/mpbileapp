@@ -596,6 +596,7 @@ export default function CartScreen() {
 
               <View className="h-[1px] bg-slate-100 my-2.5" />
 
+              <Text className="mb-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Materials and spare parts cost extra. Agree on the price with your partner before use. Pay the partner directly for approved materials.</Text>
               <View className="flex-row justify-between items-center">
                 <Text className="text-[#1E1535] text-sm font-black">{t('bookings.grandTotal')}</Text>
                 <Text className="text-[#3C01A7] text-base font-black">₹{grandTotal}</Text>
