@@ -1,3 +1,4 @@
+import { appointment, orderPriority, orderStatus } from '@/utils/schedule';
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Platform,  StyleSheet, BackHandler, ToastAndroid } from 'react-native';
@@ -207,7 +208,7 @@ export default function CustomerHomeScreen() {
   );
 
   // Active bookings list
-  const activeBookings = activeBookingsData?.bookings || [];
+  const activeBookings = [...(activeBookingsData?.bookings || [])].sort((a, b) => orderPriority(a) - orderPriority(b));
   const primaryActiveBooking = activeBookings[0] || null;
 
   const publicReviews = publicReviewsData?.reviews || [];
@@ -534,37 +535,35 @@ export default function CustomerHomeScreen() {
             </View>
 
             {/* ACTIVE BOOKING LIVE TRACKING BANNER (If customer has placed order) */}
-            {primaryActiveBooking && (
+            {activeBookings.length > 0 && (
               <View className="px-5 mb-5">
-                <TouchableOpacity
-                  onPress={() => router.push(`/(customer)/bookings/${primaryActiveBooking.id}` as any)}
-                  activeOpacity={0.88}
-                  className="bg-white rounded-3xl p-4 border-2 border-purple-300 shadow-premium flex-row items-center justify-between"
-                >
-                  <View className="flex-row items-center flex-1 mr-2">
-                    <View className="w-11 h-11 rounded-2xl bg-purple-100 items-center justify-center mr-3 border border-purple-200">
-                      <Ionicons name="car" size={20} color="#3C01A7" />
+                <Text className="text-slate-900 text-lg font-black mb-2">My orders</Text>
+                {activeBookings.map(order => (
+                  <TouchableOpacity
+                    key={order.id}
+                    onPress={() => router.push(`/(customer)/bookings/${order.id}` as any)}
+                    className="bg-white rounded-3xl p-4 mb-2 border border-purple-200 flex-row items-center"
+                  >
+                    <View className="w-11 h-11 rounded-2xl bg-purple-100 items-center justify-center mr-3">
+                      <Ionicons name={order.scheduled_at ? 'calendar-outline' : 'time-outline'} size={22} color="#3C01A7" />
                     </View>
                     <View className="flex-1">
-                      <View className="flex-row items-center gap-1.5">
-                        <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                        <Text className="text-purple-900 text-xs font-black uppercase tracking-wider shrink">
-                          Live Service Status
-                        </Text>
-                      </View>
-                      <Text className="text-slate-900 text-xs font-extrabold mt-0.5">
-                        {primaryActiveBooking.service_items?.name || 'Service Booking'}
-                      </Text>
-                      <Text className="text-slate-500 text-[10px] font-medium shrink">
-                        Status: {primaryActiveBooking.status?.replace(/^WORKER_/, 'PARTNER_').replace(/_/g, ' ')} • Tap to track live
-                      </Text>
+                      <Text className="text-purple-800 text-xs font-bold">{orderStatus(order)}</Text>
+                      <Text className="text-slate-900 text-base font-extrabold">{order.service_items?.name || 'Home service'}</Text>
+                      {order.scheduled_at && <Text className="text-slate-600 text-xs">{appointment(order.scheduled_at)}</Text>}
+                      {order.workers?.users?.full_name && (
+                        <Text className="text-slate-800 text-sm font-semibold mt-1">Partner · {order.workers.users.full_name}</Text>
+                      )}
+                      {order.status === 'WORKER_ACCEPTED' && order.scheduled_at && (
+                        <Text className="text-purple-800 text-xs mt-1">Check your address and keep the service area clear.</Text>
+                      )}
+                      {order.status === 'ARRIVED' && (
+                        <Text className="text-purple-800 text-xs mt-1">Open your order and verify the Partner before sharing your PIN.</Text>
+                      )}
                     </View>
-                  </View>
-
-                  <View className="w-8 h-8 rounded-full bg-purple-50 items-center justify-center border border-purple-200">
-                    <Ionicons name="chevron-forward" size={16} color="#3C01A7" />
-                  </View>
-                </TouchableOpacity>
+                    <Ionicons name="chevron-forward" size={18} color="#3C01A7" />
+                  </TouchableOpacity>
+                ))}
               </View>
             )}
 

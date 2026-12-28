@@ -1,3 +1,4 @@
+import { appointment, orderStatus } from '@/utils/schedule';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Booking, BookingStatus } from '@volo/shared-types';
@@ -65,12 +66,7 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
 
   const isScheduled = !!booking.scheduled_at;
   const formattedDate = booking.scheduled_at
-    ? new Date(booking.scheduled_at).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    ? appointment(booking.scheduled_at)
     : new Date(booking.created_at).toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
@@ -125,7 +121,7 @@ export function BookingCard({ booking, onPress, onWriteReview }: BookingCardProp
                 </Text>
               </>
             ) : (
-              <Text className="text-text-muted text-xs italic font-medium">{t('bookings.findingPartners')}</Text>
+              <Text className="text-text-muted text-xs italic font-medium">{isScheduled ? orderStatus(booking) : t('bookings.findingPartners')}</Text>
             )}
           </View>
           <Text className="text-text-primary text-base font-extrabold shrink">

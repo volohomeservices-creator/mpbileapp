@@ -1,3 +1,4 @@
+import { slots, slotStart } from '@/utils/schedule';
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { catalogOrder } from '@/api/catalogOrder';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -237,7 +238,7 @@ export default function CreateBookingScreen() {
   const [locating, setLocating] = useState(false);
   const [bookingTime, setBookingTime] = useState<'immediate' | 'later'>('immediate');
   const [selectedDateOffset, setSelectedDateOffset] = useState<number>(0);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('09:00 AM - 11:00 AM');
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<number | null>(null);
   const [selectedTip, setSelectedTip] = useState<number | null>(null);
   const [isEditingAddress, setIsEditingAddress] = useState(false);
 
@@ -773,14 +774,11 @@ export default function CreateBookingScreen() {
 
     let scheduledAtVal: string | null = null;
     if (bookingTime === 'later') {
-      const targetDate = new Date();
-      targetDate.setDate(targetDate.getDate() + selectedDateOffset);
-      const slotHour = selectedTimeSlot.includes('09:00 AM') ? 9
-        : selectedTimeSlot.includes('11:00 AM') ? 11
-          : selectedTimeSlot.includes('02:00 PM') ? 14
-            : selectedTimeSlot.includes('04:00 PM') ? 16
-              : 18;
-      targetDate.setHours(slotHour, 0, 0, 0);
+      if (selectedTimeSlot === null || slotStart(selectedDateOffset, selectedTimeSlot).getTime() <= Date.now()) {
+        showAlert('Select a time', 'Choose an available future time slot.');
+        return;
+      }
+      const targetDate = slotStart(selectedDateOffset, selectedTimeSlot);
       scheduledAtVal = targetDate.toISOString();
     }
 
@@ -1709,16 +1707,15 @@ export default function CreateBookingScreen() {
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3.5">
                   {[0, 1, 2, 3].map((offset) => {
-                    const d = new Date();
-                    d.setDate(d.getDate() + offset);
+                    const d = slotStart(offset, 12);
                     const isSelected = selectedDateOffset === offset;
-                    const dayLabel = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
-                    const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    const dayLabel = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' });
+                    const dateLabel = d.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric' });
 
                     return (
                       <TouchableOpacity
                         key={offset}
-                        onPress={() => setSelectedDateOffset(offset)}
+                        onPress={() => { setSelectedDateOffset(offset); setSelectedTimeSlot(null); }}
                         activeOpacity={0.8}
                         className={`mr-2.5 px-3.5 py-2 rounded-2xl border items-center min-w-[76px] ${isSelected
                             ? 'bg-[#3C01A7] border-[#3C01A7] shadow-xs'
@@ -1741,18 +1738,15 @@ export default function CreateBookingScreen() {
                   Select Time Window
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
-                  {[
-                    '09:00 AM - 11:00 AM',
-                    '11:00 AM - 01:00 PM',
-                    '02:00 PM - 04:00 PM',
-                    '04:00 PM - 06:00 PM',
-                    '06:00 PM - 08:00 PM',
-                  ].map((slot) => {
-                    const isSelected = selectedTimeSlot === slot;
+                  {slots.map(({ hour, label: slot }) => {
+                    const expired = slotStart(selectedDateOffset, hour).getTime() <= Date.now();
+                    const isSelected = !expired && selectedTimeSlot === hour;
                     return (
                       <TouchableOpacity
                         key={slot}
-                        onPress={() => setSelectedTimeSlot(slot)}
+                        disabled={expired}
+                        style={{ opacity: expired ? 0.35 : 1 }}
+                        onPress={() => setSelectedTimeSlot(hour)}
                         activeOpacity={0.8}
                         className={`px-3 py-2 rounded-xl border ${isSelected
                             ? 'bg-[#F0EBFB] border-[#3C01A7]'

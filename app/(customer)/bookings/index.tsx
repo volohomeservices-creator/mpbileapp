@@ -1,3 +1,4 @@
+import { orderPriority } from '@/utils/schedule';
 import { PopupFrame } from '@/components/ui/PopupFrame';
 import { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Modal, TextInput, Alert, Pressable, Platform, StyleSheet, BackHandler } from 'react-native';
@@ -61,6 +62,7 @@ export default function BookingsListScreen() {
     queryKey: ['active-bookings'],
     queryFn: getActiveBookings,
     enabled: activeTab === 'active',
+    refetchInterval: activeTab === 'active' ? 15000 : false,
   });
 
   const {
@@ -86,7 +88,7 @@ export default function BookingsListScreen() {
     }
   });
 
-  const bookings = activeTab === 'active' ? activeData?.bookings ?? [] : historyData?.bookings ?? [];
+  const bookings = activeTab === 'active' ? [...(activeData?.bookings ?? [])].sort((a,b) => orderPriority(a) - orderPriority(b)) : historyData?.bookings ?? [];
   const loading = activeTab === 'active' ? activeLoading : historyLoading;
   const refetch = activeTab === 'active' ? refetchActive : refetchHistory;
 

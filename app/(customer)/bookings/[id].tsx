@@ -1,3 +1,4 @@
+import { orderStatus } from '@/utils/schedule';
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking, Platform, BackHandler } from 'react-native';
@@ -65,7 +66,7 @@ export default function BookingDetailScreen() {
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!booking || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.worker_id) {
+    if (!booking || booking.scheduled_at || booking.status !== BookingStatus.PENDING_ASSIGNMENT || booking.worker_id) {
       setSecondsRemaining(null);
       return;
     }
@@ -89,7 +90,7 @@ export default function BookingDetailScreen() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [booking?.created_at, booking?.status, booking?.worker_id]);
+  }, [booking?.scheduled_at, booking?.created_at, booking?.status, booking?.worker_id]);
 
   const formatCountdown = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -379,7 +380,8 @@ export default function BookingDetailScreen() {
                   Scheduled Appointment
                 </Text>
                 <Text className="text-purple-800 text-xs font-bold mt-0.5">
-                  {new Date(booking.scheduled_at).toLocaleDateString('en-IN', {
+                  {new Date(booking.scheduled_at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
@@ -390,7 +392,7 @@ export default function BookingDetailScreen() {
                 <Text className="text-purple-600 text-[10px] font-medium mt-0.5">
                   {booking.status === BookingStatus.Partners_ACCEPTED
                     ? 'Partner is confirmed and reserved for this time slot.'
-                    : 'Certified partners in your locality are receiving this request.'}
+                    : orderStatus(booking)}
                 </Text>
               </View>
             </View>
@@ -404,7 +406,7 @@ export default function BookingDetailScreen() {
             </View>
           )}
           {/* DYNAMIC RADAR SEARCHING CARD (When PENDING_ASSIGNMENT) */}
-          {booking.status === BookingStatus.PENDING_ASSIGNMENT && (
+          {booking.status === BookingStatus.PENDING_ASSIGNMENT && (!booking.scheduled_at || Date.parse(booking.scheduled_at) <= Date.now() + 86400000) && (
             <View className="bg-white rounded-3xl p-6 border border-purple-200/80 shadow-premium mb-4 items-center">
               {/* Radar Animation Graphic */}
               <View className="w-20 h-20 rounded-full bg-purple-50 items-center justify-center mb-4 relative">
@@ -677,6 +679,7 @@ export default function BookingDetailScreen() {
                 </View>
                 <Text className="text-purple-950 text-xs font-extrabold font-mono shrink">
                   {new Date(booking.scheduled_at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
                     day: 'numeric',
                     month: 'short',
                     hour: '2-digit',

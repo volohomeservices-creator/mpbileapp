@@ -1,3 +1,4 @@
+import { apiPost } from '@/api/client';
 import { useResponsiveLayout } from '@/components/ui/responsive';
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Platform, Linking, BackHandler, KeyboardAvoidingView, Image } from 'react-native';
@@ -247,30 +248,20 @@ export default function PartnersJobDetailScreen() {
     },
   });
 
-  const handleStartJourney = async () => {
-    const isFutureScheduled = !!(job?.scheduled_at && (new Date(job.scheduled_at).getTime() - Date.now() > 45 * 60 * 1000));
-    if (isFutureScheduled) {
-      const schedTimeStr = new Date(job.scheduled_at).toLocaleDateString('en-IN', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      const proceed = Platform.OS === 'web'
-        ? window.confirm(`This job is scheduled for ${schedTimeStr}. Are you sure you want to start journey early?`)
-        : await new Promise<boolean>((resolve) => {
-          Alert.alert(
-            'Scheduled Shift Early Start',
-            `This job is scheduled for ${schedTimeStr}. Do you want to start journey now?`,
-            [
-              { text: 'Wait', style: 'cancel', onPress: () => resolve(false) },
-              { text: 'Start Journey', onPress: () => resolve(true) }
-            ]
-          );
-        });
-      if (!proceed) return;
+  const attendance = async (available: boolean) => {
+    setActionLoading(true);
+    try {
+      await apiPost(`/api/worker/jobs/${id}/attendance`, { available });
+      if (available) await refetch();
+      else router.replace('/(worker)/home');
+    } catch (err: any) {
+      showAlert('Appointment', err?.response?.data?.error || 'Unable to update. Please retry.');
+    } finally {
+      setActionLoading(false);
     }
+  };
 
+  const handleStartJourney = async () => {
     setActionLoading(true);
     try {
       const res = await startJourney(id);
@@ -361,16 +352,17 @@ export default function PartnersJobDetailScreen() {
     }
   };
 
-  const handleStartJob = async (codeToVerify?: string) => {
-    const finalOtp = codeToVerify ?? otp;
+  const handleStartJob = async () => {
+    if (actionLoading) return;
     if (beforePhotos.length === 0) {
       setOtpError('Please capture or upload at least 1 Before-Work photo before starting.');
       return;
     }
-    if (finalOtp.length !== 4) {
+    if (otp.length !== 4) {
       setOtpError(t('auth.incorrectPin') || 'Please enter the complete 4-digit PIN');
       return;
     }
+    otpInputRef.current?.blur();
     setOtpError('');
     setActionLoading(true);
     try {
@@ -381,7 +373,7 @@ export default function PartnersJobDetailScreen() {
         uploadedBeforeUrls.push(url);
       }
       setUploadProgressText('Verifying PIN...');
-      const res = await startJob(id, finalOtp, uploadedBeforeUrls);
+      const res = await startJob(id, otp, uploadedBeforeUrls);
       if (res.success) {
         setBeforePhotos([]);
         showAlert('Service Started! ✓', 'Before photos saved and work has begun. Upload After photos when finished.');
@@ -675,6 +667,25 @@ export default function PartnersJobDetailScreen() {
               </View>
             )}
 
+            {isFuture && (
+              <View className="mb-3">
+                {!job.attendance_confirmed_at && Date.parse(job.scheduled_at) <= Date.now() + 7200000 && (
+                  <TouchableOpacity className="p-4 rounded-xl bg-green-700" onPress={() => attendance(true)}>
+                    <Text className="text-center font-bold text-white">Confirm I can attend</Text>
+                  </TouchableOpacity>
+                )}
+                {job.attendance_confirmed_at && <Text className="text-center text-green-800">Attendance confirmed</Text>}
+                <TouchableOpacity className="p-3" onPress={() => Alert.alert('Release appointment?', 'Another Partner will be requested.', [
+                  { text: 'Keep appointment', style: 'cancel' },
+                  { text: 'Release', style: 'destructive', onPress: () => attendance(false) },
+                ])}>
+                  <Text className="text-center font-bold text-red-700">I’m unavailable</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {isFuture && Date.parse(job.scheduled_at) > Date.now() + 45 * 60000 ? (
+              <Text className="text-center text-purple-800">Journey opens 45 minutes before the visit</Text>
+            ) : (
             <TouchableOpacity
               onPress={handleStartJourney}
               activeOpacity={0.85}
@@ -685,6 +696,7 @@ export default function PartnersJobDetailScreen() {
                 {isFuture ? 'Start Journey to Location' : (t('jobs.startJourneyBtn') || 'Start Journey to Location →')}
               </Text>
             </TouchableOpacity>
+            )}
           </View>
         );
       }
@@ -1060,93 +1072,33 @@ export default function PartnersJobDetailScreen() {
                   )}
                 </View>
 
-                {/* Interactive 4-Digit Box Display with Full-Size Overlay TextInput (Fixes Android Keyboard Stuck Bug) */}
-                <View className="relative mb-5">
-                  <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={() => otpInputRef.current?.focus()}
-                    className="flex-row justify-center gap-2"
-                  >
-                    {[0, 1, 2, 3].map((idx) => {
-                      const digit = otp[idx] || '';
-                      const isCurrent = otp.length === idx;
-                      const isFilled = Boolean(digit);
-                      return (
-                        <View
-                          key={idx}
-                          style={{
-                            flex: 1, minWidth: 0, maxWidth: 58,
-                            minHeight: 64,
-                            borderRadius: 18,
-                            borderWidth: isCurrent ? 2.5 : isFilled ? 2 : 1.5,
-                            borderColor: isCurrent ? '#3C01A7' : isFilled ? '#4C1D95' : '#E2E8F0',
-                            backgroundColor: isCurrent ? '#FAF5FF' : isFilled ? '#FFFFFF' : '#F8FAFC',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            shadowColor: isCurrent ? '#3C01A7' : '#000000',
-                            shadowOffset: { width: 0, height: isCurrent ? 3 : 1 },
-                            shadowOpacity: isCurrent ? 0.2 : 0.04,
-                            shadowRadius: isCurrent ? 6 : 2,
-                            elevation: isCurrent ? 3 : 1,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              fontSize: 28,
-                              fontWeight: '900',
-                              color: '#0F172A',
-                              fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                            }}
-                          >
-                            {digit}
-                          </Text>
-                          {/* Active Cursor Indicator */}
-                          {isCurrent && !digit && (
-                            <View
-                              style={{
-                                position: 'absolute',
-                                bottom: 14,
-                                width: 18,
-                                height: 3,
-                                borderRadius: 2,
-                                backgroundColor: '#3C01A7',
-                              }}
-                            />
-                          )}
-                        </View>
-                      );
-                    })}
-                  </TouchableOpacity>
-
-                  {/* Full-size transparent TextInput directly over the boxes so Android always focuses reliably */}
-                  <TextInput
-                    ref={otpInputRef}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    value={otp}
-                    editable={!actionLoading}
-                    caretHidden={true}
-                    autoFocus={false}
-                    onChangeText={(text) => {
-                      const cleaned = text.replace(/[^0-9]/g, '').slice(0, 4);
-                      setOtp(cleaned);
-                      if (otpError) setOtpError('');
-                      if (cleaned.length === 4 && beforePhotos.length > 0) {
-                        handleStartJob(cleaned);
-                      }
-                    }}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      opacity: 0.02,
-                      color: 'transparent',
-                      fontSize: 24,
-                    }}
-                  />
-                </View>
+                <TextInput
+                  ref={otpInputRef}
+                  accessibilityLabel="Customer start PIN"
+                  placeholder="4-digit PIN"
+                  placeholderTextColor="#64748B"
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  value={otp}
+                  editable={!actionLoading}
+                  onChangeText={(text) => {
+                    setOtp(text.replace(/[^0-9]/g, '').slice(0, 4));
+                    if (otpError) setOtpError('');
+                  }}
+                  style={{
+                    minHeight: 60,
+                    marginBottom: 16,
+                    borderRadius: 16,
+                    borderWidth: 2,
+                    borderColor: otpError ? '#DC2626' : '#4C1D95',
+                    backgroundColor: '#FAF5FF',
+                    color: '#0F172A',
+                    textAlign: 'center',
+                    fontSize: 24,
+                    fontWeight: '700',
+                    letterSpacing: otp ? 8 : 0,
+                  }}
+                />
 
                 {/* Clear Link when digits entered */}
                 {otp.length > 0 && !actionLoading && (
@@ -1174,7 +1126,7 @@ export default function PartnersJobDetailScreen() {
 
                 {/* Clean, High-End Action Button */}
                 <TouchableOpacity
-                  onPress={() => handleStartJob()}
+                  onPress={handleStartJob}
                   disabled={actionLoading || otp.length !== 4}
                   activeOpacity={0.88}
                   style={{
@@ -1198,7 +1150,7 @@ export default function PartnersJobDetailScreen() {
                     <>
                       <ActivityIndicator color="white" size="small" />
                       <Text style={{ color: 'white', fontWeight: '800', fontSize: 14 }}>
-                        Verifying PIN...
+                        {uploadProgressText || 'Starting job...'}
                       </Text>
                     </>
                   ) : (
