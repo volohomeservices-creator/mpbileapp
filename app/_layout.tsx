@@ -20,6 +20,7 @@ import { queryClient } from '@/lib/queryClient';
 import { monitor } from '@/lib/monitor';
 import { InAppNotificationBanner } from '@/features/notifications/InAppNotificationBanner';
 import { PartnerJobAlertModal } from '@/features/notifications/PartnerJobAlertModal';
+import { AppUpdateModal } from '@/components/AppUpdateModal';
 import { registerBackgroundNotificationHandler } from '@/features/notifications/notificationHandler';
 // Ensure background location task is registered at module top-level for headless Android wakes
 import '@/features/tracking/useWorkerTracking';
@@ -338,6 +339,7 @@ export default function RootLayout() {
               <AppShell />
               <InAppNotificationBanner />
               <PartnerJobAlertModal />
+              <AppUpdateModal />
             </QueryClientProvider>
           </LanguageProvider>
         </SafeAreaProvider>
