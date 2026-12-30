@@ -264,15 +264,26 @@ export default function LoginScreen() {
     return () => sub.remove();
   }, [showPinInput]);
 
-  const handleForgotPin = () => {
+  const handleForgotPin = async () => {
     const phoneCheck = normalizeIndianPhoneNumber(phone);
     if (!phoneCheck.isValid) {
       showAlert('Phone Required', phoneCheck.error || 'Please enter your 10-digit mobile number first.');
       return;
     }
+    let resolvedRole: 'customer' | 'worker' = role;
+    try {
+      await preCheck(phoneCheck.e164, role);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const errData = err?.response?.data;
+      if (status === 403 && (errData?.userRole === 'customer' || errData?.userRole === 'worker')) {
+        resolvedRole = errData.userRole;
+        setRole(resolvedRole);
+      }
+    }
     router.push({
       pathname: '/(auth)/otp-verify',
-      params: { phone: phoneCheck.e164, role, isForgotPin: 'true' },
+      params: { phone: phoneCheck.e164, role: resolvedRole, isForgotPin: 'true' },
     });
   };
 
@@ -569,12 +580,16 @@ export default function LoginScreen() {
                       style={styles.phoneTextInput}
                       placeholder="Enter your 4–6 digit PIN"
                       placeholderTextColor="#8E84B0"
-                      keyboardType="number-pad"
+                      keyboardType="numeric"
+                      inputMode="numeric"
                       secureTextEntry
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      textContentType="none"
                       maxLength={6}
-                      autoFocus={true}
                       value={pin}
-                      onChangeText={setPin}
+                      onChangeText={(val) => setPin(val.replace(/\D/g, '').slice(0, 6))}
                       onSubmitEditing={() => {
                         if (pin.length >= 4 && !loading) {
                           handleActionPress();

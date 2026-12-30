@@ -513,12 +513,16 @@ export default function OtpVerifyScreen() {
                       className="flex-1 text-slate-900 text-lg font-mono font-bold h-full tracking-widest"
                       placeholder="Enter new PIN"
                       placeholderTextColor="#94A3B8"
-                      keyboardType="number-pad"
+                      keyboardType="numeric"
+                      inputMode="numeric"
                       secureTextEntry={!showPassword}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      textContentType="none"
                       maxLength={6}
-                      autoFocus={true}
                       value={newPin}
-                      onChangeText={setNewPin}
+                      onChangeText={(val) => setNewPin(val.replace(/\D/g, '').slice(0, 6))}
                       returnKeyType="next"
                     />
                     <TouchableOpacity
@@ -555,11 +559,16 @@ export default function OtpVerifyScreen() {
                       className="flex-1 text-slate-900 text-lg font-mono font-bold h-full tracking-widest"
                       placeholder="Re-enter new PIN"
                       placeholderTextColor="#94A3B8"
-                      keyboardType="number-pad"
+                      keyboardType="numeric"
+                      inputMode="numeric"
                       secureTextEntry={!showConfirmPassword}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      textContentType="none"
                       maxLength={6}
                       value={confirmPin}
-                      onChangeText={setConfirmPin}
+                      onChangeText={(val) => setConfirmPin(val.replace(/\D/g, '').slice(0, 6))}
                       onSubmitEditing={() => {
                         if (isFormValid && !pinLoading) {
                           handleSavePin();
@@ -676,7 +685,10 @@ export default function OtpVerifyScreen() {
                           backgroundColor: '#F8FAFC',
                         }}
                         keyboardType="numeric"
-                        maxLength={idx === 0 ? 6 : 1}
+                        inputMode="numeric"
+                        autoCorrect={false}
+                        selectTextOnFocus
+                        maxLength={6}
                         value={digit}
                         onChangeText={(v) => handleOtpChange(v, idx)}
                         onKeyPress={(e) => handleKeyPress(e, idx)}
